@@ -11,10 +11,16 @@ for k = 1:numel(p)
     lo = floor(h); hi = ceil(h); t = cast(h-lo,'like',a);
     left = a(lo + (0:m-1)*n);
     right = a(hi + (0:m-1)*n);
-    v = hnf_roblerp(left,right,t);
-    same = left == right;
-    v(same) = left(same);
-    v = max(left,min(right,v));
+    if hnf_arithmetic_enabled()
+        v = hnf_roblerp(left,right,t);
+        same = left == right;
+        v(same) = left(same);
+        v = max(left,min(right,v));
+    else
+        v = left+t.*(right-left);
+        % An exact order statistic needs no interpolation.
+        v(lo==hi) = left(lo==hi);
+    end
     v(count == 0) = NaN;
     q(k,:) = v;
 end

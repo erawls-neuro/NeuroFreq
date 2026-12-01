@@ -1,4 +1,4 @@
-function tfRes = nf_dcwt(data,Fs,freqs,cycles,verbose,executionEnvironment)
+function tfRes = nf_dcwt(data, Fs, varargin)
 % NF_DCWT    Calculates time-frequency of an input dataset (1/2/3D) using Morlet wavelets
 %
 % GENERAL
@@ -34,21 +34,25 @@ function tfRes = nf_dcwt(data,Fs,freqs,cycles,verbose,executionEnvironment)
 %       [3,8] for example, defaults to 3
 % 5) verbose: print verbose output? 0 or 1, defaults to 0
 %
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
 % 6) executionEnvironment: 'auto' follows the input, 'gpu' also accepts
 %    host input, and 'cpu' returns host maps. Power and phase from a host
 %    input stay on the host. A gpuArray input normally retains GPU maps.
-narginchk(2,6);
-if nargin < 6 || isempty(executionEnvironment), executionEnvironment = 'auto'; end
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,4); %#ok<NASGU>
+[freqs, cycles, verbose, executionEnvironment] = args{:};
+narginchk(2,Inf);
+if inputCount < 6 || isempty(executionEnvironment), executionEnvironment = 'auto'; end
 [useGPU, device, unavailable] = hnf_gpu_execution(data,executionEnvironment);
 if ~isempty(unavailable)
     warning('nf_dcwt:GPUUnavailable','GPU unavailable; evaluating Morlet transform on CPU. %s',unavailable);
 end
 if isa(data,'gpuArray') && ~useGPU, data = gather(data); end
 data = hnf_tf_input(data, Fs);
-if nargin < 3 || isempty(freqs), freqs = 1:floor(Fs/2); end
-if nargin < 4 || isempty(cycles), cycles = [3 8]; end
-if nargin < 5 || isempty(verbose), verbose = 0; end
+if inputCount < 3 || isempty(freqs), freqs = 1:floor(Fs/2); end
+if inputCount < 4 || isempty(cycles), cycles = [3 8]; end
+if inputCount < 5 || isempty(verbose), verbose = 0; end
 validateattributes(freqs, {'numeric'}, {'real','vector','nonempty','finite','positive','<=',Fs/2});
 validateattributes(cycles, {'numeric'}, {'real','vector','nonempty','finite','positive'});
 freqs = freqs(:).';

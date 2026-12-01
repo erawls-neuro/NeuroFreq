@@ -1,4 +1,4 @@
-function [EEG,sLats] = nf_correctlatencies(EEG, targetEvent, shiftEvent, expectedCount)
+function [EEG,sLats] = nf_correctlatencies(EEG, targetEvent, shiftEvent, expectedCount, varargin)
 % NF_CORRECTLATENCIES  Align TTL events to their measured physical onsets.
 %   [EEG, delayMs] = nf_correctlatencies(EEG,'stim','photodiode',400);
 %   [EEG, delayMs] = nf_correctlatencies(EEG,'stim',4,400);
@@ -7,7 +7,9 @@ function [EEG,sLats] = nf_correctlatencies(EEG, targetEvent, shiftEvent, expecte
 % 100 ms, stopping at the next target, EEGLAB boundary or epoch boundary.
 % Retain exact zero delays. Missing measurements use the median observed
 % delay. EEGLAB permits fractional-sample latencies after resampling.
+% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
 
+[~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,4,0); %#ok<NASGU>
 types = {EEG.event.type};
 sample = [EEG.event.latency];
 targets = find(eventMatches(types,targetEvent));

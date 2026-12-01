@@ -1,4 +1,4 @@
-function tfce = nf_onesample_TFCE(dataX,h0,chanlocs,faxis,taxis,nperm,par,varargin)
+function tfce = nf_onesample_TFCE(dataX, varargin)
 % Simple permutation tests assume independent, exchangeable observations.
 % Pooled repeated trials across participants require a subject-aware design.
 % Sign flips require independent differences symmetric about h0.
@@ -30,8 +30,12 @@ function tfce = nf_onesample_TFCE(dataX,h0,chanlocs,faxis,taxis,nperm,par,vararg
 % 1) tfce - a structure containing results of testing. Can be passed
 % directly to nf_plottfce for plotting.
 %
+% 'arithmetic','robust' or 'arithmetic','standard' selects the arithmetic used throughout this call.
+[varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
+tfce = local_compute(dataX, varargin{:});
+end
 
-
+function tfce = local_compute(dataX,h0,chanlocs,faxis,taxis,nperm,par,varargin)
 if isstruct(dataX) == 1
     hnf_stats_check_observations(dataX);
     if nargin < 7 || isempty(par) == 1

@@ -1,4 +1,4 @@
-function EEG = nf_icaclean2eeglab(inpath,montage,saveset)
+function EEG = nf_icaclean2eeglab(varargin)
 % GENERAL
 % -------
 % ICAClean is a software environment running in MATLAB that is used for EEG
@@ -30,7 +30,11 @@ function EEG = nf_icaclean2eeglab(inpath,montage,saveset)
 %
 
 %if no ecnt provided, use gui
-if nargin<1 || isempty(inpath)
+% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,0,3); %#ok<NASGU>
+[inpath, montage, saveset] = args{:};
+if inputCount<1 || isempty(inpath)
     disp('[nf_icaclean2eeglab]: select input filepath:');
     inpath = uigetdir(pwd, 'Select ICAClean directory');
     if isequal(inpath, 0), EEG = []; return; end
@@ -40,12 +44,12 @@ if isempty(inecnt)
     error('nf_icaclean2eeglab:NoInput','No ecnt_af files found in %s or its subject folders.',inpath);
 end
 %default saveset=0
-if nargin<3 || isempty(saveset)
+if inputCount<3 || isempty(saveset)
     disp('[nf_icaclean2eeglab]: not saving output');
     saveset = 0;
 end
 %channel lookup if not supplied
-if nargin<2 || isempty(montage)
+if inputCount<2 || isempty(montage)
     disp('[nf_icaclean2eeglab]: no montage supplied - provide channel locations file');
     [file, folder] = uigetfile('*.*','Select channel locations');
     if isequal(file,0), EEG = []; return; end

@@ -27,6 +27,9 @@ function TFout = nf_select(TF, varargin)
 % -------------------------
 % Parse inputs
 % -------------------------
+% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+
+[varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
 p = inputParser;
 
 addRequired(p, 'TF', @isstruct);

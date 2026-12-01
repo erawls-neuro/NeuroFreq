@@ -1,5 +1,6 @@
-function [y, info] = hnf_robsum(x, dim, opts)
+function [y, info] = hnf_robsum(x, varargin)
 % HNF_ROBSUM  Sum with selective scaled, compensated accumulation.
+%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
 %   Y = HNF_ROBSUM(X,DIM,OPTS), DIM defaults to first nonsingleton axis.
 %   Options: method='auto' (default)|'compensated'|'native',
 %   nanPolicy='propagate'|'omit' (default 'propagate'),
@@ -12,9 +13,12 @@ function [y, info] = hnf_robsum(x, dim, opts)
 %   When scale separation risks losing small observations, selected finite
 %   slices use exponent bins and one final rounding per real component.
 %   Empty/all-omitted slices sum to zero. No outlier deletion is performed.
+[positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,1,2); %#ok<ASGLU>
+dim = positional{1};
+opts = positional{2};
 id = 'hnf_robsum';
-if nargin < 2, dim = []; end
-if nargin < 3, opts = []; end
+if argumentCount < 2, dim = []; end
+if argumentCount < 3, opts = []; end
 elem_float(x,id); dim = elem_dim(x,dim,id);
 o = elem_options(struct('method','auto','nanPolicy','propagate', ...
     'inputPolicy','propagate','fillValue',0,'overflow','error', ...
@@ -29,6 +33,7 @@ x = elem_input(x,o,id);
 if strcmp(o.nanPolicy,'omit'), x(isnan(x)) = 0; end
 y = sum(x,dim); finiteSlice = all(isfinite(x),dim);
 repair = false(size(y));
+if ~enabled, o.method='native'; end
 if ~strcmp(o.method,'native') && size(x,dim) > 1
     if strcmp(o.method,'compensated')
         repair = finiteSlice;

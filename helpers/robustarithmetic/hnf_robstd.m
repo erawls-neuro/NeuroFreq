@@ -1,5 +1,7 @@
-function [s, info] = hnf_robstd(x, dim, opts, nanflag)
+function [s, info] = hnf_robstd(x, varargin)
 % HNF_ROBSTD  Stable standard deviation, MAD scale, or winsorized deviation.
+%   'arithmetic','standard' calls native STD on the selected data or computes the
+%   requested median absolute deviation in the original units.
 %   S = HNF_ROBSTD(X,DIM,OPTS). Dense CPU single/double; DIM=[] automatic.
 %   Complex X supported for method='std': sqrt(sum(abs(X-MU).^2)/denom).
 %   opts.method='std'|'mad'|'winsor' (default 'std').
@@ -11,26 +13,46 @@ function [s, info] = hnf_robstd(x, dim, opts, nanflag)
 %   opts.overflow='error'|'allow'|'saturate'; default error. An actually
 %     unrepresentable SD cannot be made finite without changing its value.
 %   Constants/singletons have SD zero; empty/all-omitted slices give NaN.
-if nargin < 2, dim = []; end
-if nargin < 3, opts = struct; end
+[positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,1,3); %#ok<ASGLU>
+dim = positional{1};
+opts = positional{2};
+nanflag = positional{3};
+if argumentCount < 2, dim = []; end
+if argumentCount < 3, opts = struct; end
 % MATLAB-style hnf_robstd(X,weight,DIM[,nanflag]) accepts scalar weights
 % 0/1 for sample or population SD. A struct in position three retains
 % the full robust-estimator options of hnf_robstd(X,DIM,OPTS).
-native = nargin==4 || (isnumeric(opts) && ~isempty(opts) && nargin>=3);
+native = argumentCount==4 || (isnumeric(opts) && ~isempty(opts) && argumentCount>=3);
 if native
     w=dim; dim=opts;
     if isempty(w), w=0; end
-    if nargin<4, nanflag='includenan'; end
+    if argumentCount<4, nanflag='includenan'; end
     if ~any(strcmp(nanflag,{'omitnan','includenan'})), error('hnf:Options','Invalid NaN flag.'); end
     opts=struct('nonfinite','omit','normalization',w,'overflow','allow');
 end
+if ~enabled && ~isfield(opts,'overflow'), opts.overflow='allow'; end
 opts = stat_options(opts,struct('method','std','normalization',0, ...
     'consistency',1.482602218505602,'trim',.1,'nonfinite','error','overflow','error'));
 opts.method = stat_choice(opts.method,{'std','mad','winsor'},'method');
 stat_number(opts.normalization,0,1,'normalization',true);
 stat_number(opts.consistency,0,Inf,'consistency'); stat_number(opts.trim,0,.5-eps,'trim');
 [a,v,n,scale,~,shape,order,bad,raw] = stat_prepare(x,dim,opts.nonfinite,strcmp(opts.method,'std'));
-if strcmp(opts.method,'mad')
+if ~enabled
+    if native
+        if isempty(dim), dim=order(1); end
+        direct = std(x,w,dim,nanflag);
+        s = reshape(permute(direct,order),1,[]);
+    elseif strcmp(opts.method,'mad')
+        s = stat_rawmad(raw,v)*opts.consistency;
+    else
+        if strcmp(opts.method,'winsor')
+            raw = stat_transform(raw,v,'winsor',opts.trim);
+        else
+            raw(~v) = NaN;
+        end
+        s = std(raw,opts.normalization,1,'omitnan');
+    end
+elseif strcmp(opts.method,'mad')
     s = stat_rawmad(raw,v)*opts.consistency;
 else
     if strcmp(opts.method,'winsor')
@@ -51,7 +73,7 @@ end
 if strcmp(opts.nonfinite,'propagate'), s(bad) = NaN; end
 [s,overflow] = stat_overflow(s,opts.overflow);
 s = stat_restore(s,shape,order);
-if native
+if native && enabled
     if isempty(dim), dim=find(size(x)~=1,1); if isempty(dim), dim=1; end, end
     rejected=any(isinf(x) & ~isnan(x),dim);
     if strcmp(nanflag,'includenan'), rejected=rejected | any(isnan(x),dim); end

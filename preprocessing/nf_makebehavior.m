@@ -1,4 +1,4 @@
-function behav = nf_makebehavior(tab, lags)
+function behav = nf_makebehavior(tab, varargin)
 % NF_MAKEBEHAVIOR    Make a NeuroFreq-style 'behavior' file from a table of task stimuli and behaviors.
 %
 % GENERAL
@@ -21,12 +21,15 @@ function behav = nf_makebehavior(tab, lags)
 % 1) tab  - table of task conditions, stimuli, and behaviors OR a filename to a readable table.
 % 2) lags - optional vector of integer lags (e.g., [-2 -1 1 2]). Default: [] (no lag features).
 %
+% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
 
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,1,1); %#ok<NASGU>
+lags = args{1};
 if nargin < 1 || isempty(tab)
     error('nf_makebehavior:TabRequired','tab is required.');
 end
 
-if nargin < 2 || isempty(lags)
+if inputCount < 2 || isempty(lags)
     lags = [];
 end
 

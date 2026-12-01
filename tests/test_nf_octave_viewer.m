@@ -30,6 +30,32 @@ if exist('OCTAVE_VERSION','builtin') && ~isempty(available_graphics_toolkits())
     selection = getappdata(fig,'NeuroFreqSelection');
     assert(selection(1)==sensor);
     drawnow();
+
+    % The second observation cancels in an ordinary mean. The figure must
+    % retain its own mode when the keyboard callback runs in the opposite
+    % scope, after construction has restored the path and enclosing mode.
+    D = struct('times',[0 .1],'freqs',[1 2 3],'power',zeros(1,3,2,2));
+    D.power(1,:,:,2) = repmat([1e16;1;-1e16],1,2);
+    for robust = [false true]
+        if robust
+            f = nf_run(@() nf_viewerapp(D,'power',[],'arithmetic','robust'),'arithmetic','standard');
+        else
+            f = nf_run(@() nf_viewerapp(D),'arithmetic','standard');
+        end
+        dispose = onCleanup(@() close(f));
+        change = get(f,'KeyPressFcn');
+        if robust, other = 'standard'; else, other = 'robust'; end
+        nf_run(@() change(f,struct('Key','x','Modifier',{{}})),'arithmetic',other);
+        assert(isequal(getappdata(f,'NeuroFreqSelection'),[1 3 2 2]));
+        ax = findobj(f,'Type','axes');
+        ax = ax(arrayfun(@(a) strcmp(get(get(a,'XLabel'),'String'),'Time (ms)') && ...
+            strcmp(get(get(a,'YLabel'),'String'),'power'),ax));
+        assert(isscalar(ax));
+        series = get(findobj(ax,'Type','line'),'YData');
+        if robust, expected = 1/3; else, expected = mean([1e16 1 -1e16]); end
+        assert(all(abs(series-expected)<1e-15) && strcmp(path,initialPath));
+        clear dispose
+    end
 end
 % Saturated intermediate sums and cancellation should still yield the
 % ordinary observation mean, even outside the scoped dispatcher's path.

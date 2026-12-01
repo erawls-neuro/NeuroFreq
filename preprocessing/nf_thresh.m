@@ -1,6 +1,4 @@
-function [EEG, rejected, info] = nf_thresh(EEG, voltageThreshold, ...
-    powerThreshold, frequencyRange, times, interpolate, maxBadChannels, ...
-    frontalChannels, varargin)
+function [EEG, rejected, info] = nf_thresh(EEG, varargin)
 % NF_THRESH  Detect, mark, locally repair, and reject artifactual EEG epochs.
 %
 % [EEG, REJECTED, INFO] = NF_THRESH(EEG, VOLTAGE, POWER, FREQUENCIES,
@@ -55,28 +53,31 @@ function [EEG, rejected, info] = nf_thresh(EEG, voltageThreshold, ...
 % NeuroFreq behavior in EEG.etc.behav is validated and subset in exact
 % lockstep with retained trials. EEG.etc.behavior remains a synchronized
 % compatibility alias, and conflicting aliases are rejected.
+% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
 
+[args, inputCount, arithmeticGuard, ~, varargin] = hnf_arithmetic_arguments(varargin,1,7); %#ok<NASGU>
+[voltageThreshold, powerThreshold, frequencyRange, times, interpolate, maxBadChannels, frontalChannels] = args{:};
 nf_validate_epoched_eeg(EEG, 1);
 
-if nargin < 2 || isempty(voltageThreshold)
+if inputCount < 2 || isempty(voltageThreshold)
     voltageThreshold = 125;
 end
-if nargin < 3 || isempty(powerThreshold)
+if inputCount < 3 || isempty(powerThreshold)
     powerThreshold = [-100 30];
 end
-if nargin < 4 || isempty(frequencyRange)
+if inputCount < 4 || isempty(frequencyRange)
     frequencyRange = [20 40];
 end
-if nargin < 5 || isempty(times)
+if inputCount < 5 || isempty(times)
     times = [EEG.xmin EEG.xmax];
 end
-if nargin < 6 || isempty(interpolate)
+if inputCount < 6 || isempty(interpolate)
     interpolate = true;
 end
-if nargin < 7 || isempty(maxBadChannels)
+if inputCount < 7 || isempty(maxBadChannels)
     maxBadChannels = floor(EEG.nbchan / 10);
 end
-if nargin < 8
+if inputCount < 8
     frontalChannels = {};
 end
 
@@ -982,7 +983,8 @@ for boundaryIndex = 1:numel(boundaries)
     boundary = boundaries(boundaryIndex);
     before = data(:, boundary - windowSamples:boundary - 1, :);
     after = data(:, boundary:boundary + windowSamples - 1, :);
-    difference = squeeze(abs(mean(after, 2) - mean(before, 2)));
+    difference = squeeze(abs(hnf_robmean(after,2,'includenan') - ...
+        hnf_robmean(before,2,'includenan')));
     difference = nf_force_channel_trial_matrix(difference, ...
         numel(settings.channelIndices), EEG.trials);
     maximumStep = max(maximumStep, difference);

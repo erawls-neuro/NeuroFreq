@@ -1,5 +1,5 @@
 % binomial2 -- Compute samples of the type II binomial distribution.
-function [tfd, t, f] = hnf_binomial2(x, fs, nfreq, wlen)
+function [tfd, t, f] = hnf_binomial2(x, varargin)
 %
 %  Usage
 %    [tfd, t, f] = binomial2(x, fs, nfreq, wlen)
@@ -21,22 +21,25 @@ function [tfd, t, f] = hnf_binomial2(x, fs, nfreq, wlen)
 %
 % If no output arguments are specified, then the binomial distribution is 
 % displayed as a time-frequency image.
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
 % Copyright (C) -- see DiscreteTFDs/Copyright
 
 % specify defaults
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,1,3); %#ok<NASGU>
+[fs, nfreq, wlen] = args{:};
 validateattributes(x, {'numeric'}, {'vector','nonempty','nonsparse'});
 x = double(x(:));
 N = length(x);
-
-narginchk(1, 4);
-if (nargin < 4) 
+narginchk(1,Inf);
+if (inputCount < 4)
   wlen = 2*N;
 end
-if (nargin < 3)
+if (inputCount < 3)
   nfreq = 2*N;
 end
-if (nargin < 2)
+if (inputCount < 2)
   fs = 1;
 end
 

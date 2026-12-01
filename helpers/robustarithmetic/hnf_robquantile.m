@@ -1,5 +1,6 @@
-function [q, info] = hnf_robquantile(x, p, dim, opts)
+function [q, info] = hnf_robquantile(x, p, varargin)
 % HNF_ROBQUANTILE  Safe real quantiles with an explicit interpolation rule.
+%   'arithmetic','standard' uses lower + fraction*(upper-lower) at interpolated ranks.
 %   Q = HNF_ROBQUANTILE(X,P,DIM,OPTS). P is a nonempty vector in [0,1].
 %   DIM=[] selects the first nonsingleton dimension. Q replaces that
 %   dimension with numel(P), preserving P's supplied order.
@@ -8,8 +9,11 @@ function [q, info] = hnf_robquantile(x, p, dim, opts)
 %   default quantile interpolation. Endpoints are the minimum and maximum.
 %   opts.nonfinite='error' (default), 'omit' (NaN AND Inf), 'propagate'.
 %   Empty/all-omitted slices return NaN; no Statistics Toolbox is used.
-if nargin < 3, dim = []; end
-if nargin < 4, opts = struct; end
+[positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,2,2); %#ok<ASGLU>
+dim = positional{1};
+opts = positional{2};
+if argumentCount < 3, dim = []; end
+if argumentCount < 4, opts = struct; end
 opts = stat_options(opts,struct('nonfinite','error'));
 if ~isnumeric(p) || ~isreal(p) || ~isvector(p) || isempty(p) || ...
         any(~isfinite(p(:)) | p(:) < 0 | p(:) > 1)

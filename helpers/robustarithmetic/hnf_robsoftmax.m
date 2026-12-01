@@ -1,5 +1,6 @@
-function [y, info] = hnf_robsoftmax(x, dim, opts)
+function [y, info] = hnf_robsoftmax(x, varargin)
 % HNF_ROBSOFTMAX  Stable softmax, with explicit infinite-logit conventions.
+%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
 %   Options: temperature=1 (>0),
 %   infinityPolicy='nan' (default)|'equal'|'error',
 %   degeneratePolicy='nan' (default)|'uniform'|'error',
@@ -10,9 +11,12 @@ function [y, info] = hnf_robsoftmax(x, dim, opts)
 %   logit is -Inf. Neither convention is a uniquely defined mathematical
 %   limit. Finite logits use max subtraction BEFORE temperature division.
 %   A temperature rescales the model and is not numerical regularization.
+[positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,1,2); %#ok<ASGLU>
+dim = positional{1};
+opts = positional{2};
 id = 'hnf_robsoftmax';
-if nargin < 2, dim = []; end
-if nargin < 3, opts = []; end
+if argumentCount < 2, dim = []; end
+if argumentCount < 3, opts = []; end
 elem_float(x,id); dim = elem_dim(x,dim,id);
 o = elem_options(struct('temperature',1,'infinityPolicy','nan', ...
     'degeneratePolicy','nan','inputPolicy','propagate','fillValue',0, ...
@@ -43,13 +47,17 @@ else
     if strcmp(o.degeneratePolicy,'error') && any(degenerate(:))
         error([id ':Degenerate'],'A slice contains only -Inf logits.');
     end
-    safe = m; safe(~isfinite(safe)) = 0;
-    shift = x-safe;
-    rescue = isinf(shift) & isfinite(x) & isfinite(safe);
-    shift = shift./t;
-    if any(rescue(:))
-        scaled = ((x./2-safe./2)./t).*2;
-        shift(rescue) = scaled(rescue);
+    if enabled
+        safe=m; safe(~isfinite(safe))=0;
+        shift=x-safe;
+        rescue=isinf(shift) & isfinite(x) & isfinite(safe);
+        shift=shift./t;
+        if any(rescue(:))
+            scaled=((x./2-safe./2)./t).*2;
+            shift(rescue)=scaled(rescue);
+        end
+    else
+        shift=x./t;
     end
     e = exp(shift); y = e./sum(e,dim);
     invalid = (nanSlice | pos | degenerate) | false(size(y)); y(invalid) = NaN;
@@ -67,7 +75,8 @@ else
     if nargout > 1, posCount = nnz(pos); degenerateCount = nnz(degenerate); end
 end
 if nargout > 1
-    info = struct('method','maximum-shift','dimension',dim, ...
+    method='native'; if enabled, method='maximum-shift'; end
+    info = struct('method',method,'dimension',dim, ...
         'infiniteSlices',posCount,'degenerateSlices',degenerateCount, ...
         'nonfiniteInput',inputCount,'nonfiniteOutput',nnz(~isfinite(y)));
 end

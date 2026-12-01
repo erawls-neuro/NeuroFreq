@@ -1,4 +1,4 @@
-function ICs_to_keep = hnf_spatial_info_eyes(blinks,eye_electrodes,topog,chanlocs,n)
+function ICs_to_keep = hnf_spatial_info_eyes(blinks, eye_electrodes, topog, chanlocs, n, varargin)
 % HNF_SPATIAL_INFO_EYES   Calculate spatial info on eye movements for developmental data
 %
 % Note: this function was rewritten in large part by Eric Rawls 9/2026.
@@ -6,6 +6,9 @@ function ICs_to_keep = hnf_spatial_info_eyes(blinks,eye_electrodes,topog,chanloc
 %
 
 %define variables
+% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+
+[~, ~, arithmeticGuard, robust] = hnf_arithmetic_arguments(varargin,5,0); %#ok<NASGU>
 nchannels=length(chanlocs);
 ICs_to_keep = [];
 arb_dist = 5.5;
@@ -13,11 +16,11 @@ arb_zval = 2;
 
 % Eric Rawls modified 9/10/2026.
 % Standardize each component across all channels; allow non-square ICA.
-zmatrix = zeros(n,nchannels);
-for i = 1:n
-    curr_vect = topog(i,1:nchannels).';
-    z_vect = zscore(curr_vect);
-    zmatrix(i,:) = z_vect.';
+maps = topog(1:n,1:nchannels);
+if robust && isfloat(maps)
+    zmatrix = hnf_robzscore(maps,2,struct('nonfinite','propagate','constant','zero'));
+else
+    zmatrix = zscore(maps,0,2);
 end
 
 %list of channels on the outside of the head
@@ -72,6 +75,7 @@ for ic=1:n
         for c=1:length(chans) % loop through list of chans above the threshold value and get a list of points
             pts_matrix_3D=[pts_matrix_3D; chanlocs(1,chans(c)).X chanlocs(1,chans(c)).Y chanlocs(1,chans(c)).Z]; %#ok <AGROW>
         end
+        if size(pts_matrix_3D,1)<2, continue; end % No pair can support spatial rescue.
         dist_matrix = pdist(pts_matrix_3D,'euclidean'); % calculate distances btw all pts. above the threshold
 
         % figure out if component should be kept

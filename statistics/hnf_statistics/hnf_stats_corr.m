@@ -1,6 +1,12 @@
-function r = hnf_stats_corr(Y, X, method)
+function r = hnf_stats_corr(Y, X, method, varargin)
 % Cross-correlations between measurement and predictor columns.
 % nf_stregress passes real finite data; tied observations share average ranks.
+[varargin, arithmeticGuard, useRobust] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
+if ~isempty(varargin), error('NeuroFreq:UnknownOption','Unexpected trailing arguments.'); end
+if ~useRobust && strcmpi(method,'pearson')
+    r = corr(Y,X);
+    return
+end
 if strcmpi(method,'pearson')
     % Both inputs have already been checked for finite real observations.
     r = hnf_stats_zscore(Y).' * hnf_stats_zscore(X) / (size(X,1)-1);

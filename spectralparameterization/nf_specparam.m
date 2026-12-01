@@ -41,7 +41,10 @@ function parm_spec = nf_specparam(spec, freqs, varargin)
 % (2011). Brainstorm: A user-friendly application for MEG/EEG analysis.
 % Computational Intelligence and Neuroscience, 2011, 879716.
 % https://doi.org/10.1155/2011/879716
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
+[varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
 p = inputParser;
 
 validBinary = @(x) isscalar(x) && (x == 0 || x == 1);

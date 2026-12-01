@@ -1,4 +1,4 @@
-function tfRes = nf_stransform(data, Fs, factor, verbose)
+function tfRes = nf_stransform(data, Fs, varargin)
 % NF_STRANSFORM    Calculates time-frequency of an input dataset (1/2/3D) using the Stockwell transform (S-transform).
 %
 % GENERAL
@@ -30,11 +30,15 @@ function tfRes = nf_stransform(data, Fs, factor, verbose)
 % 3) factor: Gaussian windowing factor. Usually 1, 3 for high resolution.
 % 4) verbose: print verbose output? 0 or 1, defaults to 0
 %
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
-if nargin < 4 || isempty(verbose)
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,2); %#ok<NASGU>
+[factor, verbose] = args{:};
+if inputCount < 4 || isempty(verbose)
     verbose = 0;
 end
-if nargin < 3 || isempty(factor)
+if inputCount < 3 || isempty(factor)
     factor = 1;
     if verbose == 1
         disp('[nf_stransform]: setting factor to 1 (default)');

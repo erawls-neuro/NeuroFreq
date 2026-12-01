@@ -8,7 +8,9 @@ function [rejected, classification] = nf_adjust_core(EEG, profile, varargin)
 % hnf_ADJUST for its separate developmental nfadjustedadjust route.
 %
 % SPDX-License-Identifier: GPL-2.0-or-later
+% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
 
+[varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
 profile = nf_profile_local(profile);
 options = nf_options_local(profile, varargin{:});
 decomposition = nf_decomposition_local(EEG);
@@ -24,14 +26,19 @@ end
 
 mapsL2 = maps ./ mapScale;
 % Z-scores are invariant to the same positive scale used for L2 maps.
-mapMean = mean(mapsL2,2);
-mapStandardDeviation = std(mapsL2,0,2);
+if hnf_arithmetic_enabled()
+    zInput = mapsL2;
+else
+    zInput = maps;
+end
+mapMean = mean(zInput,2);
+mapStandardDeviation = std(zInput,0,2);
 mapZScoreValid = isfinite(mapStandardDeviation) & ...
     mapStandardDeviation > 0;
 mapsZ = nan(size(maps));
 if any(mapZScoreValid)
     mapsZ(mapZScoreValid, :) = ...
-        (mapsL2(mapZScoreValid, :) - mapMean(mapZScoreValid)) ./ ...
+        (zInput(mapZScoreValid, :) - mapMean(mapZScoreValid)) ./ ...
         mapStandardDeviation(mapZScoreValid);
 end
 activations = decomposition.activations .* mapScale;
@@ -465,8 +472,25 @@ end
 
 spatialUnit = nan(nChannels, 3);
 if any(valid)
-    center = nf_sphere_center_local(xyz(valid, :));
-    centered = xyz(valid, :) - center;
+    points = xyz(valid,:);
+    if hnf_arithmetic_enabled()
+        % Translate and scale before fitting the sphere. The fitted direction
+        % is invariant to both choices; raw quadratic terms need not fit.
+        [~,exponent] = log2(max(abs(points(:))));
+        points = pow2(points,-exponent);
+        offsets = points-points(1,:);
+        spread = max(abs(offsets(:)));
+        if spread>0
+            offsets = offsets/spread;
+            [center,identified] = nf_sphere_center_local(offsets);
+            if identified, points = offsets-center; end
+        end
+        rowScale = max(abs(points),[],2);
+        rowScale(rowScale==0) = 1;
+        centered = points./rowScale;
+    else
+        centered = points-nf_sphere_center_local(points);
+    end
     lengths = sqrt(sum(centered .* centered, 2));
     usable = isfinite(lengths) & lengths > 0;
     validIndices = find(valid);
@@ -506,7 +530,11 @@ if hasTopography
 end
 
 if hasXYZ
-    direction = double(candidate) ./ norm(double(candidate));
+    direction = double(candidate);
+    if hnf_arithmetic_enabled()
+        direction = direction/max(abs(direction));
+    end
+    direction = direction/norm(direction);
 elseif hasTopography
     azimuth = double(theta) .* pi ./ 180;
     colatitude = double(radius) .* pi;
@@ -532,9 +560,10 @@ available = all(isfinite(coordinate)) && ...
     all(isfinite(direction)) && norm(direction) > 0;
 end
 
-function center = nf_sphere_center_local(xyz)
+function [center,identified] = nf_sphere_center_local(xyz)
 
 center = [0 0 0];
+identified = false;
 if size(xyz, 1) < 4
     return
 end
@@ -549,6 +578,7 @@ solution = design \ target;
 candidate = solution(1:3).';
 if all(isfinite(candidate))
     center = candidate;
+    identified = true;
 end
 end
 
@@ -647,11 +677,14 @@ if nWindows > 100
     trimCount = floor(0.01 .* nWindows);
 end
 
+robust = hnf_arithmetic_enabled();
 for component = 1:nComponents
     componentActivation = activations(component, :);
-    % Variance ratios and kurtosis are scale-free; bound powers through 4.
-    amplitude = max(abs(componentActivation));
-    if amplitude>0, componentActivation = componentActivation/amplitude; end
+    if robust
+        % Variance ratios and kurtosis are invariant to this common gain.
+        amplitude = max(abs(componentActivation));
+        if amplitude>0, componentActivation = componentActivation/amplitude; end
+    end
     chunks = reshape( ...
         componentActivation(indices), windowSamples, nWindows);
     centered = chunks - mean(chunks, 1);
@@ -1160,20 +1193,24 @@ tolerance = 1e-6;
 maximumIterations = 500;
 converged = false;
 iterations = 0;
+robust = hnf_arithmetic_enabled();
 for iteration = 1:maximumIterations
     iterations = iteration;
     old = [lowMean highMean lowVariance highVariance ...
         lowPrior highPrior];
 
-    logLow = log(lowPrior) - 0.5 .* ...
-        (log(2 .* pi .* lowVariance) + ...
-        ((z - lowMean) .^ 2) ./ lowVariance);
-    logHigh = log(highPrior) - 0.5 .* ...
-        (log(2 .* pi .* highVariance) + ...
-        ((z - highMean) .^ 2) ./ highVariance);
-    stabilizer = max(logLow, logHigh);
-    lowLikelihood = exp(logLow - stabilizer);
-    highLikelihood = exp(logHigh - stabilizer);
+    if robust
+        logLow = log(lowPrior) - 0.5 .* ...
+            (log(2 .* pi .* lowVariance) + ((z - lowMean) .^ 2) ./ lowVariance);
+        logHigh = log(highPrior) - 0.5 .* ...
+            (log(2 .* pi .* highVariance) + ((z - highMean) .^ 2) ./ highVariance);
+        stabilizer = max(logLow, logHigh);
+        lowLikelihood = exp(logLow - stabilizer);
+        highLikelihood = exp(logHigh - stabilizer);
+    else
+        lowLikelihood = lowPrior*exp(-((z-lowMean).^2)/(2*lowVariance))/sqrt(2*pi*lowVariance);
+        highLikelihood = highPrior*exp(-((z-highMean).^2)/(2*highVariance))/sqrt(2*pi*highVariance);
+    end
     denominator = lowLikelihood + highLikelihood;
     lowResponsibility = lowLikelihood ./ denominator;
     highResponsibility = highLikelihood ./ denominator;
@@ -1291,10 +1328,13 @@ else
         4 .* coefficientA .* coefficientC;
     if discriminant >= 0
         squareRoot = sqrt(discriminant);
-        if coefficientB >= 0
-            q = -0.5 .* (coefficientB + squareRoot);
-        else
-            q = -0.5 .* (coefficientB - squareRoot);
+        q = 0;
+        if hnf_arithmetic_enabled()
+            if coefficientB >= 0
+                q = -0.5 .* (coefficientB + squareRoot);
+            else
+                q = -0.5 .* (coefficientB - squareRoot);
+            end
         end
         if abs(q) > eps(coefficientScale) .* 16
             roots = [q ./ coefficientA coefficientC ./ q];
@@ -1516,13 +1556,15 @@ else
 end
 windowEnergy = sum(window .* window);
 
+robust = hnf_arithmetic_enabled();
 for candidate = 1:nCandidates
     component = candidateIndices(candidate);
     componentActivation = activations(component, :);
-    % Normalize before the FFT, then restore the physical power scale in log space.
-    amplitude = max(abs(componentActivation));
-    if amplitude==0, amplitude=1; end
-    componentActivation = componentActivation/amplitude;
+    if robust
+        amplitude = max(abs(componentActivation));
+        if amplitude==0, amplitude=1; end
+        componentActivation = componentActivation/amplitude;
+    end
     chunks = reshape( ...
         componentActivation(indices), windowSamples, []);
     chunks = chunks .* window;
@@ -1544,8 +1586,13 @@ for candidate = 1:nCandidates
     powerFloor = max(realmin('double'), ...
         powerScale .* eps('double'));
     meanPower = max(meanPower, powerFloor);
-    logPower(candidate,:) = log10(meanPower)+2*log10(amplitude);
-    linearPower(candidate,:) = (sqrt(meanPower)*amplitude).^2;
+    if robust
+        logPower(candidate,:) = log10(meanPower)+2*log10(amplitude);
+        linearPower(candidate,:) = (sqrt(meanPower)*amplitude).^2;
+    else
+        logPower(candidate,:) = log10(meanPower);
+        linearPower(candidate,:) = meanPower;
+    end
 end
 
 periodic.frequencyHz = fitFrequency;

@@ -1,9 +1,11 @@
-function [peakParams, usedBounds] = hnf_fit_peak_guess( ...
-    guess, freqs, flatSpec, guessWeight, ...
-    widthLimits, useOptimizationToolbox, peakType, approvedPeakKernel)
+function [peakParams, usedBounds] = hnf_fit_peak_guess(guess, freqs, flatSpec, guessWeight, widthLimits, useOptimizationToolbox, varargin)
 % HNF_FIT_PEAK_GUESS Jointly optimize a set of candidate spectral peaks.
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
-if nargin < 7, peakType = 'gaussian'; end
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,6,2); %#ok<NASGU>
+[peakType, approvedPeakKernel] = args{:};
+if inputCount < 7, peakType = 'gaussian'; end
 if isempty(guessWeight), guessWeight = 'weak'; end
 usedBounds = false;
 if isempty(guess)
@@ -13,12 +15,12 @@ end
 
 % Choose the objective once per fit. Solver callbacks can run thousands of
 % times. Native and MATLAB paths use the same guesses, penalties and solver.
-useNative = exist('hnf_mex_available','file') == 2 && ...
+useNative = hnf_arithmetic_enabled() && exist('hnf_mex_available','file') == 2 && ...
     hnf_mex_available('hnf_peak_objective_mex') && ...
     isa(guess,'double') && isa(freqs,'double') && isa(flatSpec,'double') && ...
     isreal(guess) && isreal(freqs) && isreal(flatSpec) && ...
     ~issparse(guess) && ~issparse(freqs) && ~issparse(flatSpec);
-if nargin >= 8 && ischar(approvedPeakKernel)
+if inputCount >= 8 && ischar(approvedPeakKernel)
     % An empty client path disables the worker kernel. A path mismatch can
     % occur when a worker has a differently configured filesystem or path.
     useNative = useNative && ~isempty(approvedPeakKernel) && ...

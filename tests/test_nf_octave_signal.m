@@ -4,6 +4,7 @@ if ~exist('OCTAVE_VERSION','builtin'), return; end
 root = fileparts(fileparts(mfilename('fullpath')));
 oldPath = path;
 restore = onCleanup(@() path(oldPath)); %#ok<NASGU>
+addpath(fullfile(root,'helpers','robustarithmetic'));
 addpath(fullfile(root,'timefrequency'),fullfile(root,'spectralparameterization'), ...
     fullfile(root,'spectralparameterization','hnf_specparam'));
 

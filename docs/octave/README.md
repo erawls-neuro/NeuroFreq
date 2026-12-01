@@ -23,6 +23,8 @@ fig = nf_run('nf_viewerapp', TF, 'power');
 
 ### Scope of the source audit
 
+The [current source audit](current.md) covers the revised M-files, decoded App Designer class, runtime guards, package providers, callback registrations, worker calls and arithmetic helpers. It includes per-file parser results on Octave 9.4 and 11.3 and a per-interpreter symbol lookup matrix.
+
 The before-tree was commit `29b9689964af8f78dc6da777a43756095c8299ab`, including the native-acceleration changes. All **163** M-files parsed in GNU Octave 9.4 *before* this work. The principal incompatibilities showed up during dispatch, numeric execution, package loading, file import and graphics. We also inspected the executable class inside the App Designer archive and built the 19 C MEX translation units in that tree. The arithmetic inventory covers the enlarged source tree after the changes.
 
 - [File roster](files.tsv) includes files with zero detected compatibility-sensitive sites.

@@ -129,7 +129,9 @@ function TF = nf_normbase(TF, varargin)
 %
 % Singhal S, Ghosh P, Kumar N, Banerjee A. J Neurophysiol.
 % 2023;129(1):199-210. doi:10.1152/jn.00467.2022
+% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
 
+[varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
 if nargin < 1
     error('nf_normbase:TFRequired', ...
         'A nonempty TF structure is required.');
@@ -1067,9 +1069,11 @@ end
 
 function resolved = local_cpm_spread_is_resolved(spread, reference)
 
-referenceScale = abs(reference);
-tolerance = eps(referenceScale);
-resolved = spread > tolerance;
+if hnf_arithmetic_enabled()
+    resolved = spread > eps(abs(reference));
+else
+    resolved = spread > 0;
+end
 
 end
 
@@ -1085,6 +1089,10 @@ end
 
 function represented = local_cpm_db_ratio(power, reference)
 
+if ~hnf_arithmetic_enabled()
+    represented = 10 .* log10(local_cpm_ratio(power, reference));
+    return
+end
 validReference = isfinite(reference) & reference > 0;
 positive = bsxfun( ...
     @and, ...
@@ -1167,6 +1175,10 @@ working = values;
 working(valid == false) = 0;
 count = sum(valid, dimension);
 countLike = cast(count, 'like', values);
+if ~hnf_arithmetic_enabled()
+    center = sum(working, dimension) ./ countLike;
+    return
+end
 scale = max(abs(working), [], dimension);
 divisor = scale;
 divisor(scale == 0) = 1;
@@ -1181,6 +1193,13 @@ function [center, spread, count] = ...
     local_masked_sample_stats(values, valid, dimension)
 
 [center, count] = local_masked_mean(values, valid, dimension);
+if ~hnf_arithmetic_enabled()
+    deviation = bsxfun(@minus, values, center);
+    deviation(~valid) = 0;
+    spread = sqrt(sum(deviation.^2, dimension) ./ cast(count-1,'like',values));
+    spread(count < 2) = NaN;
+    return
+end
 working = values;
 working(valid == false) = 0;
 scale = max(abs(working), [], dimension);
@@ -1219,9 +1238,18 @@ function processed = local_process_power( ...
     power4, inputScale, options, normalizationIndex, baselineIndex, ...
     fieldName)
 
+robust = hnf_arithmetic_enabled();
+standardLogOutput = ~robust && strcmp(inputScale,'log10') && ...
+    strcmp(options.SingleTrialNormalization,'none') && strcmp(options.BaselineMethodEffective,'none');
+if ~robust && strcmp(inputScale,'log10')
+    % The conventional reference aggregates physical power before applying
+    % any output transform. The robust path can stay in log units.
+    power4 = 10.^power4;
+    inputScale = 'linear';
+end
 if strcmp(options.SingleTrialNormalization, 'none') == true
     if strcmp(inputScale, 'linear') == true
-        if strcmp(options.BaselineMethodEffective, 'db') == true
+        if robust && strcmp(options.BaselineMethodEffective, 'db')
             logPower4 = local_linear_power_log10(power4);
             aggregateLog10 = local_log10_aggregate( ...
                 logPower4, 4, options.AverageMethod);
@@ -1250,7 +1278,7 @@ else
         (strcmp(options.SingleTrialNormalization, 'percent') && ...
         strcmp(options.BaselineMethodEffective, 'db'));
 
-    if useLogDomainGain == true
+    if robust && useLogDomainGain
         normalizedLog10Trials = local_single_trial_gain_log10( ...
             power4, inputScale, normalizationIndex, fieldName);
         aggregateLog10 = local_log10_aggregate( ...
@@ -1270,6 +1298,9 @@ else
     end
 end
 
+if standardLogOutput
+    processed = log10(processed);
+end
 processed = reshape(processed, ...
     [size(power4, 1), size(power4, 2), size(power4, 3)]);
 processed = cast(processed, 'like', power4);
@@ -1302,6 +1333,12 @@ end
 
 
 function scaled = local_scale_trials(power4, inputScale)
+
+if ~hnf_arithmetic_enabled()
+    scaled = power4;
+    if strcmp(inputScale,'log10'), scaled = 10.^power4; end
+    return
+end
 
 if strcmp(inputScale, 'linear') == true
     maximum = max(power4, [], 3);
@@ -1361,6 +1398,10 @@ end
 function aggregate = local_linear_aggregate(values, dimension, method)
 
 if strcmp(method, 'mean') == true
+    if ~hnf_arithmetic_enabled()
+        aggregate = mean(values,dimension);
+        return
+    end
     maximum = max(values, [], dimension);
     divisor = maximum;
     divisor(divisor == 0) = 1;
@@ -1776,6 +1817,11 @@ end
 function processed = local_linear_baseline_db( ...
     values, baselineIndex, averageMethod, fieldName)
 
+if ~hnf_arithmetic_enabled()
+    ratio = local_linear_baseline_ratio(values,baselineIndex,averageMethod,fieldName);
+    processed = local_represent_ratio(ratio,'db',fieldName);
+    return
+end
 logValues = local_linear_power_log10(values);
 processed = local_finish_raw_log10( ...
     logValues, baselineIndex, 'db', averageMethod, fieldName);
@@ -1817,6 +1863,7 @@ end
 
 
 function scaled = local_scale_linear_over_time(values)
+if ~hnf_arithmetic_enabled(), scaled = values; return, end
 
 maximum = max(values, [], 3);
 divisor = maximum;
@@ -1857,8 +1904,7 @@ end
 function local_assert_nonzero_spread( ...
     spread, center, identifier, message, fieldName)
 
-referenceScale = abs(center);
-tolerance = eps(referenceScale);
+if hnf_arithmetic_enabled(), tolerance = eps(abs(center)); else, tolerance = 0; end
 
 if any(isfinite(spread(:)) == false) || ...
         any(spread(:) <= tolerance(:))
@@ -2785,6 +2831,7 @@ function ledger = local_build_ledger( ...
 
 ledger = struct();
 ledger.schema = 'nf-normbase/1.0';
+ledger.arithmetic = hnf_arithmetic_name(hnf_arithmetic_enabled());
 ledger.citation = ...
     'Grandchamp R, Delorme A. Front Psychol. 2011;2:236.';
 ledger.doi = '10.3389/fpsyg.2011.00236';

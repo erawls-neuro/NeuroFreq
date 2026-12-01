@@ -1,11 +1,15 @@
-function [y, info] = hnf_robclip(x, limits, opts)
+function [y, info] = hnf_robclip(x, limits, varargin)
 % HNF_ROBCLIP  Explicit real amplitude clipping; no automatic threshold choice.
+%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Both modes use min/max clipping and the selected nonfinite policy.
 %   Y = HNF_ROBCLIP(X,[LOW HIGH],OPTS), LOW<=HIGH (infinite bounds allowed).
 %   opts.nonfinite='error' (default) or 'propagate'. No imputation/omission.
 %   opts.nonfinite='omit' is rejected because clipping preserves array size.
 %   Bounds must be representable in X's class; NaN bounds are invalid.
 %   INFO records the number of finite entries clipped and invalid entries.
-if nargin < 3, opts = struct; end
+[positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,2,1); %#ok<ASGLU>
+opts = positional{1};
+if argumentCount < 3, opts = struct; end
 opts = stat_options(opts,struct('nonfinite','error'));
 if strcmp(opts.nonfinite,'omit')
     error('hnf:statistics:OptionValue','Clipping supports nonfinite error or propagate.');

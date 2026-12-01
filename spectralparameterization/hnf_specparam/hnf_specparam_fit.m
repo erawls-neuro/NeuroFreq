@@ -1,11 +1,16 @@
-function parm_spec = hnf_specparam_fit(spec, freqs, options)
+function parm_spec = hnf_specparam_fit(spec, freqs, options, varargin)
 % HNF_SPECPARAM_FIT Fit one spectrum using prevalidated options.
 %
 % This parser-free entry point returns the same full result structure as
 % nf_specparam. Repeated TF callers should use
 % hnf_specparam_fit_compact to avoid constructing fields they immediately
 % discard.
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
+if ~isempty(varargin)
+    [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,3,0); %#ok<NASGU>
+end
 [apFit, periodicFit, apData, periodicData, rSquare, mae, apParms, peakParms] = ...
     hnf_specparam_fit_compact(spec, freqs, options);
 

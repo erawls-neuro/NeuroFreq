@@ -1,4 +1,4 @@
-function tfRes = nf_filterhilbert(data, Fs, freqs, fBandWidth, order, verbose)
+function tfRes = nf_filterhilbert(data, Fs, varargin)
 % NF_FILTERHILBERT    Calculates time-frequency of an input dataset (1/2/3D) using filter-Hilbert.
 %
 % GENERAL
@@ -34,13 +34,17 @@ function tfRes = nf_filterhilbert(data, Fs, freqs, fBandWidth, order, verbose)
 % 5) order: order of Butterworth filters, defaults to 3
 % 6) verbose: print verbose output? 0 or 1, defaults to 0
 %
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
-narginchk(2,6);
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,4); %#ok<NASGU>
+[freqs, fBandWidth, order, verbose] = args{:};
+narginchk(2,Inf);
 data = hnf_tf_input(data, Fs);
-if nargin < 3 || isempty(freqs), freqs = 1:floor(Fs/2-1); end
-if nargin < 4 || isempty(fBandWidth), fBandWidth = 1; end
-if nargin < 5 || isempty(order), order = 3; end
-if nargin < 6 || isempty(verbose), verbose = 0; end
+if inputCount < 3 || isempty(freqs), freqs = 1:floor(Fs/2-1); end
+if inputCount < 4 || isempty(fBandWidth), fBandWidth = 1; end
+if inputCount < 5 || isempty(order), order = 3; end
+if inputCount < 6 || isempty(verbose), verbose = 0; end
 validateattributes(freqs, {'numeric'}, {'real','vector','nonempty','finite','nonnegative','<=',Fs/2});
 validateattributes(fBandWidth, {'numeric'}, {'real','vector','nonempty','finite','positive'});
 validateattributes(order, {'numeric'}, {'real','scalar','integer','finite','positive'});

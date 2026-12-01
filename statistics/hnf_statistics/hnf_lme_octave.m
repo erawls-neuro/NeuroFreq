@@ -1,8 +1,21 @@
-function [beta,tstat] = hnf_lme_octave(Y,X,subject,slopes,method,diagonal,backend)
+function [beta,tstat] = hnf_lme_octave(Y,X,subject,slopes,method,diagonal,backend, varargin)
 % Fit the numeric Gaussian mixed model used by hnf_ept_TFCE_lme.
 % Y is observations x locations. Return non-intercept fixed effects in
 % design-column order. A diagonal random covariance requires a separate
 % independent variance component for each column, including the intercept.
+[varargin, arithmeticGuard, useRobust] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
+if ~isempty(varargin), error('NeuroFreq:UnknownOption','Unexpected trailing arguments.'); end
+% Also honor the switch when the numeric adapter is called directly.
+% Inputs already equilibrated by the TFCE caller have unit scale here.
+if useRobust
+    [Y,yScale] = hnf_stats_scale(Y);
+    [X,xScale] = hnf_stats_scale(X);
+end
+[beta,tstat] = local_fit(Y,X,subject,slopes,method,diagonal,backend);
+if useRobust, beta = hnf_stats_restore_beta(beta,yScale,xScale); end
+end
+
+function [beta,tstat] = local_fit(Y,X,subject,slopes,method,diagonal,backend)
 fixed = [ones(size(X,1),1), X];
 if rank(fixed) < size(fixed,2)
     error('NeuroFreq:LMEDesign','Fixed-effect design with intercept is rank deficient.');

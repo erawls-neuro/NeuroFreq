@@ -1,4 +1,4 @@
-function PAC = nf_mipac_cross(phas, pow, nperm, nbin, phaseCh, ampCh, use_mex)
+function PAC = nf_mipac_cross(phas, pow, varargin)
 % NF_MIPAC_CROSS    Cross-channel MI-based PAC (phase from phaseCh, amplitude from ampCh).
 %
 %   phas    : [nChan_phase_total x nLoF x nTimes x nTrial]
@@ -13,24 +13,28 @@ function PAC = nf_mipac_cross(phas, pow, nperm, nbin, phaseCh, ampCh, use_mex)
 %   PAC : [nPhaseChan x nAmpChan x nLoF x nHiF x nTrial]
 %         If nperm == 0  -> raw MI
 %         If nperm  > 0  -> z-scored MI
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
-if nargin < 3 || isempty(nperm)
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,5); %#ok<NASGU>
+[nperm, nbin, phaseCh, ampCh, use_mex] = args{:};
+if inputCount < 3 || isempty(nperm)
     nperm = 0;
 end
 
-if nargin < 4 || isempty(nbin)
+if inputCount < 4 || isempty(nbin)
     nbin = 18;
 end
 
-if nargin < 5 || isempty(phaseCh)
+if inputCount < 5 || isempty(phaseCh)
     phaseCh = [];
 end
 
-if nargin < 6 || isempty(ampCh)
+if inputCount < 6 || isempty(ampCh)
     ampCh = [];
 end
 
-if nargin < 7 || isempty(use_mex)
+if inputCount < 7 || isempty(use_mex)
     use_mex = true;
 end
 

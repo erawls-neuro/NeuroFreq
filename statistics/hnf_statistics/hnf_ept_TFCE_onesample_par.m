@@ -40,6 +40,8 @@ function Results = hnf_ept_TFCE_onesample_par(data1, data2, chanlocs, varargin)
 
 
 %defaults
+% 'arithmetic','robust' or 'arithmetic','standard' selects the arithmetic used throughout this call.
+[varargin, arithmeticGuard, useRobust] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
 E_H        = [0.66 2]; % default parameters of E and H
 nPerm      = 1000; % default number of permutations
 flag_ft    = 0;
@@ -124,7 +126,7 @@ maxTFCE = zeros(nPerm,1);
 disp('calculating actual differences')
 % Calculate T-values
 D = Data{1}-Data{2};
-if any(isinf(D(:))) && all(isfinite(Data{1}(:))) && all(isfinite(Data{2}(:)))
+if useRobust && any(isinf(D(:))) && all(isfinite(Data{1}(:))) && all(isfinite(Data{2}(:)))
     % Opposite-sign finite extremes can overflow the contrast itself.
     D = (Data{1}./2) - (Data{2}./2);
     % Restore valid columns, including any subnormal-valued contrasts.
@@ -134,7 +136,7 @@ if any(isinf(D(:))) && all(isfinite(Data{1}(:))) && all(isfinite(Data{2}(:)))
 end
 % MATLAB draws every sign. The optional kernel fuses signed sample
 % reads and the two passes for t, avoiding a full copy at every draw.
-useNative = numel(D) >= 1024 && isreal(D) && ~issparse(D) && ...
+useNative = useRobust && numel(D) >= 1024 && isreal(D) && ~issparse(D) && ...
     exist('hnf_mex_available','file') == 2 && hnf_mex_available('hnf_permuted_t_mex');
 % Workers have independent MATLAB search paths and persistent state.
 % Send the approved filename; a worker with a different or missing MEX
@@ -151,10 +153,10 @@ disp('calculating permutations...');
 parfor i   = 1:nPerm      
     % One independent sign per observation, shared by every spatial sample.
     SignSwitch = 2 * (rand(nA,1) >= 0.5) - 1;
-    T_Perm = hnf_permuted_t_map(D, SignSwitch, workerMex);
+    T_Perm = hnf_permuted_t_map(D, SignSwitch, workerMex,'arithmetic',hnf_arithmetic_name(useRobust));
     T_Perm = squeeze(T_Perm);
     % TFCE transformation...
-    TFCE_Perm = hnf_tfce_transformation(T_Perm,ChN,E_H,flag_ft);
+    TFCE_Perm = hnf_tfce_transformation(T_Perm,ChN,E_H,flag_ft,'arithmetic',hnf_arithmetic_name(useRobust));
     % stores the maximum absolute value
     maxTFCE(i) = max(abs(TFCE_Perm(:)));
 end

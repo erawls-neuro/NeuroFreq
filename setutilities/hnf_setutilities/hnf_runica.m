@@ -99,9 +99,12 @@
 % 03-19-02 text edition -sm
 
 function [ALLEEG, com] = hnf_runica( ALLEEG, varargin )
+% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
 
+[varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
+inputCount = min(nargin,1) + numel(varargin);
 com = '';
-if nargin < 1   
+if inputCount < 1
     help pop_runica;
     return;
 end
@@ -163,7 +166,7 @@ end
 % special AMICA (deprecated use the pop_runamica function)
 % -------------
 selectamica = 0;
-if nargin>1 && ischar(varargin{1}) && any(strcmpi(varargin{1},{'selectamica','selectamicaloc'}))
+if inputCount>1 && ischar(varargin{1}) && any(strcmpi(varargin{1},{'selectamica','selectamicaloc'}))
     selectamica = 1;
     choice = find(strcmp({allalgs.name},'runamica15'),1);
     if isempty(choice) || isempty(which('pop_runamica'))
@@ -179,7 +182,7 @@ end
 % popup window parameters
 % -----------------------
 fig = [];
-if nargin < 2 || selectamica
+if inputCount < 2 || selectamica
     commandchans = [ 'tmpchans = get(gcbf, ''userdata'');' ...
                      'tmpchans = tmpchans{1};' ...
                      'set(findobj(gcbf, ''tag'', ''chantype''), ''string'', ' ...
@@ -304,6 +307,7 @@ if ~isempty(addoptions), g.options = { g.options{:} addoptions{:}}; end
 
 % select datasets, create new big dataset if necessary
 % ----------------------------------------------------
+arithmetic = hnf_arithmetic_name(hnf_arithmetic_enabled());
 if length(g.dataset) == 1
     EEG = ALLEEG(g.dataset);
     EEG = eeg_checkset(EEG, 'loaddata');
@@ -312,7 +316,7 @@ if length(g.dataset) == 1
     end
 elseif length(ALLEEG) > 1 && ~strcmpi(g.concatenate, 'on') && ~strcmpi(g.concatcond, 'on')
     [ selected, com ] = eeg_eval( 'hnf_runica', ALLEEG(g.dataset), 'warning', 'off', 'params', ...
-           { 'icatype' g.icatype 'options' g.options 'chanind' g.chanind 'reorder' g.reorder } );
+           { 'icatype' g.icatype 'options' g.options 'chanind' g.chanind 'reorder' g.reorder 'arithmetic' arithmetic } );
     ALLEEG(g.dataset) = selected;
     return;
 elseif length(ALLEEG) > 1 && strcmpi(g.concatcond, 'on')
@@ -351,7 +355,7 @@ elseif length(ALLEEG) > 1 && strcmpi(g.concatcond, 'on')
         end
         parfor index = 1:length(dats)
             TMPEEG{index} = hnf_runica(TMPEEG{index}, 'icatype', g.icatype, ...
-                'options', g.options, 'chanind', g.chanind, 'reorder', g.reorder, 'concatenate', 'on');
+                'options', g.options, 'chanind', g.chanind, 'reorder', g.reorder, 'concatenate', 'on', 'arithmetic', arithmetic);
         end
         for index = 1:length(dats)
             ALLEEG(dats{index}) = TMPEEG{index};
@@ -364,7 +368,7 @@ elseif length(ALLEEG) > 1 && strcmpi(g.concatcond, 'on')
     else
         for index = 1:length(dats)
             ALLEEG(dats{index}) = hnf_runica(ALLEEG(dats{index}), 'icatype', g.icatype, ...
-                'options', g.options, 'chanind', g.chanind, 'reorder', g.reorder, 'concatenate', 'on');
+                'options', g.options, 'chanind', g.chanind, 'reorder', g.reorder, 'concatenate', 'on', 'arithmetic', arithmetic);
             for idat = 1:length(dats{index})
                 ALLEEG(dats{index}(idat)).saved = 'no';
                 pop_saveset(ALLEEG(dats{index}(idat)), 'savemode', 'resave');
@@ -374,7 +378,7 @@ elseif length(ALLEEG) > 1 && strcmpi(g.concatcond, 'on')
         end
     end
     com = sprintf('EEG = hnf_runica(EEG, %s);', ...
-              vararg2str({ 'icatype' g.icatype 'concatcond' 'on' 'options' g.options }) );
+              vararg2str({ 'icatype' g.icatype 'concatcond' 'on' 'options' g.options 'arithmetic' arithmetic }) );
     return;
 else
     % copy data
@@ -472,12 +476,13 @@ end
 % compute ICA on a definite set
 % -----------------------------
 tmpdata = reshape( EEG.data(g.chanind,:,:), length(g.chanind), EEG.pnts*EEG.trials);
-tmpdata = tmpdata - repmat(mean(tmpdata,2), [1 size(tmpdata,2)]); % zero mean 
+if ~hnf_arithmetic_enabled() || strcmpi(g.icatype,'binica')
+    tmpdata = hnf_ica_center(tmpdata);
+end
 if ~strcmpi(g.icatype, 'binica')
     try
         disp('Attempting to convert data matrix to double precision for more accurate ICA results.')
         tmpdata = double(tmpdata);
-        tmpdata = tmpdata - repmat(mean(tmpdata,2), [1 size(tmpdata,2)]); % zero mean (more precise than single precision)
     catch
         disp('*************************************************************')
         disp('Not enough memory to convert data matrix to double precision.')
@@ -486,6 +491,7 @@ if ~strcmpi(g.icatype, 'binica')
         disp('We advise use of "binica" instead of "runica."')
         disp('*************************************************************')
     end
+    tmpdata = hnf_ica_center(tmpdata);
 end
 % Rank reduction applies to Infomax. Estimate it on the same centered,
 % full recording used for the fit, including later trials.
@@ -503,12 +509,12 @@ switch lower(g.icatype)
             addpath(runicaDesiredLoc); % put back to the beginning of the path
         end
         try 
-            if ismatlab && nargin < 2, g.options = {  g.options{:}, 'interrupt', 'on' }; end
+            if ismatlab && inputCount < 2, g.options = {  g.options{:}, 'interrupt', 'on' }; end
         catch, end
         if tmprank == size(tmpdata,1) || pca_opt
             [EEG.icaweights,EEG.icasphere] = runica( tmpdata, 'lrate', 0.001,  g.options{:} );
         else 
-            if nargin < 2
+            if inputCount < 2
                 uilist = { { 'style' 'text' 'string' [ 'EEGLAB has detected that the rank of your data matrix' 10 ...
                                                        'is lower the number of input data channels. This might' 10 ...
                                                        'be because you are including a reference channel or' 10 ...
@@ -544,7 +550,7 @@ switch lower(g.icatype)
     case 'runamica15' 
          fprintf(2, 'AMICA: we recommend you use the AMICA GUI instead of the standard ICA GUI.\n')
          if ~exist('pop_runamica')
-             if nargin < 2
+             if inputCount < 2
                  errordlg2('You must install the AMICA plugin first to use AMICA');
              else
                 error('You must install the AMICA plugin first to use AMICA');
@@ -553,7 +559,7 @@ switch lower(g.icatype)
          EEG = pop_runamica(EEG, g.options{:});
      case 'picard' 
          if ~exist('picard')
-             if nargin < 2
+             if inputCount < 2
                  errordlg2('You must install the picard plugin first to use Picard');
              else
                 error('You must install the picard plugin first to use Picard');
@@ -667,11 +673,11 @@ else
     ALLEEG = eeg_store(ALLEEG, EEG, g.dataset);
 end
 
-if nargin < 2 || selectamica
+if inputCount < 2 || selectamica
     if ~isempty(g.options)
-        com = sprintf('EEG = hnf_runica(EEG, ''icatype'', ''%s'', %s);', g.icatype, vararg2str(g.options) ); %vararg2str({ 'icatype' g.icatype 'dataset' g.dataset 'options' g.options }) );
+        com = sprintf('EEG = hnf_runica(EEG, ''icatype'', ''%s'', %s, ''arithmetic'', ''%s'');', g.icatype, vararg2str(g.options), arithmetic ); %vararg2str({ 'icatype' g.icatype 'dataset' g.dataset 'options' g.options }) );
     else
-        com = sprintf('EEG = hnf_runica(EEG, ''icatype'', ''%s'');',g.icatype );
+        com = sprintf('EEG = hnf_runica(EEG, ''icatype'', ''%s'', ''arithmetic'', ''%s'');',g.icatype,arithmetic );
     end
 end
 
@@ -688,7 +694,7 @@ return;
 %     rankTolerance = 1e-7;
 %     tmprank2=sum (diag (D) > rankTolerance);
 %     if tmprank ~= tmprank2
-%         if nargin >= 2 && pca_opt ~= 0
+%         if inputCount >= 2 && pca_opt ~= 0
 %             fprintf('Warning: fixing rank computation inconsistency (%d vs %d) most likely because running under Linux 64-bit Matlab, taking the minimum\n', tmprank, tmprank2);
 %         end
 %         tmprank2 = min(tmprank, tmprank2);

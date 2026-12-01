@@ -1,5 +1,6 @@
-function [X, info] = hnf_robsolve(A, B, opts)
+function [X, info] = hnf_robsolve(A, B, varargin)
 % HNF_ROBSOLVE  Solve A*X approximately B with quiet QR/Cholesky/SVD routes.
+%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
 %   [X,INFO]=hnf_robsolve(A,B,OPTS) accepts hnf_robols options plus
 %   structure='general' (default) or 'positive' (Hermitian positive definite).
 %   The positive hint uses Cholesky if successful and well conditioned;
@@ -7,7 +8,9 @@ function [X, info] = hnf_robsolve(A, B, opts)
 %   No diagonal shift occurs automatically. For an intentional repaired
 %   covariance solve, first obtain AUSED from hnf_robchol explicitly.
 %   Rectangular/rank-deficient A, WLS and robust IRLS use hnf_robols.
-if nargin<3 || isempty(opts), opts=struct; end
+[positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,2,1); %#ok<ASGLU>
+opts = positional{1};
+if argumentCount<3 || isempty(opts), opts=struct; end
 if ~isstruct(opts) || ~isscalar(opts), error('hnf:InvalidOptions','Options must be a scalar structure.'); end
 structure='general';
 if isfield(opts,'structure'), structure=opts.structure; opts=rmfield(opts,'structure'); end
@@ -15,7 +18,19 @@ if ~any(strcmp(structure,{'general','positive'})), error('hnf:InvalidOption','st
 % Validate and solve through the common interface when fitting controls
 % are present; this prevents the structural hint bypassing any LS options.
 canChol=strcmp(structure,'positive') && isempty(fieldnames(opts));
-if canChol
+if canChol && ~enabled
+    [H,defect]=hnf_unscaled_hermitian(A,'check',min(1,32*max(1,size(A,1))*eps(class(A))));
+    [L,p]=chol(H,'lower');
+    if p==0 && ~isempty(L)
+        X=L' \ (L \ B);
+        if nargout>1
+            info=struct('method','chol','rank',size(H,1),'factorReciprocalCondition',rcond(L), ...
+                'usedPseudoinverse',false,'ridge',0,'symmetryDefect',defect);
+        end
+        return
+    end
+end
+if canChol && enabled
     hnf_la_check(A); hnf_la_check(B);
     if ~strcmp(class(A),class(B)), error('hnf:ClassMismatch','A and B must have the same precision.'); end
     if size(A,1)~=size(B,1), error('hnf:Shape','A and B must have matching rows.'); end

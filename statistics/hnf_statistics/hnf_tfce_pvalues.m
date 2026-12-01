@@ -1,6 +1,8 @@
-function p = hnf_tfce_pvalues(observed, maxima)
+function p = hnf_tfce_pvalues(observed, maxima, varargin)
 % Two-sided spatial FWER for ONE tested effect. Count ties in the tail.
 % Include the observed arrangement in the Monte Carlo reference set.
+[varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
+if ~isempty(varargin), error('NeuroFreq:UnknownOption','Unexpected trailing arguments.'); end
 if isempty(maxima) || any(~isfinite(maxima(:)))
     error('NeuroFreq:InvalidNull', 'Permutation maxima must be nonempty and finite.');
 end

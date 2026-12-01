@@ -1,4 +1,4 @@
-function ys = hnf_gaussian(freqs, mu, hgt, sigma)
+function ys = hnf_gaussian(freqs, mu, hgt, sigma, varargin)
 %       Gaussian function to use for fitting.
 %
 %       Parameters
@@ -13,12 +13,11 @@ function ys = hnf_gaussian(freqs, mu, hgt, sigma)
 %       -------
 %       ys :    1xn array
 %       Output values for gaussian function.
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
-    if isscalar(mu) && isscalar(hgt) && isscalar(sigma)
-        ys = reshape(hnf_peak_values(freqs(:).',mu,hgt,sigma,'gaussian'),size(freqs));
-    else
-        u = (freqs-mu)./sigma;
-        ys = hgt.*exp(-.5*u.^2);
-    end
-
+if ~isempty(varargin)
+    [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,4,0); %#ok<NASGU>
+end
+ys = hnf_peak_values(freqs,mu,hgt,sigma,'gaussian');
 end

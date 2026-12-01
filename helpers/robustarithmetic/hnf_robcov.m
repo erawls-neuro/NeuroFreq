@@ -1,5 +1,7 @@
-function [c, mu, info] = hnf_robcov(x, opts)
+function [c, mu, info] = hnf_robcov(x, varargin)
 % HNF_ROBCOV  Stable complete-row covariance, optionally regularized.
+%   'arithmetic','standard' takes the ordinary centered Gram matrix divided by its
+%   requested denominator. Explicit shrinkage, loading and projection still apply.
 %   [C,MU,INFO] = HNF_ROBCOV(X,OPTS). Rows=observations; columns=variables.
 %   Dense CPU real/complex single/double. Complex convention is (X-MU)'*
 %   (X-MU)/denom, matching MATLAB COV's conjugation of the first variable.
@@ -17,7 +19,10 @@ function [c, mu, info] = hnf_robcov(x, opts)
 %     elementwise and loses a PSD guarantee. Singular covariance is permitted.
 %   Returned MU is mean of the selected/clipped observations. No pairwise
 %   deletion, automatic shrinkage, or hidden ridge is applied.
-if nargin < 2, opts = struct; end
+[positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,1,1); %#ok<ASGLU>
+opts = positional{1};
+if argumentCount < 2, opts = struct; end
+if ~enabled && ~isfield(opts,'overflow'), opts.overflow='allow'; end
 opts = stat_options(opts,struct('method','classical','trim',.1, ...
     'normalization',0,'nonfinite','error','shrinkage',0,'loading',0, ...
     'psdrepair',false,'eigenfloor',0,'overflow','error'));
@@ -36,13 +41,21 @@ if opts.shrinkage > 0
     g = (1-opts.shrinkage)*g;
     g(1:p+1:end) = diagonal;
 end
-c = stat_covrestore(g,f,e);
+if enabled
+    c = stat_covrestore(g,f,e);
+else
+    c = g;  % Direct cross-products are already in original units.
+end
 if n > 0 && ~propagated
     c(1:p+1:end) = real(diag(c)) + opts.loading;
 end
 [c,overflow] = stat_overflow(c,opts.overflow);
 if (opts.psdrepair || opts.eigenfloor > 0) && ~isempty(c) && all(isfinite(c(:)))
-    cscale = max(max(abs(real(c(:)))),max(abs(imag(c(:)))));
+    if enabled
+        cscale = max(max(abs(real(c(:)))),max(abs(imag(c(:)))));
+    else
+        cscale = 1;
+    end
     if cscale > 0
         cn = c/cscale; cn = cn/2 + cn'/2;
         [v,d] = eig(cn); lambda = real(diag(d));
@@ -62,7 +75,7 @@ if nargout > 2
         'nonfinite',opts.nonfinite,'count',n,'invalidRowCount',omitted, ...
         'shrinkage',opts.shrinkage,'loading',opts.loading,'projected',projected, ...
         'eigenfloor',opts.eigenfloor,'overflow',overflow, ...
-        'psdByConstruction',n > 0 && ~propagated && ~any(overflow(:)), ...
+        'psdByConstruction',n > 0 && ~propagated && ~any(overflow(:)) && all(isfinite(c(:))), ...
         'convention','conjugate first variable: centered X'' * centered X');
 end
 end

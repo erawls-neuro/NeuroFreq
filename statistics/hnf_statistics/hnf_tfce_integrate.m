@@ -1,4 +1,4 @@
-function enhanced = hnf_tfce_integrate(stat, neighbours, exponents)
+function enhanced = hnf_tfce_integrate(stat, neighbours, exponents, varargin)
 % HNF_TFCE_INTEGRATE  Signed EPT-style TFCE on chan x sample or chan x freq x time.
 % A point connects to the explicitly listed channel neighbours at the same
 % or either adjacent bin of each other axis. As in ept_ChN2, zero ends a
@@ -9,12 +9,24 @@ function enhanced = hnf_tfce_integrate(stat, neighbours, exponents)
 % For large graphs and directed neighbour lists, use a bounded-memory queue.
 % Preserve the interpreted implementation for platforms without a native
 % build and for direct numerical comparisons under the scoped MEX policy.
+% 'arithmetic','standard' uses unscaled double arithmetic for the midpoint weights.
+[options,guard,robust] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
+if ~isempty(options)
+    error('NeuroFreq:ArithmeticOption','Expected an arithmetic name/value pair.');
+end
 if exist('hnf_mex_available','file') == 2 && hnf_mex_available('hnf_tfce_clusters_mex')
+    inputs = {full(double(stat)),full(double(neighbours)),full(double(exponents))};
+    if ~robust, inputs{4} = false; end
     try
-        enhanced = hnf_tfce_clusters_mex(full(double(stat)),full(double(neighbours)),full(double(exponents)));
+        enhanced = hnf_tfce_clusters_mex(inputs{:});
         return
     catch err
-        if ~hnf_mex_load_error(err), rethrow(err); end
+        % A pre-option binary on a direct caller's path has three inputs.
+        % Keep its default behavior and use the M-file for conventional mode.
+        olderBinary = ~robust && strcmp(err.identifier,'NeuroFreq:TFCEInputs') && ...
+            ~isempty(strfind(err.message,'Supply a dense real double map, neighbour matrix and two exponents.')) && ...
+            isreal(stat) && isreal(neighbours) && isreal(exponents);
+        if ~olderBinary && ~hnf_mex_load_error(err), rethrow(err); end
     end
 end
 peak = max(abs(stat(:)));
@@ -24,10 +36,13 @@ if isempty(peak) || peak == 0, return; end
 % factor or their product can leave normal double range, accumulate log
 % magnitudes and apply the sign at the end. Small per-step increments can
 % then combine to give a representable cluster integral.
-logPeak = log(peak);
-extentBound = exponents(1)*log(numel(stat));
-heightBound = exponents(2)*max(abs(logPeak),abs(logPeak-log(100)));
-useLog = extentBound + heightBound + max(abs(logPeak),abs(logPeak-log(50))) > -log(realmin);
+useLog = false;
+if robust
+    logPeak = log(peak);
+    extentBound = exponents(1)*log(numel(stat));
+    heightBound = exponents(2)*max(abs(logPeak),abs(logPeak-log(100)));
+    useLog = extentBound + heightBound + max(abs(logPeak),abs(logPeak-log(50))) > -log(realmin);
+end
 if useLog
     exponentScale = max([1; exponents(:)]);
     scaledE = exponents(1)/exponentScale;
@@ -37,6 +52,8 @@ if useLog
     enhanced(:) = -Inf;
     peak = 1;
 end
+delta = peak/50;
+if delta == 0, return; end
 dims = [size(stat,1) size(stat,2) size(stat,3)];
 channels = cell(dims(1),1);
 for c = 1:dims(1)
@@ -59,11 +76,11 @@ if useGraph
 else
     queue = zeros(numel(stat),1);
 end
-delta = peak/50;
 for k = 1:50
     threshold = delta/2 + (k-1)*delta;
     for signValue = [1 -1]
         active = signValue*stat >= threshold;
+        if threshold == 0, active = signValue*stat > 0; end
         indices = find(active);
         if isempty(indices), continue; end
         if useLog

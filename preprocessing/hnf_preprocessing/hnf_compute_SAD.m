@@ -1,4 +1,4 @@
-function [rapp,var_front,var_back,mean_front,mean_back]=hnf_compute_SAD(topog,chanlocs,n)
+function [rapp,var_front,var_back,mean_front,mean_back] = hnf_compute_SAD(topog, chanlocs, n, varargin)
 % computeSAD() - Computes Spatial Average Difference feature
 %
 % Usage:
@@ -18,7 +18,9 @@ function [rapp,var_front,var_back,mean_front,mean_back]=hnf_compute_SAD(topog,ch
 %   mean_back  - Posterior Area average values
 %
 %
+% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
 
+[~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,3,0); %#ok<NASGU>
 nchannels=length(chanlocs);
 
 % Define scalp zones
@@ -56,41 +58,16 @@ if dimfront*dimback==0
     return
 end
 
-% Outputs
-
-rapp=zeros(1,n); % SAD
-mean_front=zeros(1,n); % FA electrodes mean value
-mean_back=zeros(1,n); % PA electrodes mean value
-var_front=zeros(1,n); % FA electrodes variance value
-var_back=zeros(1,n); % PA electrodes variance value
-
-% Output computation
-
-for i=1:n % for each topography
-
-    %create FA electrodes vector
-    front=zeros(1,dimfront);
-    for h=1:dimfront
-        front(1,h)=topog(i,index1(1,h));
-    end
-
-    %create PA electrodes vector
-    back=zeros(1,dimback);
-    for h=1:dimback
-        back(1,h)=topog(i,index3(1,h));
-    end
-
-
-
-    %compute features
-
-    rapp(1,i)=abs(mean(front))-abs(mean(back)); % SAD
-    mean_front(1,i)=mean(front);
-    mean_back(1,i)=mean(back);
-    % change Eric Rawls 9/10/2026 - modified sample to population variance
-    % according to manuscript equation 5
-    var_back(1,i)=var(back,1);
-    var_front(1,i)=var(front,1);
-
+front = double(topog(1:n,index1(1:dimfront)));
+back = double(topog(1:n,index3(1:dimback)));
+mean_front = hnf_robmean(front,2,'includenan').';
+mean_back = hnf_robmean(back,2,'includenan').';
+rapp = abs(mean_front)-abs(mean_back);
+% Population variances in manuscript equation 5.
+if hnf_arithmetic_enabled()
+    var_front = hnf_robstd(front,1,2,'includenan').'.^2;
+    var_back = hnf_robstd(back,1,2,'includenan').'.^2;
+else
+    var_front = var(front,1,2).';
+    var_back = var(back,1,2).';
 end
-

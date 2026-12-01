@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-01
+
+- Added the `arithmetic` keyword across numerical entry points. Select `'robust'` or `'standard'` for one call or a complete `nf_run` pipeline. Both modes retain the selected estimator, observation rules and permutation design.
+- Added comparisons against direct formulas for all 35 arithmetic helpers and paired endpoint tests for preprocessing, TF, PAC, baseline normalization, spectral fitting, TFCE, regression, mixed models and viewer callbacks.
+- Added a conventional signed TFCE path to the native kernel. Updated the source-site inventory, native candidate review and cross-runtime measurements.
+
 ## 2026-11-24
 
 - Added Octave analysis, import, plotting and solver paths with per-site compatibility documentation.

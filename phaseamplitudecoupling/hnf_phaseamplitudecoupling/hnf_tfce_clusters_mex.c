@@ -14,10 +14,20 @@ static int real_dense_double(const mxArray *value)
 
 void mexFunction(int nout, mxArray *out[], int nin, const mxArray *in[])
 {
-    if (nin != 3 || nout != 1 || !real_dense_double(in[0]) ||
+    if ((nin != 3 && nin != 4) || nout != 1 || !real_dense_double(in[0]) ||
         !real_dense_double(in[1]) || !real_dense_double(in[2]))
         mexErrMsgIdAndTxt("NeuroFreq:TFCEInputs",
                           "Supply a dense real double map, neighbour matrix and two exponents.");
+    int robust = 1; /* Three-input callers use the range-preserving default. */
+    if (nin == 4) {
+        if (mxGetNumberOfElements(in[3]) != 1 || mxIsComplex(in[3]) ||
+            (!mxIsLogical(in[3]) && !mxIsNumeric(in[3])))
+            mexErrMsgIdAndTxt("NeuroFreq:RobustOption", "Robust must be a scalar true or false.");
+        const double mode = mxGetScalar(in[3]);
+        if (mode != 0 && mode != 1)
+            mexErrMsgIdAndTxt("NeuroFreq:RobustOption", "Robust must be a scalar true or false.");
+        robust = mode != 0;
+    }
     const mwSize ndim = mxGetNumberOfDimensions(in[0]);
     const mwSize *dims = mxGetDimensions(in[0]);
     const mwSize nc = dims[0], nf = dims[1], nt = ndim == 3 ? dims[2] : 1;
@@ -42,21 +52,26 @@ void mexFunction(int nout, mxArray *out[], int nin, const mxArray *in[])
     }
     out[0] = mxCreateNumericArray(ndim, dims, mxDOUBLE_CLASS, mxREAL);
     double *y = mxGetPr(out[0]);
-    if (peak == 0) return;
+    if (peak == 0 || (!robust && peak / 50.0 == 0)) return;
     if ((uintmax_t)n > SIZE_MAX / sizeof(mwSize))
         mexErrMsgIdAndTxt("NeuroFreq:TFCESize", "The voxel queue exceeds this platform's address space.");
     mwSize *queue = (mwSize *)mxMalloc((size_t)n * sizeof(mwSize));
     signed char *active = (signed char *)mxMalloc((size_t)n * sizeof(signed char));
-    const double log_peak = log(peak);
-    const double extent_bound = eh[0] * log((double)n);
-    const double height_bound = eh[1] * fmax(fabs(log_peak), fabs(log_peak - log(100.0)));
-    const int use_log = extent_bound + height_bound + fmax(fabs(log_peak),fabs(log_peak-log(50.0))) > -log(DBL_MIN);
-    /* Combine opposing exponent terms before restoring their scale. */
-    const double exponent_scale = fmax(1.0,fmax(eh[0],eh[1]));
-    const double scaled_e = eh[0] / exponent_scale, scaled_h = eh[1] / exponent_scale;
-    const double log_delta = log_peak-log(50.0);
+    int use_log = 0;
+    double log_peak = 0, log_delta = 0, exponent_scale = 1, scaled_e = 0, scaled_h = 0;
+    if (robust) {
+        log_peak = log(peak);
+        const double extent_bound = eh[0] * log((double)n);
+        const double height_bound = eh[1] * fmax(fabs(log_peak), fabs(log_peak - log(100.0)));
+        use_log = extent_bound + height_bound + fmax(fabs(log_peak),fabs(log_peak-log(50.0))) > -log(DBL_MIN);
+    }
     const double delta = (use_log ? 1.0 : peak) / 50.0;
     if (use_log) {
+        /* Combine opposing exponent terms before restoring their scale. */
+        exponent_scale = fmax(1.0,fmax(eh[0],eh[1]));
+        scaled_e = eh[0] / exponent_scale;
+        scaled_h = eh[1] / exponent_scale;
+        log_delta = log_peak-log(50.0);
         for (mwSize j = 0; j < n; ++j) y[j] = -mxGetInf();
     }
     for (int step = 0; step < 50; ++step) {
@@ -65,7 +80,8 @@ void mexFunction(int nout, mxArray *out[], int nin, const mxArray *in[])
             scaled_h*(log_peak + log(height)) : pow(height, eh[1])*delta;
         for (mwSize j = 0; j < n; ++j) {
             const double value = use_log ? x[j] / peak : x[j];
-            active[j] = value >= height ? 1 : value <= -height ? -1 : 0;
+            if (height == 0) active[j] = (value > 0) - (value < 0);
+            else active[j] = value >= height ? 1 : value <= -height ? -1 : 0;
         }
         for (mwSize seed = 0; seed < n; ++seed) {
             const signed char sign = active[seed];

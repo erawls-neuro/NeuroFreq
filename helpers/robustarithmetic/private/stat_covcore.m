@@ -24,6 +24,17 @@ if propagated || n == 0
     g = nan(p,p,'like',x); factor = ones(1,p,'like',real(x));
     exponent = zeros(1,p); mu = nan(1,p,'like',x); return
 end
+if ~hnf_arithmetic_enabled()
+    if strcmp(opts.method,'winsor')
+        x=stat_transform(x,true(size(x)),'winsor',opts.trim);
+    end
+    mu=mean(x,1);
+    centered=x-mu;
+    denominator=max(1,n-(opts.normalization==0));
+    g=(centered'*centered)/denominator;
+    factor=ones(1,p,'like',real(x)); exponent=zeros(1,p);
+    return
+end
 [a,valid,~,scale,origin,~,~,~,raw] = stat_prepare(x,1,'error',true);
 if strcmp(opts.method,'winsor')
     raw = stat_transform(raw,valid,'winsor',opts.trim);

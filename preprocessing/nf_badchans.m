@@ -1,4 +1,4 @@
-function [EEG, info] = nf_badchans(EEG, maxBad, interpolate, method, varargin)
+function [EEG, info] = nf_badchans(EEG, varargin)
 % NF_BADCHANS  Detect and remove bad scalp channels before precleaning.
 %
 % [EEG, INFO] = NF_BADCHANS(EEG, MAXBAD, INTERPOLATE, METHOD, ...)
@@ -41,16 +41,19 @@ function [EEG, info] = nf_badchans(EEG, maxBad, interpolate, method, varargin)
 % channels should remain absent through GEDAI and ICA, then be interpolated
 % once at the end. INTERPOLATE=true is retained for direct-call backwards
 % compatibility.
+% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
 
+[args, inputCount, arithmeticGuard, ~, varargin] = hnf_arithmetic_arguments(varargin,1,3); %#ok<NASGU>
+[maxBad, interpolate, method] = args{:};
 nf_validate_eeg(EEG);
 
-if nargin < 2 || isempty(maxBad)
+if inputCount < 2 || isempty(maxBad)
     maxBad = floor(EEG.nbchan / 10);
 end
-if nargin < 3 || isempty(interpolate)
+if inputCount < 3 || isempty(interpolate)
     interpolate = true;
 end
-if nargin < 4 || isempty(method)
+if inputCount < 4 || isempty(method)
     method = 'faster';
 end
 
@@ -393,7 +396,11 @@ if any(zeroMask)
     meanCorrelation(zeroMask) = mean(meanCorrelation(usableIndices));
 end
 
-channelVariance = var(channelData, 0, 2);
+if hnf_arithmetic_enabled()
+    channelVariance = hnf_robstd(channelData,0,2,'includenan').^2;
+else
+    channelVariance = var(channelData,0,2);
+end
 finiteVariance = isfinite(channelVariance);
 if any(~finiteVariance)
     if ~any(finiteVariance)
@@ -401,7 +408,7 @@ if any(~finiteVariance)
             'FASTER could not calculate a finite channel variance.');
     end
     channelVariance(~finiteVariance) = ...
-        mean(channelVariance(finiteVariance));
+        hnf_robmean(channelVariance(finiteVariance),1,'includenan');
 end
 hurstExponent = nan(EEG.nbchan, 1);
 for channelIndex = 1:EEG.nbchan
@@ -1141,7 +1148,7 @@ for index = 1:EEG.nbchan
     if any(~isfinite(channelData))
         continue
     end
-    standardDeviation(index) = std(channelData, 0, 2);
+    standardDeviation(index) = hnf_robstd(channelData,0,2,'includenan');
     channelRange(index) = max(channelData) - min(channelData);
 end
 usableScale = standardDeviation(isfinite(standardDeviation) & ...

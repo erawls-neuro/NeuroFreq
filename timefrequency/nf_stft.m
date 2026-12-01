@@ -1,4 +1,4 @@
-function tfRes = nf_stft(data,Fs,window,overlap,fRes,verbose)
+function tfRes = nf_stft(data, Fs, varargin)
 % NF_STFT    Calculates time-frequency of an input dataset (1/2/3D) using short-time Fourier transform.
 %
 % GENERAL
@@ -31,14 +31,18 @@ function tfRes = nf_stft(data,Fs,window,overlap,fRes,verbose)
 % 5) fRes: frequency resolution, defaults to 1 Hz
 % 6) verbose: print verbose output? 0 or 1, defaults to 0
 %
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
 
-narginchk(2,6);
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,4); %#ok<NASGU>
+[window, overlap, fRes, verbose] = args{:};
+narginchk(2,Inf);
 data = hnf_tf_input(data, Fs);
-if nargin < 3 || isempty(window), window = 0.5; end
-if nargin < 4 || isempty(overlap), overlap = 80; end
-if nargin < 5 || isempty(fRes), fRes = 1; end
-if nargin < 6 || isempty(verbose), verbose = 0; end
+if inputCount < 3 || isempty(window), window = 0.5; end
+if inputCount < 4 || isempty(overlap), overlap = 80; end
+if inputCount < 5 || isempty(fRes), fRes = 1; end
+if inputCount < 6 || isempty(verbose), verbose = 0; end
 validateattributes(window, {'numeric'}, {'real','scalar','finite','positive'});
 validateattributes(overlap, {'numeric'}, {'real','scalar','finite','>=',0,'<=',100});
 validateattributes(fRes, {'numeric'}, {'real','scalar','finite','positive'});
@@ -84,8 +88,9 @@ if ~useNative
         indices = starts(frame)+(0:window-1);
         spectrum = fft(bsxfun(@times, data(:,indices,:), taper), nfft, 2);
         spectrum = bsxfun(@times, spectrum(:,1:nFreq,:), gain);
-        power(:,:,frame,:) = reshape(abs(double(spectrum)).^2,nChan,nFreq,1,nTrls);
-        phase(:,:,frame,:) = reshape(angle(spectrum),nChan,nFreq,1,nTrls);
+        [framePower,framePhase] = hnf_powphase(spectrum);
+        power(:,:,frame,:) = reshape(framePower,nChan,nFreq,1,nTrls);
+        phase(:,:,frame,:) = reshape(framePhase,nChan,nFreq,1,nTrls);
     end
 end
 tfRes.power = hnf_tf_output(power);

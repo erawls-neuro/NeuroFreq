@@ -44,14 +44,17 @@ function tfagg = nf_aggregate(varargin)
 % IMPORTANT NF CONVENTION (enforced here):
 %   - Power and phase measures are TOP-LEVEL siblings (no tf.power.(...) containers).
 %   - This function will ignore and NOT create any nested group containers.
+% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
 
+[varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
+inputCount = min(nargin,0) + numel(varargin);
 filesIn = [];
 
-if nargin >= 1
+if inputCount >= 1
     filesIn = varargin{1};
 end
 
-if nargin >= 2
+if inputCount >= 2
     opts = local_parse_args(varargin{2:end});
 else
     opts = local_parse_args();

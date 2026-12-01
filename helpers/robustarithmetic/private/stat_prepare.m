@@ -23,7 +23,9 @@ end
 count = sum(valid,1);
 x(~valid) = 0;
 raw = x;
-if n == 0
+% Conventional estimators operate on the original units after selecting
+% observations. Skip all origin translation and magnitude scaling.
+if n == 0 || ~hnf_arithmetic_enabled()
     scale = ones(1,m,'like',real(x)); origin = zeros(1,m,'like',x); a = x;
     return
 end

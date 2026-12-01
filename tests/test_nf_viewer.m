@@ -49,6 +49,22 @@ assert(abs(abs(z(1,1))-pi)<1e-10);
 [~,~,missing] = nf_viewer_scalp([0 1],[0 1],[2 3],0:1,0:1,false);
 assert(all(isnan(missing(:))));
 
+% The explicit parameter and an enclosing scope agree. Compensation affects
+% cancellation in a condition mean and in a duplicate scalp site.
+D = struct('times',0,'freqs',5,'aggtype','avg','trial_condindex',[1 1 1], ...
+    'power',reshape([1e16 1 -1e16],1,1,1,3));
+for robust = [false true]
+    if robust, mode = 'robust'; else, mode = 'standard'; end
+    byName = nf_viewer_data(D,'arithmetic',mode);
+    inherited = nf_run(@() nf_viewer_data(D),'arithmetic',mode);
+    assert(byName.robust==robust && inherited.robust==robust);
+    if robust, expected = 1/3; else, expected = mean(D.power,4,'omitnan'); end
+    assert(abs(byName.ctf-expected)<1e-15 && isequal(byName.ctf,inherited.ctf));
+    [~,~,z] = nf_viewer_scalp([0 0 0 1 0],[0 0 0 0 1],[1e16 1 -1e16 0 0], ...
+        0:1,0:1,false,'arithmetic',mode);
+    assert(abs(z(1,1)-expected)<1e-12);
+end
+
 % The editable representation and the runtime XML both have to change when
 % a callback is edited. Otherwise opening and saving the app reverts the fix.
 temp = tempname;
@@ -72,9 +88,9 @@ if ~exist('OCTAVE_VERSION','builtin') && usejava('desktop')
     rmpath(fullfile(root,'private'));
     TF = rmfield(TF,{'tstat','p_vals','fixedNames','primary_measure'});
     before = path;
-    app = nf_run('nf_viewerapp',TF,'power');
+    app = nf_run('nf_viewerapp',TF,'power','arithmetic','standard');
     closer = onCleanup(@() delete(app)); %#ok<NASGU>
-    assert(strcmp(path,before));
+    assert(strcmp(path,before) && ~app.figure1.UserData.robust);
     app.GoToGlobalMax.ButtonPushedFcn(app.GoToGlobalMax,[]);
     assert(app.tf_pickelectrode.Value==2 && str2double(app.tf_trial2plot.Value)==4);
     app.tf_trialM.ButtonPushedFcn(app.tf_trialM,[]);

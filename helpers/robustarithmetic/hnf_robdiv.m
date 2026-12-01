@@ -1,5 +1,6 @@
-function [y, info] = hnf_robdiv(a, b, opts)
+function [y, info] = hnf_robdiv(a, b, varargin)
 % HNF_ROBDIV  Safe elementwise division, including implicit expansion.
+%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
 %   Y = HNF_ROBDIV(A,B,OPTS) supports real/complex full CPU float arrays.
 %   Two inputs preserve NeuroFreq's original contract: invalid operands or
 %   a zero denominator return zero. Finite real overflow returns signed Inf.
@@ -18,8 +19,20 @@ function [y, info] = hnf_robdiv(a, b, opts)
 %   division; extreme components or collapsed native results trigger an
 %   exponent-scaled rescue. This is ./, not a linear solve. An optional
 %   second output includes the number of rescued complex quotients.
+[positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,2,1); %#ok<ASGLU>
+opts = positional{1};
 id = 'hnf_robdiv';
-if nargin < 3 || isempty(opts)
+if ~enabled && isempty(opts)
+    y=a./b;
+    if nargout>1
+        info=struct('method','native','rescuedComplexQuotients',0, ...
+            'nonfiniteInput',nnz(~isfinite(a))+nnz(~isfinite(b)), ...
+            'smallDenominator',nnz((b==0) | false(size(y))), ...
+            'nonfiniteOutput',nnz(~isfinite(y)),'overflowPolicy','allow');
+    end
+    return
+end
+if argumentCount < 3 || isempty(opts)
     if isreal(a) && isreal(b) || ~(isfloat(a) && isfloat(b)) || issparse(a) || issparse(b) || ...
             isa(a,'gpuArray') || isa(b,'gpuArray') || ~isa(b,class(a))
         y = classic(a,b);
@@ -67,7 +80,7 @@ end
 y = a./b;
 finiteSource = isfinite(a) & isfinite(b) & b ~= 0;
 rescued = 0;
-if ~isreal(a) || ~isreal(b)
+if enabled && (~isreal(a) || ~isreal(b))
     % Native complex arithmetic is the hot path. Conservative component
     % bands flag possible squared-product overflow/underflow; zero
     % components themselves are harmless. Inspect the output as well.
@@ -88,7 +101,8 @@ end
 y = elem_range(y,finiteSource,a ~= 0,o,id);
 if historical, y(~isfinite(a) | ~isfinite(b) | b==0) = 0; end
 if nargout > 1
-    info = struct('method','native-with-scaled-complex-rescue', ...
+    method='native'; if enabled, method='native-with-scaled-complex-rescue'; end
+    info = struct('method',method, ...
         'rescuedComplexQuotients',rescued, ...
         'nonfiniteInput',inputCount,'smallDenominator',nnz(bad | false(size(y))), ...
         'nonfiniteOutput',nnz(~isfinite(y)),'overflowPolicy',o.overflow);

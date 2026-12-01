@@ -1,4 +1,4 @@
-function PAC = nf_erpac_cross(phas, pow, nperm, phaseCh, ampCh, use_mex)
+function PAC = nf_erpac_cross(phas, pow, varargin)
 % NF_ERPAC_CROSS    Cross-channel ERPAC (phase from phaseCh, amplitude from ampCh).
 %
 %   phas    : [nChan_phase_total x nLoF x nTimes x nTrial]
@@ -12,20 +12,24 @@ function PAC = nf_erpac_cross(phas, pow, nperm, phaseCh, ampCh, use_mex)
 %   PAC : [nPhaseChan x nAmpChan x nLoF x nHiF x nTimes]
 %         If nperm == 0  -> raw ERPAC (rho)
 %         If nperm  > 0  -> z-scored ERPAC
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
-if nargin < 3 || isempty(nperm)
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,4); %#ok<NASGU>
+[nperm, phaseCh, ampCh, use_mex] = args{:};
+if inputCount < 3 || isempty(nperm)
     nperm = 0;
 end
 
-if nargin < 4 || isempty(phaseCh)
+if inputCount < 4 || isempty(phaseCh)
     phaseCh = [];
 end
 
-if nargin < 5 || isempty(ampCh)
+if inputCount < 5 || isempty(ampCh)
     ampCh = [];
 end
 
-if nargin < 6 || isempty(use_mex)
+if inputCount < 6 || isempty(use_mex)
     use_mex = true;
 end
 

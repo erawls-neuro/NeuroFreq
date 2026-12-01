@@ -26,8 +26,11 @@ function [tfRes, p] = nf_tftransform(EEG, varargin)
 % For wavelet/dcwt, pass 'ExecutionEnvironment','gpu' to process EEG.data
 % in GPU FFT batches. The default 'auto' follows the input data residency.
 %
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
 % parse input
+[varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
 p = inputParser;
 validNumVector = @(x) isnumeric(x) && isreal(x) && isvector(x) && all(isfinite(x));
 validMonotonicVector = @(x) isempty(x) || (validNumVector(x) && ...

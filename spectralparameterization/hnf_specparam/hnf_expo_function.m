@@ -1,4 +1,4 @@
-function ys = hnf_expo_function(freqs, params, logFreqs)
+function ys = hnf_expo_function(freqs, params, varargin)
 %       Exponential function to use for fitting 1/f, with a 'knee' (maximum at low frequencies).
 %
 %       Parameters
@@ -13,9 +13,18 @@ function ys = hnf_expo_function(freqs, params, logFreqs)
 %       -------
 %       ys :    1xn array
 %           Output values for exponential function.
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
-    if nargin < 3
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,1); %#ok<NASGU>
+logFreqs = args{1};
+    if inputCount < 3
         logFreqs = log(freqs);
+    end
+
+    if ~hnf_arithmetic_enabled()
+        ys = params(1) - log10(abs(params(2)) + exp(params(3).*logFreqs));
+        return
     end
 
     % Evaluate log(knee + f^exponent) directly on the log scale.

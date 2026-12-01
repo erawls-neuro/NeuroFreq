@@ -1,13 +1,18 @@
-function mvl = hnf_mvl_kernel(phas, pow, use_mex)
+function mvl = hnf_mvl_kernel(phas, pow, varargin)
+% HNF_MVL_KERNEL  Select the native or interpreted mean-vector-length evaluator.
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
-if nargin < 3 || isempty(use_mex)
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,1); %#ok<NASGU>
+use_mex = args{1};
+if inputCount < 3 || isempty(use_mex)
     use_mex = true;
 end
 
 phas_d = double(phas);
 pow_d  = double(pow);
 
-if use_mex && hnf_mex_available('hnf_mvl_mex')
+if use_mex && hnf_arithmetic_enabled() && hnf_mex_available('hnf_mvl_mex')
     try
         mvl = hnf_mvl_mex(phas_d, pow_d);
     catch failure

@@ -1,4 +1,4 @@
-function dOut = nf_prepdata( EEG, center, detrend, taper, analytic, verbose)
+function dOut = nf_prepdata(EEG, varargin)
 % NF_PREPDATA    Prepares data cube or EEGLAB .set for TF computation.
 %
 % GENERAL
@@ -28,32 +28,34 @@ function dOut = nf_prepdata( EEG, center, detrend, taper, analytic, verbose)
 % 5) analytic: make signal analytic? 0 or 1
 % 6) verbose: print verbose output? 0 or 1
 %
+% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
 
-
+[args, inputCount, arithmeticGuard, robust] = hnf_arithmetic_arguments(varargin,1,5); %#ok<NASGU>
+[center, detrend, taper, analytic, verbose] = args{:};
 disp('[nf_prepdata]: beginning data preparation for tf.');
 
-if nargin<6 || isempty(verbose)
+if inputCount<6 || isempty(verbose)
     verbose = 0;
 end
-if nargin<5 || isempty(analytic)
+if inputCount<5 || isempty(analytic)
     if verbose==1
         disp('[nf_prepdata]: no argument for analytic - making signal analytic (default)');
     end
     analytic=1;
 end
-if nargin<4 || isempty(taper)
+if inputCount<4 || isempty(taper)
     if verbose==1
         disp('[nf_prepdata]: no argument for taper - tapering edges (default)');
     end
     taper=1;
 end
-if nargin<3 || isempty(detrend)
+if inputCount<3 || isempty(detrend)
     if verbose==1
         disp('[nf_prepdata]: no argument for detrend - detrending signal (default)');
     end
     detrend=1;
 end
-if nargin<2 || isempty(center)
+if inputCount<2 || isempty(center)
     if verbose==1
         disp('[nf_prepdata]: no argument for center - centering signal (default)');
     end
@@ -92,16 +94,27 @@ end
 
 % Fractional detrending and Hilbert coefficients need floating-point storage.
 if ~isfloat(dEEG), dEEG = double(dEEG); end
-% Center in the original precision, exactly as the reference routine does.
+% Preserve input precision. Compute all channel means for one epoch at a time.
 % Then project in double and return to the input precision before applying the
 % Hilbert transform across time, in one epoch-sized batch to bound FFT memory.
-useNative = center==1 && detrend==1 && ...
+useNative = robust && center==1 && detrend==1 && ...
     (isa(dEEG,'double') || isa(dEEG,'single')) && isreal(dEEG) && ~issparse(dEEG) && ...
     nTimes >= 3 && ndims(dEEG) <= 3 && ...
     isequal([size(dEEG,1) size(dEEG,2) size(dEEG,3)], [nChan nTimes nTrls]) && ...
     exist('hnf_prep_traces_mex','file') == 3 && ...
     (~exist('hnf_mex_available','file') || hnf_mex_available('hnf_prep_traces_mex')) && ...
     all(isfinite(dEEG(:))) && max(abs(dEEG(:))) <= realmax('double')/(4*double(nTimes));
+if center==1
+    for trl=1:nTrls
+        epoch = dEEG(:,:,trl);
+        if robust
+            reference = hnf_robmean(epoch,2,'includenan');
+        else
+            reference = mean(epoch,2);
+        end
+        dEEG(:,:,trl) = bsxfun(@minus,epoch,reference);
+    end
+end
 if useNative
     weights = [];
     if taper==1, weights = tukeywin(nTimes,.1); end
@@ -109,7 +122,6 @@ if useNative
         % Assigning the first analytic epoch promotes the entire output to
         % complex. The unread epochs still contain their original real input.
         epoch = real(dEEG(:,:,trl));
-        epoch = bsxfun(@minus,epoch,mean(epoch,2));
         try
             epoch = hnf_prep_traces_mex(double(epoch), weights);
         catch err
@@ -130,16 +142,19 @@ if ~useNative
         for trl=1:nTrls
             %one stream of data
             data = squeeze(dEEG(eloc,:,trl));
-            if center==1
-                %center it
-                data = data-mean(data);
-            end
             if detrend==1
                 %remove quadratic trends
-                ind = 0:nTimes-1;
+                if robust
+                    ind = linspace(-1,1,nTimes);
+                    scale = max(abs(data));
+                    if scale>0 && isfinite(scale), data=data/scale; else, scale=1; end
+                else
+                    ind = 0:nTimes-1;
+                    scale = 1;
+                end
                 r = polyfit(ind,data,min(2,nTimes-1));
                 fit = polyval(r,ind);
-                data = data-fit;
+                data = (data-fit)*scale;
             end
             if taper==1
                 %cosine square taper

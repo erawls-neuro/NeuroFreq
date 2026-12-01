@@ -1,5 +1,6 @@
-function [P, info] = hnf_robpinv(A, opts)
+function [P, info] = hnf_robpinv(A, varargin)
 % HNF_ROBPINV  Scaled Moore-Penrose inverse; no observation-sized identity.
+%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
 %   P = hnf_robpinv(A) or hnf_robpinv(A,TOL) retains singular values > TOL
 %   in original units, matching pinv's absolute-tolerance convention.
 %   Options: absoluteTolerance=[]; relativeTolerance=size*eps;
@@ -7,12 +8,28 @@ function [P, info] = hnf_robpinv(A, opts)
 %   An explicitly supplied absoluteTolerance uses SVD, so no fast path can
 %   bypass it. Relative ridge is defined on A/max-component(A); positive
 %   ridge produces a regularized inverse, not a Moore-Penrose inverse.
-% The original no-options/numeric-tolerance call zeroes nonfinite entries
+% In robust mode the original no-options call zeroes nonfinite entries
 % and retains its sparse inverse fast path. Struct options request strict input.
-if nargin < 2, opts = []; end
+[positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,1,1); %#ok<ASGLU>
+opts = positional{1};
+if argumentCount < 2, opts = []; end
+if ~enabled && ~isstruct(opts)
+    % Use the interpreter's own cutoff, sparse support and nonfinite policy.
+    % Avoid a second SVD unless the caller requests rank diagnostics.
+    if isempty(opts)
+        P = pinv(A);
+    else
+        P = pinv(A,opts);
+    end
+    if nargout > 1
+        if isempty(opts), rankA = rank(full(A)); else, rankA = rank(full(A),opts); end
+        info = struct('method','pinv','rank',rankA,'absoluteTolerance',opts);
+    end
+    return
+end
 if ~isstruct(opts)
     A(~isfinite(A)) = 0;
-    if issparse(A) && isempty(opts) && ~isempty(A) && size(A,1)==size(A,2) && ...
+    if enabled && issparse(A) && isempty(opts) && ~isempty(A) && size(A,1)==size(A,2) && ...
             condest(A) < 1/max(1e-8,numel(A)*eps(class(A)))
         P = A \ speye(size(A,1));
         if nargout > 1, info = struct('method','sparse-solve','rank',size(A,1)); end
@@ -32,7 +49,32 @@ hnf_la_scalar(o.rcondThreshold,'rcondThreshold',0,1);
 hnf_la_scalar(o.ridge,'ridge',0,realmax(class(A)));
 if o.ridge>0 && cast(o.ridge,'like',A)==0, error('hnf:InvalidOption','ridge is below the input precision range.'); end
 if ~isempty(o.absoluteTolerance), hnf_la_scalar(o.absoluteTolerance,'absoluteTolerance',0,realmax('double')); end
-[m,n]=size(A); scale=hnf_la_scale(A); An=A./scale;
+[m,n]=size(A);
+if ~enabled
+    scale=hnf_la_scale(A); singularValues=svd(A,'econ');
+    if isempty(singularValues), top=0; else, top=singularValues(1); end
+    cutoff=o.absoluteTolerance;
+    if isempty(cutoff), cutoff=o.relativeTolerance*top; end
+    if o.ridge>0
+        % The existing ridge option has units relative to the design scale.
+        [U,S,V]=svd(A,'econ'); k=min(m,n); d=diag(S); d=d(1:k);
+        gain=d./(d.^2+(sqrt(o.ridge)*scale).^2);
+        P=(V(:,1:k).*gain')*U(:,1:k)';
+        method='native-ridge';
+    elseif isempty(A)
+        P=zeros(n,m,'like',A); method='pinv';
+    else
+        P=pinv(A,cutoff); method='pinv';
+    end
+    if nargout>1
+        rc=0; if top>0, rc=singularValues(end)/top; end
+        info=struct('method',method,'rank',nnz(singularValues>cutoff), ...
+            'reciprocalCondition',rc,'scale',1,'relativeTolerance',o.relativeTolerance, ...
+            'absoluteTolerance',o.absoluteTolerance,'normalizedSVDCutoff',cutoff,'ridge',o.ridge);
+    end
+    return
+end
+scale=hnf_la_scale(A); An=A./scale;
 method='svd'; rankA=0; rc=0; actualTolerance=0;
 if isempty(A)
     P=zeros(n,m,'like',A);

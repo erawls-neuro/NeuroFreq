@@ -40,6 +40,8 @@ function Results = hnf_ept_TFCE_indsamples(data1, data2, chanlocs, varargin)
 
 
 %defaults
+% 'arithmetic','robust' or 'arithmetic','standard' selects the arithmetic used throughout this call.
+[varargin, arithmeticGuard, useRobust] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
 E_H        = [0.66 2]; % default parameters of E and H
 nPerm      = 1000; % default number of permutations
 flag_ft    = 0;
@@ -128,7 +130,7 @@ disp('calculating actual differences')
 % Calculate different T-values for independent and dependent groups
 % Keep MATLAB's randomization order. The native kernel reads the
 % selected observations without allocating two permuted group arrays.
-useNative = numel(aData) >= 1024 && isreal(aData) && ~issparse(aData) && ...
+useNative = useRobust && numel(aData) >= 1024 && isreal(aData) && ~issparse(aData) && ...
     exist('hnf_mex_available','file') == 2 && hnf_mex_available('hnf_permuted_t_mex');
 T_Obs = hnf_permuted_t_map(aData, 1:(nA+nB), useNative, nA);
 T_Obs = squeeze(T_Obs);

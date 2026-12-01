@@ -1,13 +1,17 @@
-function aperiodicParams = hnf_robust_ap_fit(freqs, powerSpectrum, aperiodicMode, aperiodicGuess, frequencyCache)
+function aperiodicParams = hnf_robust_ap_fit(freqs, powerSpectrum, aperiodicMode, varargin)
 % HNF_ROBUST_AP_FIT Fit the aperiodic component while suppressing positive peaks.
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,3,2); %#ok<NASGU>
+[aperiodicGuess, frequencyCache] = args{:};
 freqs = double(freqs(:).');
 powerSpectrum = double(powerSpectrum(:).');
-if nargin < 4 || isempty(aperiodicGuess)
+if inputCount < 4 || isempty(aperiodicGuess)
     aperiodicGuess = hnf_specparam_slope_guess(freqs,powerSpectrum);
 end
 
-if nargin < 5 || isempty(frequencyCache)
+if inputCount < 5 || isempty(frequencyCache)
     frequencyCache = hnf_specparam_frequency_cache(freqs);
 end
 

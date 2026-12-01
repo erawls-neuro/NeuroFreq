@@ -1,5 +1,6 @@
-function [y, info] = hnf_roblog(x, opts)
+function [y, info] = hnf_roblog(x, varargin)
 % HNF_ROBLOG  Logarithm with explicit real-domain and floor policies.
+%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
 %   Options: domainPolicy='nan'|'floor'|'complex'|'error' (default 'nan'),
 %   floorValue=realmin(class(X)), base=exp(1), inputPolicy='propagate'|
 %   'fill'|'error', fillValue=0, overflow='error'|'saturate'|'allow',
@@ -8,8 +9,10 @@ function [y, info] = hnf_roblog(x, opts)
 %   Floor mode replaces finite X below floorValue, including negatives;
 %   this changes the quantity being estimated and is never automatic.
 %   For log(1+small X), use MATLAB LOG1P directly to retain small offsets.
+[positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,1,1); %#ok<ASGLU>
+opts = positional{1};
 id = 'hnf_roblog';
-if nargin < 2, opts = []; end
+if argumentCount < 2, opts = []; end
 elem_float(x,id);
 o = elem_options(struct('domainPolicy','nan','floorValue',realmin(class(x)), ...
     'base',exp(1),'inputPolicy','propagate','fillValue',0, ...
@@ -35,10 +38,10 @@ if ~isreal(x) && ~strcmp(o.domainPolicy,'complex')
 end
 if strcmp(o.domainPolicy,'complex')
     bad = false(size(x));
-    y = log(complex(x));
+    if enabled, y=log(complex(x)); else, y=log(x); end
     s = max(abs(real(x)),abs(imag(x)));
     valid = isfinite(x) & s > 0;
-    if any(valid(:))
+    if enabled && any(valid(:))
         z = x(valid)./s(valid);
         y(valid) = complex(log(s(valid)) + log(hypot(real(z),imag(z))), ...
             atan2(imag(x(valid)),real(x(valid))));

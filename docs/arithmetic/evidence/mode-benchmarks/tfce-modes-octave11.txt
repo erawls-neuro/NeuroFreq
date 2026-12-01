@@ -1,0 +1,17 @@
+TFCE signed 2D/3D integrals and adjacency checks passed.
+arithmetic=standard, 40x24x96, 20 permutations: M 0.3464720s, cluster MEX 0.0762188s
+arithmetic=robust, 40x24x96, 20 permutations: M 0.4043140s, cluster MEX 0.1405489s
+ans(:,:,1) =
+
+   0.331833   0.075991
+   0.390846   0.140549
+
+ans(:,:,2) =
+
+   0.346472   0.077625
+   0.404314   0.145701
+
+ans(:,:,3) =
+
+   0.371054   0.076219
+   0.463307   0.133707

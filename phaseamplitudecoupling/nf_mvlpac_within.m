@@ -1,4 +1,4 @@
-function PAC = nf_mvlpac_within(phas, pow, nperm, use_mex)
+function PAC = nf_mvlpac_within(phas, pow, varargin)
 % NF_MVLPAC_WITHIN    Phase-amplitude coupling via Mean Vector Length (MVL)
 %
 % GENERAL
@@ -28,16 +28,20 @@ function PAC = nf_mvlpac_within(phas, pow, nperm, use_mex)
 %   use_mex - optional logical (default = true)
 %             Controls usage of MVL and time-shift MEX kernels.
 %
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
 % checks on inputs
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,2); %#ok<NASGU>
+[nperm, use_mex] = args{:};
 if nargin < 2 || isempty(phas) || isempty(pow)
     error('nf_mvlpac_within: at least phase and power matrices are required as input');
 end
-if nargin < 3 || isempty(nperm)
+if inputCount < 3 || isempty(nperm)
     nperm = 0;
     disp('nf_mvlpac_within: nperm = 0, returning raw MVL (no permutation z-scoring)');
 end
-if nargin < 4 || isempty(use_mex)
+if inputCount < 4 || isempty(use_mex)
     use_mex = true;
 end
 

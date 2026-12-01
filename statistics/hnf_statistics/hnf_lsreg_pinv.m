@@ -1,4 +1,4 @@
-function beta = hnf_lsreg_pinv(D,regs)
+function beta = hnf_lsreg_pinv(D,regs, varargin)
 %
 % GENERAL
 % -------
@@ -33,6 +33,8 @@ function beta = hnf_lsreg_pinv(D,regs)
 % along with this program; if not, write to the Free Software
 % Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301 USA
 
+[varargin, arithmeticGuard, useRobust] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
+if ~isempty(varargin), error('NeuroFreq:UnknownOption','Unexpected trailing arguments.'); end
 if size(D,1) ~= size(regs,1) || size(D,1) < 2 || ...
         any(~isfinite(D(:))) || any(~isfinite(regs(:)))
     error('NeuroFreq:InvalidStandardizedDesign', ...
@@ -48,7 +50,11 @@ end
 %make column of 1s for regression
 regz = [ones(size(regz,1),1), regz];
 %fit glm using pseudoinverse
-beta = hnf_robpinv(regz) * D; %moore-penrose pseudo-inverse
+if useRobust
+    beta = hnf_robpinv(regz) * D;
+else
+    beta = pinv(regz) * D;
+end
 %drop intercept
 beta = beta(2:end,:);
 end

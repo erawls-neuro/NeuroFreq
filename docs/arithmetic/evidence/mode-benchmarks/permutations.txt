@@ -1,0 +1,3 @@
+1000 permutations pass 1: 15.360553s
+1000 permutations pass 2: 1.993433s
+10000 permutations native only 20.257045s; significant 66, min corrected p 9.99900009999e-05

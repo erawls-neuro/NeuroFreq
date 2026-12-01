@@ -1,11 +1,13 @@
-function demo_EEGLAB()
+function demo_EEGLAB(varargin)
 % DEMO_EEGLAB  Compare power and phase consistency on the bundled EEG epochs.
 % Run nf_install, then call this demo with its own folder on the MATLAB path.
 dataFile = fullfile(fileparts(mfilename('fullpath')), 'eeglab_sample.set');
-nf_run(@compareEEG,dataFile);
+% Append 'arithmetic','standard' to run the complete example with conventional arithmetic.
+nf_run(@compareEEG,dataFile,varargin{:});
 end
 
-function compareEEG(dataFile)
+function compareEEG(dataFile,varargin)
+[~,~,guard] = hnf_arithmetic_arguments(varargin,1,0); %#ok<ASGLU>
 if exist('OCTAVE_VERSION','builtin') && (isempty(which('pop_loadset')) || isempty(which('pop_select')))
     % This particular sample .set embeds its numeric data as MAT variables.
     % Keep only the fields the demo passes to nf_prepdata and nf_tftransform.
@@ -34,7 +36,7 @@ for k = 1:numel(methods)
     if startsWith(methods{k},'rid')
         % These are signed quadratic distributions. Average the signed
         % coefficients directly without a floor or logarithmic baseline.
-        power = mean(TF.power,4);
+        power = hnf_robmean(TF.power,4,'includenan');
     else
         average = nf_normbase(TF,'BaselineMethod','none');
         power = average.power;
@@ -51,7 +53,7 @@ end
 function drawPair(fig,index,TF,measure,pz,band,label)
 % Select the destination without forcing a hidden figure onto the desktop.
 set(groot,'CurrentFigure',fig);
-topo = reshape(mean(mean(measure(:,band,:),2),3),1,[]);
+topo = reshape(hnf_robmean(hnf_robmean(measure(:,band,:),2,'includenan'),3,'includenan'),1,[]);
 subplot(3,9,3*index-2);
 if exist('OCTAVE_VERSION','builtin') && isempty(which('topoplot'))
     % Display the same measured band values at the actual sensor positions.

@@ -1,5 +1,6 @@
-function [logAbsDet, phase, info] = hnf_roblogdet(A, opts)
+function [logAbsDet, phase, info] = hnf_roblogdet(A, varargin)
 % HNF_ROBLOGDET  Stable log(abs(det(A))) and signed/complex determinant phase.
+%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
 %   [LOGABSDET,PHASE,INFO]=hnf_roblogdet(A,OPTS) avoids forming det(A).
 %   Options: structure='general' (LU) or 'positive' (Cholesky, no repair);
 %   relativeTolerance=0 (exact zero-pivot criterion); ridge=0 (relative to
@@ -9,7 +10,9 @@ function [logAbsDet, phase, info] = hnf_roblogdet(A, opts)
 %   congruence scaling. Their log scale contributions are added separately.
 %   A singular general matrix gives (-Inf,0), intentionally. det(zeros(0))
 %   is 1, so the empty result is (0,1). This is NOT a pseudodeterminant.
-if nargin<2, opts=struct; end
+[positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,1,1); %#ok<ASGLU>
+opts = positional{1};
+if argumentCount<2, opts=struct; end
 hnf_la_check(A); n=size(A,1);
 if size(A,2)~=n, error('hnf:Shape','Expected a square matrix.'); end
 o=hnf_la_opts(opts,struct('structure','general','relativeTolerance',0,'ridge',0, ...
@@ -18,6 +21,32 @@ hnf_la_scalar(o.relativeTolerance,'relativeTolerance',0,1);
 hnf_la_scalar(o.ridge,'ridge',0,realmax(class(A)));
 if o.ridge>0 && cast(o.ridge,'like',A)==0, error('hnf:InvalidOption','ridge is below the input precision range.'); end
 if ~any(strcmp(o.structure,{'general','positive'})), error('hnf:InvalidOption','structure must be general or positive.'); end
+if ~enabled
+    H=A;
+    if strcmp(o.structure,'positive')
+        H=hnf_unscaled_hermitian(A,o.symmetry,o.symmetryTolerance);
+    end
+    if o.ridge>0
+        diagonal=1:n+1:n*n; H(diagonal)=H(diagonal)+o.ridge*hnf_la_scale(A);
+    end
+    if strcmp(o.structure,'positive')
+        [L,p]=chol(H,'lower');
+        if p~=0, error('hnf:NotPositiveDefinite','Expected a positive-definite matrix.'); end
+        v=diag(L); singular=~isempty(v) && any(v<=sqrt(o.relativeTolerance)*max(v));
+    elseif o.relativeTolerance>0
+        [~,U]=lu(H); v=abs(diag(U));
+        singular=~isempty(v) && any(v<=o.relativeTolerance*max(v));
+    else
+        singular=false;
+    end
+    if singular, d=0; else, d=det(H); end
+    phase=sign(d); logAbsDet=log(abs(d));
+    if nargout>2
+        info=struct('method','det','singular',singular || d==0,'scale',1, ...
+            'ridge',o.ridge,'relativeTolerance',o.relativeTolerance);
+    end
+    return
+end
 scale=hnf_la_scale(A); phase=cast(1,'like',A); singular=false;
 if strcmp(o.structure,'positive')
     [H,scale]=hnf_la_hermitian(A,o.symmetry,o.symmetryTolerance);

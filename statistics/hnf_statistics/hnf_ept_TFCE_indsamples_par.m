@@ -40,6 +40,8 @@ function Results = hnf_ept_TFCE_indsamples_par(data1, data2, chanlocs, varargin)
 
 
 %defaults
+% 'arithmetic','robust' or 'arithmetic','standard' selects the arithmetic used throughout this call.
+[varargin, arithmeticGuard, useRobust] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
 E_H        = [0.66 2]; % default parameters of E and H
 nPerm      = 1000; % default number of permutations
 flag_ft    = 0;
@@ -128,7 +130,7 @@ disp('calculating actual differences')
 % Calculate different T-values for independent and dependent groups
 % Keep MATLAB's randomization order. The native kernel reads the
 % selected observations without allocating two permuted group arrays.
-useNative = numel(aData) >= 1024 && isreal(aData) && ~issparse(aData) && ...
+useNative = useRobust && numel(aData) >= 1024 && isreal(aData) && ~issparse(aData) && ...
     exist('hnf_mex_available','file') == 2 && hnf_mex_available('hnf_permuted_t_mex');
 % Workers have independent MATLAB search paths and persistent state.
 % Send the approved filename; a worker with a different or missing MEX
@@ -144,10 +146,10 @@ TFCE_Obs = hnf_tfce_transformation(T_Obs,ChN,E_H,flag_ft);
 disp('calculating permutations...');
 parfor i  = 1:nPerm           
     r_perm      = randperm(nA+nB); % Consider using Shuffle mex here (50-85% faster)...
-    T_Perm = hnf_permuted_t_map(aData, r_perm, workerMex, nA);
+    T_Perm = hnf_permuted_t_map(aData, r_perm, workerMex, nA,'arithmetic',hnf_arithmetic_name(useRobust));
     T_Perm = squeeze(T_Perm);
     % TFCE transformation...
-    TFCE_Perm = hnf_tfce_transformation(T_Perm, ChN,E_H,flag_ft);
+    TFCE_Perm = hnf_tfce_transformation(T_Perm, ChN,E_H,flag_ft,'arithmetic',hnf_arithmetic_name(useRobust));
     % stores the maximum absolute value
     maxTFCE(i) = max(abs(TFCE_Perm(:)));       
 end

@@ -7,7 +7,8 @@ if ~any(strcmp(nanflag,{'omitnan','includenan'}))
     error('hnf:Options','Use includenan or omitnan.');
 end
 omit=strcmp(nanflag,'omitnan');
-if nargout==1 && isreal(x) && numel(x)>=65536 && ...
+enabled=hnf_arithmetic_enabled();
+if enabled && nargout==1 && isreal(x) && numel(x)>=65536 && ...
         exist('hnf_mex_available','file')==2 && hnf_mex_available('hnf_scaled_length_mex')
     try
         y=hnf_scaled_length_mex(x,double(dim),omit,rmsMode);
@@ -22,7 +23,11 @@ nanSlice=any(nanMask,dim) & ~omit;
 n=size(x,dim);
 if omit, count=n-sum(nanMask,dim); else, count=n; end
 x(~isfinite(x))=0;
-if n==0
+if ~enabled
+    y=sum(abs(x).^2,dim);
+    if rmsMode, y=y./count; end
+    y=sqrt(y);
+elseif n==0
     y=sum(real(x),dim);
     if rmsMode, y(:)=NaN; end
 else

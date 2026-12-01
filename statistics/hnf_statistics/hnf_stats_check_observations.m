@@ -1,6 +1,8 @@
-function hnf_stats_check_observations(tf)
+function hnf_stats_check_observations(tf, varargin)
 % Trials pooled across participants are identifiable in nf_aggregate output.
 % The simple tests cannot silently convert their null to a population null.
+[varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
+if ~isempty(varargin), error('NeuroFreq:UnknownOption','Unexpected trailing arguments.'); end
 if ~isfield(tf,'trial_subjectindex') || ~isfield(tf,'aggtype') || ~strcmpi(tf.aggtype,'singletrial')
     return
 end

@@ -1,10 +1,13 @@
-function [aperiodicParams, fullRank] = hnf_specparam_fixed_ap_fit( ...
-    log10Freqs, powerSpectrum, frequencyCache)
+function [aperiodicParams, fullRank] = hnf_specparam_fixed_ap_fit(log10Freqs, powerSpectrum, varargin)
 % HNF_SPECPARAM_FIXED_AP_FIT Exact least-squares fixed aperiodic fit.
 %
 % The fixed model is y = offset - exponent * log10(f). Its two parameters
 % therefore have an exact linear least-squares solution.
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,1); %#ok<NASGU>
+frequencyCache = args{1};
 response = double(powerSpectrum(:));
 
 fullRank = false;
@@ -14,7 +17,7 @@ if numel(log10Freqs) < 2
     return
 end
 
-if nargin >= 3 && ~isempty(frequencyCache)
+if inputCount >= 3 && ~isempty(frequencyCache)
     predictor = frequencyCache.fixedPredictor;
     predictorMean = frequencyCache.fixedPredictorMean;
     predictorCentered = frequencyCache.fixedPredictorCentered;
@@ -33,7 +36,7 @@ end
 % Only exceptional magnitudes require rescaling. OLS commutes with
 % scalar rescaling of y. Normalize before centering to protect its sums.
 scale = max(abs(response));
-if scale > 1e75 || (scale > 0 && scale < 1e-75)
+if hnf_arithmetic_enabled() && (scale > 1e75 || (scale > 0 && scale < 1e-75))
     response = response/scale;
 else
     scale = 1;

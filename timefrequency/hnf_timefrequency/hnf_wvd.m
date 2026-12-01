@@ -1,4 +1,4 @@
-function [distribution,freq,time] = hnf_wvd(signal,Fs)
+function [distribution,freq,time] = hnf_wvd(signal, Fs, varargin)
 % HNF_WVD  Unsmoothed one-sided discrete Wigner–Ville map of one analytic trace.
 %   [D,f,t] = hnf_wvd(x,Fs) implements the two-input call used in the demo.
 % Output axes are Hz (rows) and original sample times in seconds (columns).
@@ -6,13 +6,22 @@ function [distribution,freq,time] = hnf_wvd(signal,Fs)
 % period spans [0,Fs/2). Real inputs are first converted to analytic signals.
 % Values are signed energy per bin: sum(D,1) is abs(analytic(x)).^2.
 % MATLAB wvd uses an oversampled time grid and a different normalization.
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
+if ~isempty(varargin)
+    [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,0); %#ok<NASGU>
+end
 validateattributes(signal,{'numeric'},{'vector','finite','nonempty'});
 validateattributes(Fs,{'numeric'},{'scalar','real','finite','positive'});
 x = double(signal(:));
 % Scaling before the lag FFT avoids an overflowing intermediate sum even
 % when each normalized distribution bin has a representable magnitude.
-scale = max(max(abs(real(x))),max(abs(imag(x))));
-if scale>0, x = x./scale; end
+if hnf_arithmetic_enabled()
+    scale = max(max(abs(real(x))),max(abs(imag(x))));
+    if scale>0, x = x./scale; end
+else
+    scale = 1;
+end
 if isreal(x) && numel(x)>1, x = hilbert(x); end
 n = numel(x);
 distribution = zeros(n,n);

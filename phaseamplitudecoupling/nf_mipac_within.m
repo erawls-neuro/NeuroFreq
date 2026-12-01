@@ -1,4 +1,4 @@
-function PAC = nf_mipac_within(phas, pow, nperm, nbin, use_mex)
+function PAC = nf_mipac_within(phas, pow, varargin)
 % NF_MIPAC_WITHIN    Phase-amplitude coupling via Tort Modulation Index (MI)
 %
 % GENERAL
@@ -31,20 +31,24 @@ function PAC = nf_mipac_within(phas, pow, nperm, nbin, use_mex)
 %   use_mex - optional logical (default = true)
 %             Controls usage of MI and time-shift MEX kernels.
 %
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
 % Basic checks and defaults
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,3); %#ok<NASGU>
+[nperm, nbin, use_mex] = args{:};
 if nargin < 2 || isempty(phas) || isempty(pow)
     error('nf_mipac_within: at least phase and power matrices are required as input');
 end
-if nargin < 3 || isempty(nperm)
+if inputCount < 3 || isempty(nperm)
     nperm = 0;
     disp('nf_mipac_within: nperm = 0, returning raw MI (no permutation z-scoring)');
 end
-if nargin < 4 || isempty(nbin)
+if inputCount < 4 || isempty(nbin)
     nbin = 18;
     disp('nf_mipac_within: using 18 phase bins (default)');
 end
-if nargin < 5 || isempty(use_mex)
+if inputCount < 5 || isempty(use_mex)
     use_mex = true;
 end
 

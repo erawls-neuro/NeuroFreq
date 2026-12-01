@@ -99,7 +99,10 @@ function model = nf_cpm(coefficients, varargin)
 % Singhal S, Ghosh P, Kumar N, Banerjee A. J Neurophysiol.
 % 2023;129(1):199-210. doi:10.1152/jn.00467.2022
 % Supplement Eq. S1.3: doi:10.5281/zenodo.7315006
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
+[varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
 if nargin < 1
     error('nf_cpm:CoefficientsRequired', ...
         'A complex coefficient array is required.');
@@ -306,8 +309,11 @@ if strcmp(options.Estimator, 'projection')
     model.estimator.domain = 'sufficient_trials_and_defined_phase';
     model.estimator.conditioningDiagnostic = 'not_applicable';
 end
-model.estimator.numericalEvaluation = ...
-    'max_scaled_algebraically_equivalent_moments';
+if hnf_arithmetic_enabled()
+    model.estimator.numericalEvaluation = 'max_scaled_algebraically_equivalent_moments';
+else
+    model.estimator.numericalEvaluation = 'direct_moments';
+end
 model.trialDimension = options.TrialDimension;
 model.numberOfTrials = nTrials;
 model.outputSize = outputSize;
@@ -686,6 +692,10 @@ end
 function meanValue = local_stable_masked_mean( ...
     values, validCount, dimension)
 
+if ~hnf_arithmetic_enabled()
+    meanValue = sum(values,dimension) ./ validCount;
+    return
+end
 scale = max(abs(values), [], dimension);
 divisor = scale;
 divisor(scale == 0) = 1;
@@ -700,6 +710,10 @@ end
 function meanSquare = local_stable_square_mean( ...
     values, validCount, dimension)
 
+if ~hnf_arithmetic_enabled()
+    meanSquare = sum(values.^2,dimension) ./ validCount;
+    return
+end
 scale = max(values, [], dimension);
 divisor = scale;
 divisor(scale == 0) = 1;
@@ -714,6 +728,10 @@ end
 function meanDifference = local_stable_quadratic_difference( ...
     values, validCount, dimension)
 
+if ~hnf_arithmetic_enabled()
+    meanDifference = sum(real(values).^2-imag(values).^2,dimension) ./ validCount;
+    return
+end
 scale = max(abs(values), [], dimension);
 divisor = scale;
 divisor(scale == 0) = 1;

@@ -1,4 +1,4 @@
-function PAC = nf_erpac_within(phas, pow, nperm, use_mex)
+function PAC = nf_erpac_within(phas, pow, varargin)
 % NF_ERPAC_WITHIN    Across-trial time-resolved phase-amplitude coupling (ERPAC)
 %
 % GENERAL
@@ -29,16 +29,20 @@ function PAC = nf_erpac_within(phas, pow, nperm, use_mex)
 %   use_mex - optional logical (default = true)
 %             If true and circ_corrcl_mex is available, MEX is used.
 %
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
 % Input checks and defaults
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,2); %#ok<NASGU>
+[nperm, use_mex] = args{:};
 if nargin < 2
     error('nf_erpac_within: at least phase and power matrices are required as input');
 end
-if nargin < 3 || isempty(nperm)
+if inputCount < 3 || isempty(nperm)
     nperm = 0;
     disp('nf_erpac_within: nperm = 0, returning raw ERPAC (no permutation z-scoring)');
 end
-if nargin < 4 || isempty(use_mex)
+if inputCount < 4 || isempty(use_mex)
     use_mex = true;
 end
 

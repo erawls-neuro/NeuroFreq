@@ -6,6 +6,7 @@
 | --- | --- |
 | `operations.csv.gz` | One row per recorded site, with the source path, enclosing function, one-based line and character column, syntax, operator or callee, disposition, rationale, candidate policy where applicable, and original line. |
 | `operation_counts.csv` | Counts by language, construct, operation, family and disposition, sorted by frequency. The indexed variable names are collapsed only in this summary. |
+| [Option coverage](option-coverage.md) | Public and inherited arithmetic choices, callback and worker boundaries, provider interfaces, and functions with one numerical route. |
 | `coverage.csv` | The exact files scanned, their SHA-256 hashes, line counts and source-site counts. The App Designer row identifies its internal executable class; its digest is the digest of the entire archive. |
 | `snapshot.json` | Machine-readable totals and SHA-256 of the ordered input paths and hashes. |
 
@@ -51,6 +52,8 @@ with gzip.open("docs/arithmetic/operations.csv.gz", "rt", encoding="utf-8") as s
 ### Implementation and validation
 
 - [Arithmetic library and scientific contracts](library.md)
+- [Standard-mode reference formulas and all-helper benchmarks](conventional-formulas.md)
+- [Arithmetic keyword coverage and worker boundaries](option-coverage.md)
 - [Whole-toolbox native performance review](native.md)
 - [Numerical checks by component](component-checks.md)
 - [MATLAB/Octave compatibility by source site](../octave/README.md)

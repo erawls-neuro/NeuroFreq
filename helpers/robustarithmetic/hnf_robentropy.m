@@ -1,12 +1,16 @@
-function [H, info] = hnf_robentropy(P, dim, opts)
+function [H, info] = hnf_robentropy(P, varargin)
 % HNF_ROBENTROPY  Shannon entropy with the continuous convention 0*log(0)=0.
+%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
 %   H = hnf_robentropy(P,dim,opts); real finite nonnegative probabilities.
 %   opts.normalize=false requires each slice to sum to one within tolerance.
 %   opts.normalize=true first calls hnf_robprob (zero mass still errors).
 %   opts.base=exp(1) returns nats; base=2 returns bits. No clipping/imputation.
 %   opts.tolerance=[] uses 32*eps(class(P)); tiny sum errors are NOT renormalized.
-if nargin < 2, dim = []; end
-if nargin < 3, opts = []; end
+[positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,1,2); %#ok<ASGLU>
+dim = positional{1};
+opts = positional{2};
+if argumentCount < 2, dim = []; end
+if argumentCount < 3, opts = []; end
 hnf_aux_real(P); dim = hnf_aux_dim(P,dim);
 o = hnf_aux_options(opts,struct('normalize',false,'base',exp(1),'tolerance',[]));
 if ~(islogical(o.normalize) && isscalar(o.normalize)) || ~isnumeric(o.base) || ...

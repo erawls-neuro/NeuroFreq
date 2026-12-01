@@ -1,5 +1,6 @@
-function [L, info, Aused] = hnf_robchol(A, opts)
+function [L, info, Aused] = hnf_robchol(A, varargin)
 % HNF_ROBCHOL  Quiet Cholesky with bounded, reported diagonal-shift repair.
+%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
 %   [L,INFO,AUSED] = hnf_robchol(A,OPTS) gives L*L' approximately AUSED.
 %   hnf_robchol(A,TOL) retains legacy meaning: add absolute TOL to diagonal.
 %   Options: shift=0; repair='shift' or 'none'; symmetry='check' (default)
@@ -11,10 +12,31 @@ function [L, info, Aused] = hnf_robchol(A, opts)
 %   factorization is returned unchanged apart from Hermitian roundoff averaging.
 %   The repair budget bounds EXTRA shift / max(componentScale(A),shift).
 %   No nonfinite-entry substitution and no changes to MATLAB warning state.
-% The positional interface zeroes nonfinite entries, symmetrizes, and
+% The robust positional interface zeroes nonfinite entries, symmetrizes, and
 % retains the original singular-covariance ridge. Struct options opt into
 % the bounded repair and diagnostics described above.
-if nargin < 2 || isempty(opts), opts=0; end
+[positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,1,1); %#ok<ASGLU>
+opts = positional{1};
+if argumentCount < 2 || isempty(opts), opts=0; end
+if ~enabled && ~isstruct(opts)
+    hnf_la_scalar(opts,'shift',0,realmax(class(A)));
+    % CHOL reads the requested triangle. Preserve that contract for a
+    % positional call, including when the unused triangle contains NaN.
+    n=size(A,1);
+    if size(A,2)~=n, error('hnf:NonSquare','Cholesky requires a square matrix.'); end
+    Aused=A;
+    if opts~=0
+        diagonal=1:n+1:n*n;
+        Aused(diagonal)=Aused(diagonal)+opts;
+    end
+    L=chol(Aused,'lower');
+    if nargout>1
+        info=struct('method','chol','repaired',false,'shift',opts, ...
+            'requestedShift',opts,'repairShift',0,'scale',1,'attempts',1);
+    end
+    if nargout>2, Aused=tril(Aused,-1)+tril(Aused)'; end
+    return
+end
 if ~isstruct(opts)
     [L,info,Aused] = classic(A,opts,nargout);
     return
@@ -30,6 +52,36 @@ hnf_la_scalar(o.maxRelativeShift,'maxRelativeShift',0,realmax(class(A)));
 hnf_la_scalar(o.maxIterations,'maxIterations',1,100);
 if o.maxIterations~=fix(o.maxIterations), error('hnf:InvalidOption','maxIterations must be an integer.'); end
 if ~any(strcmp(o.repair,{'none','shift'})), error('hnf:InvalidOption','repair must be none or shift.'); end
+if ~enabled
+    [Aused,defect]=hnf_unscaled_hermitian(A,o.symmetry,o.symmetryTolerance);
+    diagonal=1:n+1:n*n;
+    Aused(diagonal)=Aused(diagonal)+o.shift;
+    [L,p]=chol(Aused,'lower'); added=0; tries=1;
+    if p~=0
+        if ~isfield(opts,'repair') || strcmp(o.repair,'none')
+            error('hnf:NotPositiveDefinite','Direct Cholesky factorization failed.');
+        end
+        % Only an explicitly requested shift repair can alter the covariance.
+        eigenvalues=real(eig(Aused)); budget=max(hnf_la_scale(A),o.shift);
+        floorValue=o.relativeFloor*max(budget,max(abs(eigenvalues)));
+        added=max(floorValue-min(eigenvalues),floorValue);
+        original=Aused;
+        while p~=0 && tries<=o.maxIterations
+            if added>o.maxRelativeShift*budget, error('hnf:ShiftLimit','Required diagonal shift exceeds budget.'); end
+            Aused=original; Aused(diagonal)=Aused(diagonal)+added;
+            [L,p]=chol(Aused,'lower'); tries=tries+1;
+            if p~=0, added=2*added; end
+        end
+        if p~=0, error('hnf:FactorizationFailed','Requested Cholesky repair failed.'); end
+    end
+    if nargout>1
+        scale=max(hnf_la_scale(A),o.shift);
+        info=struct('method','chol','repaired',added>0,'shift',o.shift+added, ...
+            'requestedShift',o.shift,'repairShift',added,'relativeRepairShift',added/scale, ...
+            'scale',scale,'symmetryDefect',defect,'attempts',tries,'minimumEigenvalueNormalized',[]);
+    end
+    return
+end
 [H,scale,defect]=hnf_la_hermitian(A,o.symmetry,o.symmetryTolerance);
 % A single global normalizer can erase valid diagonal directions, e.g.
 % diag([1e300 1e-250]). Try CHOL in the original units before allowing

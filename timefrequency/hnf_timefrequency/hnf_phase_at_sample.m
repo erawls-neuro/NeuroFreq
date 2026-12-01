@@ -1,11 +1,15 @@
-function phase = hnf_phase_at_sample(TF,phase,freqIndices,timeIndices)
+function phase = hnf_phase_at_sample(TF, varargin)
 % Express linear transform coefficients as oscillator phase at sample time.
 % Pass a phase array [C,F,T,R] (or [F,T,R] for one sensor). If it contains
 % a frequency/time subset, supply the matching indices into the original
 % TF axes. The original sensor/trial dimensions and storage shape are kept.
-if nargin < 2, phase = TF.phase; end
-if nargin < 3, freqIndices = 1:numel(TF.freqs); end
-if nargin < 4, timeIndices = 1:numel(TF.times); end
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,1,3); %#ok<NASGU>
+[phase, freqIndices, timeIndices] = args{:};
+if inputCount < 2, phase = TF.phase; end
+if inputCount < 3, freqIndices = 1:numel(TF.freqs); end
+if inputCount < 4, timeIndices = 1:numel(TF.times); end
 if isfield(TF,'phaseReference')
     reference = TF.phaseReference;
 elseif isfield(TF,'method') && any(strcmpi(TF.method,{'stransform','stft','RID-Rihaczek'}))
@@ -47,6 +51,7 @@ end
 originalSize = size(phase);
 phase = reshape(phase,nChan,nf,nt,nObs);
 cycles = reshape(TF.freqs(freqIndices),[],1)*offset;
-advance = reshape(2*pi*mod(cycles,1),1,nf,[]);
+if hnf_arithmetic_enabled(), cycles = mod(cycles,1); end
+advance = reshape(2*pi*cycles,1,nf,[]);
 phase = reshape(mod(bsxfun(@plus,phase,advance)+pi,2*pi)-pi,originalSize);
 end

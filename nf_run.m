@@ -7,7 +7,9 @@ function varargout = nf_run(target, varargin)
 % Use the first form when only the NeuroFreq root is on the MATLAB path.
 % The second form runs an existing function that calls several NF routines
 % and shares the same temporary search path across the whole analysis.
-% Inputs and requested outputs are passed through unchanged. On return or
+% A trailing 'arithmetic','standard' selects conventional arithmetic for the pipeline.
+% An inner routine can override the enclosing mode for its own call. All
+% remaining inputs and requested outputs pass through. On return or
 % error, the caller gets exactly the MATLAB path they had on entry.
 %
 % nf_install records dependency choices under dependencies/_nf_local. Octave
@@ -105,6 +107,9 @@ if named
             'Could not resolve %s to an NF source file in %s. MATLAB found "%s".', ...
             target, root, resolved);
     end
+end
+if isfile(fullfile(root,'helpers','robustarithmetic','hnf_arithmetic_scope.m'))
+    [varargin, arithmeticScope] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
 end
 [varargout{1:nargout}] = feval(target, varargin{:});
 end

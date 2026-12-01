@@ -1,16 +1,22 @@
-function z = hnf_pac_permutation_z(phase, weights, observed, nperm, metric, nbin, useMex, cross)
+function z = hnf_pac_permutation_z(phase, weights, observed, nperm, metric, nbin, useMex, cross, varargin)
 % HNF_PAC_PERMUTATION_Z Score bounded batches using the caller's RNG.
 % First axis = trials for ERPAC or time for MI/MVL. For ERPAC, time columns
 % of phase repeat for every high frequency and amplitude channel in weights.
 % Keep the established per-draw calls and order. A single large randi call
 % can consume a different number of random values on some MATLAB runtimes.
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
+if ~isempty(varargin)
+    [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,8,0); %#ok<NASGU>
+end
 samples = size(weights,1);
 weights = reshape(double(weights),samples,[]);
 phase = reshape(double(phase),samples,[]);
 series = size(weights,2);
 % MVL scales linearly with its weights. The z score is dimensionless.
 % Rescale only extreme columns before the permutation variance squares them.
-if strcmp(metric,'mvl')
+useMex = useMex && hnf_arithmetic_enabled();
+if hnf_arithmetic_enabled() && strcmp(metric,'mvl')
     scales = max(abs(weights),[],1);
     extreme = isfinite(scales) & (scales > 1e150 | (scales > 0 & scales < 1e-150));
     if any(extreme)
@@ -18,6 +24,9 @@ if strcmp(metric,'mvl')
         observed(extreme) = observed(extreme)./reshape(scales(extreme),size(observed(extreme)));
     end
 end
+% The batched shift kernel uses zero bins to select MVL. Ignore any
+% bin count for this unbinned metric, as in the interpreted evaluator.
+if strcmp(metric,'mvl'), nbin = 0; end
 erpac = strcmp(metric,'erpac');
 if erpac
     nativeName = 'hnf_erpac_perm_mex';
@@ -80,7 +89,9 @@ else
     mu = mean(null,1);
     sd = std(null,0,1);
 end
-sd(sd <= 8*eps(abs(mu))) = NaN;
+if hnf_arithmetic_enabled()
+    sd(sd <= 8*eps(abs(mu))) = NaN;
+end
 z = reshape((observed(:).'-mu)./sd,size(observed));
 end
 

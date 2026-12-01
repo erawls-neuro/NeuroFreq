@@ -1,0 +1,15 @@
+GNU Octave 9.4.0, Debian trixie, x86_64, AMD EPYC 9V74 80-Core Processor
+14.2.0 GCC
+OPENBLAS_NUM_THREADS=1; OMP_NUM_THREADS=1; FFTW threads=1 in bench_nf_native
+Source manifest SHA-256: 120f37575161659d2f5dc79efd3f4fc8768ddafbc0b67cdb27db7f17733b864e
+Native source files and public workloads were rebuilt and measured on 2026-12-01 UTC.
+An unprofiled spatial-neighbour helper was revised after timing. Its manifest entry records the release source.
+The independent peak-fit fixture and five-repeat timings are in peak-objective.md.
+Measured source-manifest SHA-256 for the final 15-workload profiler run: 622ceafed8b51e70f7434759f4243dab86777e19efcfeea6f44f041bc88e5047
+Measured source-manifest SHA-256 for the separate TFCE permutation and mode runs: c08b382be429120cfc508cc8a6d486e4e7802b26dcd81abf8b5283f617c9f9e8
+The final and measured manifests differ only at the paths in source-deltas.tsv. TFCE uses synthetic matrices, fixed seeds, and the same TFCE implementation in both snapshots.
+9d638e9b5052c0ce0d04968e1d1df88e47db7123f68b406bf833d258ccc077b5  demo/timefrequency/eeglab_sample.set
+168b9d9b57622c49a1beb1234ac5137503ba992de0ff86a87be475ddc127c846  tests/test_nf_octave_tfce.m
+838277435efc9821bac9f41ef67d09d11466b708cb6f2043dc233df28a0f4349  tests/benchmarks/bench_nf_native.m
+c03d206750d76afec8a0c44c3a2a019209a2e2135153b090b84df39d36893afc  tests/benchmarks/bench_nf_permutations.m
+f2b48567f220408cdab596055b7dc32c666e879bded738fd946e19db8183e661  tests/benchmarks/bench_nf_tfce_modes.m

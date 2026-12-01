@@ -1,5 +1,6 @@
-function [W, info, Cused] = hnf_robwhiten(C, opts)
+function [W, info, Cused] = hnf_robwhiten(C, varargin)
 % HNF_ROBWHITEN  Covariance whitening with explicit rank/regularization policy.
+%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
 %   [W,INFO,CUSED]=hnf_robwhiten(C,OPTS), applied as W*channelBySampleData.
 %   C is a square Hermitian covariance, not a samples-by-channels data array.
 %   If C=hnf_robcov(X) for samples-by-variables X, apply X*W'. For native
@@ -13,7 +14,9 @@ function [W, info, Cused] = hnf_robwhiten(C, opts)
 %   Floor mode explicitly raises every eigenvalue to that positive floor.
 %   CUSED is the spectrally modified covariance. PCA yields W*CUSED*W'=I;
 %   rank-deficient ZCA yields a projector, NOT a full identity.
-if nargin<2, opts=struct; end
+[positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,1,1); %#ok<ASGLU>
+opts = positional{1};
+if argumentCount<2, opts=struct; end
 hnf_la_check(C); n=size(C,1); ep=eps(class(C));
 o=hnf_la_opts(opts,struct('method','zca','mode','truncate', ...
     'relativeTolerance',min(1,max(1,n)*ep),'ridge',0,'psd','error', ...
@@ -27,8 +30,14 @@ if ~any(strcmp(o.method,{'zca','pca'})) || ~any(strcmp(o.mode,{'truncate','floor
     error('hnf:InvalidOption','Invalid method, mode, or psd policy.');
 end
 if strcmp(o.mode,'floor') && o.relativeTolerance==0, error('hnf:InvalidOption','Floor mode requires a positive relativeTolerance.'); end
-[H,scale,defect]=hnf_la_hermitian(C,o.symmetry,o.symmetryTolerance);
-[V,D]=eig(H); raw=real(diag(D)); dn=raw+cast(o.ridge,'like',raw);
+if enabled
+    [H,scale,defect]=hnf_la_hermitian(C,o.symmetry,o.symmetryTolerance);
+    ridge=o.ridge;
+else
+    [H,defect]=hnf_unscaled_hermitian(C,o.symmetry,o.symmetryTolerance);
+    scale=1; ridge=o.ridge*hnf_la_scale(C);
+end
+[V,D]=eig(H); raw=real(diag(D)); dn=raw+cast(ridge,'like',raw);
 if any(~isfinite(dn)), error('hnf:UnrepresentableOutput','Regularized spectrum exceeds floating-point range.'); end
 if isempty(dn), spectralScale=1; else, spectralScale=max(abs(dn)); end
 if strcmp(o.psd,'error') && any(dn < -o.negativeTolerance*spectralScale)
@@ -46,7 +55,7 @@ else
 end
 P=(V(:,keep)./sqrt(dn(keep))')';
 if strcmp(o.method,'pca'), W=P; else, W=V(:,keep)*P; end
-W=hnf_la_rescale(W,1,sqrt(scale));
+if enabled, W=hnf_la_rescale(W,1,sqrt(scale)); end
 if nargout>1
     used=dn; used(~keep)=0;
     info=struct('method',o.method,'mode',o.mode,'rank',nnz(keep),'scale',scale, ...
@@ -56,6 +65,7 @@ if nargout>1
 end
 if nargout>2
     used=dn; used(~keep)=0;
-    Cused=hnf_la_rescale((V.*used')*V',scale,1);
+    Cused=(V.*used')*V';
+    if enabled, Cused=hnf_la_rescale(Cused,scale,1); end
 end
 end

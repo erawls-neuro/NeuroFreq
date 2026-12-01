@@ -1,313 +1,325 @@
 language,construct,operation,family,disposition,sites
-MATLAB,assignment,=,assignment,retain structure,18498
-MATLAB,index,(all),index,retain structure,6211
-MATLAB,constructor,[],constructor,retain structure,2765
-MATLAB,unary,~,predicate/logical,retain predicate,2519
-MATLAB,binary,==,predicate/logical,retain predicate,2034
-MATLAB,reshape,:,reshape,retain structure,1960
-MATLAB,binary,&&,predicate/logical,retain predicate,1868
-MATLAB,call,error,nonnumeric API,retain interface,1671
-MATLAB,binary,||,predicate/logical,retain predicate,1607
-MATLAB,call,numel,size/axis,retain structure,1452
-MATLAB,call,isempty,nonnumeric API,retain interface,1426
-MATLAB,range,:,range,retain structure,1419
-MATLAB,constructor,{},constructor,retain structure,1300
-MATLAB,call,size,size/axis,retain structure,1030
-MATLAB,binary,<,predicate/logical,retain predicate,886
-MATLAB,call,isfield,nonnumeric API,retain interface,845
-C,index,(all),index,retain structure,810
-MATLAB,call,strcmp,nonnumeric API,retain interface,809
-MATLAB,call/index,(all),other call/index,unresolved at static analysis,747
-MATLAB,call,any,numeric predicate,retain structure,716
-MATLAB,call,struct,nonnumeric API,retain interface,708
-MATLAB,binary,>,predicate/logical,retain predicate,705
-MATLAB,unary,-,addition/subtraction,retain formula,703
-MATLAB,call,isfinite,numeric predicate,retain structure,613
-MATLAB app,assignment,=,assignment,retain structure,589
-MATLAB,binary,*,multiplication,retain formula,567
-MATLAB,binary,-,addition/subtraction,retain formula,534
-MATLAB,binary,~=,predicate/logical,retain predicate,529
-MATLAB,call,assert,nonnumeric API,retain interface,458
-MATLAB,binary,+,addition/subtraction,retain formula,448
-MATLAB,call,abs,elementwise numeric,retain numerical primitive,407
+MATLAB,assignment,=,assignment,retain structure,19657
+MATLAB,index,(all),index,retain structure,6673
+MATLAB,constructor,[],constructor,retain structure,2999
+MATLAB,unary,~,predicate/logical,retain predicate,2689
+MATLAB,reshape,:,reshape,retain structure,2154
+MATLAB,binary,==,predicate/logical,retain predicate,2102
+MATLAB,binary,&&,predicate/logical,retain predicate,2018
+MATLAB,call,error,nonnumeric API,retain interface,1712
+MATLAB,binary,||,predicate/logical,retain predicate,1629
+MATLAB,range,:,range,retain structure,1508
+MATLAB,call,isempty,nonnumeric API,retain interface,1492
+MATLAB,call,numel,size/axis,retain structure,1468
+MATLAB,constructor,{},constructor,retain structure,1412
+MATLAB,call,size,size/axis,retain structure,1061
+MATLAB,binary,<,predicate/logical,retain predicate,944
+MATLAB,call,strcmp,nonnumeric API,retain interface,863
+MATLAB,call,isfield,nonnumeric API,retain interface,859
+C,index,(all),index,retain structure,816
+MATLAB,call/index,(all),other call/index,unresolved at static analysis,792
+MATLAB,binary,>,predicate/logical,retain predicate,754
+MATLAB,call,struct,nonnumeric API,retain interface,753
+MATLAB,call,any,numeric predicate,retain structure,735
+MATLAB,unary,-,addition/subtraction,retain formula,712
+MATLAB,call,isfinite,numeric predicate,retain structure,644
+MATLAB,call,assert,nonnumeric API,retain interface,638
+MATLAB,binary,*,multiplication,retain formula,608
+MATLAB app,assignment,=,assignment,retain structure,586
+MATLAB,binary,-,addition/subtraction,retain formula,566
+MATLAB,binary,~=,predicate/logical,retain predicate,540
+MATLAB,call,abs,elementwise numeric,retain numerical primitive,491
+MATLAB,binary,+,addition/subtraction,retain formula,462
+MATLAB,call,max,reduction,retain numerical primitive,405
 MATLAB,call,isnumeric,numeric predicate,retain structure,388
-MATLAB,call,max,reduction,retain numerical primitive,360
-MATLAB,call,reshape,size/axis,retain structure,345
-C,assignment,=,assignment,retain structure,342
-MATLAB,call,zeros,size/axis,retain structure,337
-MATLAB,call,strcmpi,nonnumeric API,retain interface,319
-MATLAB,binary,+,index arithmetic,retain index arithmetic,311
-MATLAB,call,double,elementwise numeric,retain numerical primitive,309
-MATLAB,binary,.*,multiplication,retain formula,303
-MATLAB,call,isscalar,nonnumeric API,retain interface,303
-MATLAB,binary,&,predicate/logical,retain predicate,298
+MATLAB,call,reshape,size/axis,retain structure,353
+C,assignment,=,assignment,retain structure,350
+MATLAB,binding,~,binding,retain structure,346
+MATLAB,call,zeros,size/axis,retain structure,336
+MATLAB,binary,*,arithmetic,test/reference,333
+MATLAB,call,strcmpi,nonnumeric API,retain interface,325
+MATLAB,binary,+,index arithmetic,retain index arithmetic,324
+MATLAB,call,double,elementwise numeric,retain numerical primitive,324
+MATLAB,binary,-,arithmetic,test/reference,321
+MATLAB,binary,.*,multiplication,retain formula,320
+MATLAB,binary,&,predicate/logical,retain predicate,305
+MATLAB,call,isscalar,nonnumeric API,retain interface,301
 MATLAB,call,addParameter,nonnumeric API,retain interface,280
-MATLAB,binary,*,arithmetic,test/reference,266
-MATLAB,binary,>=,predicate/logical,retain predicate,263
-MATLAB,numeric constant,NaN,numeric constant,retain primitive,247
-C,binary,||,predicate/logical,retain predicate,240
-MATLAB,binary,-,arithmetic,test/reference,239
-C,binary,*,multiplication,retain formula,234
-MATLAB,binary,/,division/solve,retain; review domain,224
-MATLAB,call,fullfile,nonnumeric API,retain interface,223
-MATLAB,call,isequal,numeric predicate,retain structure,222
-MATLAB,call,isreal,numeric predicate,retain structure,221
-MATLAB,transpose,',transpose,retain primitive,220
-MATLAB,call,sum,reduction,retain numerical primitive,217
-MATLAB,call,exist,nonnumeric API,retain interface,216
-MATLAB,binding,~,binding,retain structure,214
+MATLAB,binary,>=,predicate/logical,retain predicate,269
+MATLAB,numeric constant,NaN,numeric constant,retain primitive,265
+MATLAB,call,isequal,numeric predicate,retain structure,261
+MATLAB,binary,/,division/solve,retain; review domain,256
+C,binary,||,predicate/logical,retain predicate,243
+MATLAB,call,sum,reduction,retain numerical primitive,243
+MATLAB,transpose,',transpose,retain primitive,238
+C,binary,*,multiplication,retain formula,237
+MATLAB,call,fullfile,nonnumeric API,retain interface,236
+MATLAB,unary,-,arithmetic,test/reference,235
+MATLAB,call,isreal,numeric predicate,retain structure,225
+MATLAB,binary,<=,predicate/logical,retain predicate,224
+MATLAB,call,exist,nonnumeric API,retain interface,223
 MATLAB,call,find,size/axis,retain structure,212
-MATLAB,binary,<=,predicate/logical,retain predicate,208
+MATLAB,binary,./,division/solve,retain; review domain,206
 MATLAB,call,char,nonnumeric API,retain interface,205
-C,binary,<,predicate/logical,retain predicate,195
-MATLAB,call,isstruct,nonnumeric API,retain interface,191
-MATLAB,binary,./,division/solve,retain; review domain,188
-MATLAB,call,all,numeric predicate,retain structure,184
-MATLAB,call,ischar,nonnumeric API,retain interface,177
-MATLAB,call,fprintf,nonnumeric API,retain interface,176
-MATLAB,unary,-,arithmetic,test/reference,173
-MATLAB,transpose,.',transpose,retain primitive,158
+MATLAB,call,all,numeric predicate,retain structure,204
+C,binary,<,predicate/logical,retain predicate,197
+MATLAB,call,isstruct,nonnumeric API,retain interface,197
+MATLAB,call,fprintf,nonnumeric API,retain interface,179
+MATLAB,call,ischar,nonnumeric API,retain interface,179
+MATLAB,binary,/,arithmetic,test/reference,169
+MATLAB,transpose,.',transpose,retain primitive,162
+MATLAB,call,sqrt,elementwise numeric,retain numerical primitive,156
+C,binary,!=,predicate/logical,retain predicate,154
+MATLAB,call,min,reduction,retain numerical primitive,152
 C,unary,++,addition/subtraction,retain formula,151
-C,binary,!=,predicate/logical,retain predicate,149
-MATLAB,call,min,reduction,retain numerical primitive,145
-MATLAB,call,length,size/axis,retain structure,141
-MATLAB,call,bsxfun,higher-order API,retain interface,133
-MATLAB,call,mean,reduction,retain numerical primitive,132
+MATLAB,call,mean,reduction,retain numerical primitive,150
+MATLAB,call,max,reduction,helper primitive,142
+MATLAB,call,length,size/axis,retain structure,140
+MATLAB,call,bsxfun,higher-order API,retain interface,139
+MATLAB,binary,/,division/solve,retain scale,138
+MATLAB,binary,+,arithmetic,helper primitive,136
+MATLAB,binary,+,arithmetic,test/reference,133
 MATLAB,call,nan,size/axis,retain structure,132
 MATLAB,call,sprintf,nonnumeric API,retain interface,132
-MATLAB,call,max,reduction,helper primitive,131
-MATLAB,binary,/,arithmetic,test/reference,130
-MATLAB,binary,/,division/solve,retain scale,129
+MATLAB,call,hnf_arithmetic_arguments,NeuroFreq dispatch,inspect callee,128
 MATLAB,call,lower,nonnumeric API,retain interface,128
+MATLAB,binary,.^,power,retain; review domain,127
 MATLAB,call,ismember,size/axis,retain structure,127
-MATLAB,call,isstring,nonnumeric API,retain interface,123
-MATLAB,binary,|,predicate/logical,retain predicate,122
+MATLAB,binary,|,predicate/logical,retain predicate,125
+MATLAB,call,isstring,nonnumeric API,retain interface,125
+MATLAB,call,isa,nonnumeric API,retain interface,123
+MATLAB,numeric constant,Inf,numeric constant,retain primitive,122
 MATLAB,call,fieldnames,nonnumeric API,retain interface,120
-MATLAB,call,isa,nonnumeric API,retain interface,119
-MATLAB,call,unique,size/axis,retain structure,117
-MATLAB,numeric constant,Inf,numeric constant,retain primitive,115
-C,binary,-,addition/subtraction,retain formula,114
-C,unary,!,predicate/logical,retain predicate,114
-MATLAB,call,sqrt,elementwise numeric,retain numerical primitive,114
+C,binary,-,addition/subtraction,retain formula,117
+C,unary,!,predicate/logical,retain predicate,117
+MATLAB,binary,*,arithmetic,helper primitive,117
+MATLAB,call,unique,size/axis,retain structure,116
+MATLAB app,index,(all),index,retain structure,115
 C,binary,/,division/solve,retain; review domain,113
-MATLAB,binary,+,arithmetic,helper primitive,113
-MATLAB app,index,(all),index,retain structure,113
 MATLAB app,call/index,(all),other call/index,unresolved at static analysis,111
-MATLAB,binary,+,arithmetic,test/reference,110
+MATLAB,call,false,nonnumeric API,retain interface,110
+MATLAB,call,isnan,numeric predicate,retain structure,110
 MATLAB,call,round,elementwise numeric,retain numerical primitive,110
-MATLAB,call,false,nonnumeric API,retain interface,108
+MATLAB,binary,./,arithmetic,helper primitive,109
+MATLAB,call,hnf_arithmetic_enabled,NeuroFreq dispatch,inspect callee,108
 MATLAB app,constructor,[],constructor,retain structure,108
-C,binary,+,addition/subtraction,retain formula,106
-MATLAB,call,isnan,numeric predicate,retain structure,105
-MATLAB,binary,.^,power,retain; review domain,104
-C,call,mexErrMsgIdAndTxt,API/handle,retain interface,103
-MATLAB,call,cell,nonnumeric API,retain interface,103
+C,binary,+,addition/subtraction,retain formula,107
+C,call,mexErrMsgIdAndTxt,API/handle,retain interface,105
+MATLAB,call,ones,size/axis,retain structure,105
+MATLAB,call,cell,nonnumeric API,retain interface,104
 MATLAB,call,logical,numeric conversion/axis,retain numerical primitive,101
-MATLAB,binary,./,arithmetic,helper primitive,100
-MATLAB,call,fileparts,nonnumeric API,retain interface,95
+MATLAB,call,fileparts,nonnumeric API,retain interface,100
+MATLAB,numeric constant,pi,numeric constant,retain primitive,100
+MATLAB,binary,-,arithmetic,helper primitive,98
+MATLAB,binary,.*,arithmetic,helper primitive,98
+MATLAB,call,abs,elementwise numeric,helper primitive,98
 C,predicate,?:,predicate/logical,retain predicate,94
-MATLAB,binary,*,arithmetic,helper primitive,94
+MATLAB,call,real,elementwise numeric,helper primitive,94
 MATLAB,call,cellfun,higher-order API,retain interface,93
-MATLAB,numeric constant,pi,numeric constant,retain primitive,93
-MATLAB,call,real,elementwise numeric,helper primitive,91
-MATLAB,call,abs,elementwise numeric,helper primitive,90
-MATLAB,call,ones,size/axis,retain structure,89
+MATLAB,call,class,nonnumeric API,retain interface,90
+MATLAB,call,repmat,size/axis,retain structure,90
+MATLAB,call,exp,elementwise numeric,retain numerical primitive,89
+MATLAB,call,nnz,size/axis,retain structure,89
 MATLAB,call,strtrim,nonnumeric API,retain interface,87
 C,call,mxGetPr,API/handle,retain interface,86
-MATLAB,binary,-,arithmetic,helper primitive,86
-MATLAB,call,class,nonnumeric API,retain interface,86
-MATLAB,call,repmat,size/axis,retain structure,86
 MATLAB,call,disp,nonnumeric API,retain interface,85
-MATLAB,binary,.*,arithmetic,helper primitive,84
-MATLAB,call,nnz,size/axis,retain structure,83
-MATLAB,call,exp,elementwise numeric,retain numerical primitive,78
-C,binary,>,predicate/logical,retain predicate,68
-MATLAB,call,sort,size/axis,retain structure,68
-MATLAB,call,onCleanup,nonnumeric API,retain interface,67
+MATLAB,call,isinf,numeric predicate,retain structure,80
+MATLAB,call,log,elementwise numeric,retain numerical primitive,79
+MATLAB,call,onCleanup,nonnumeric API,retain interface,76
+MATLAB,binary,-,index arithmetic,retain index arithmetic,71
+MATLAB,call,sort,size/axis,retain structure,70
+C,binary,>,predicate/logical,retain predicate,69
 MATLAB,call,cast,elementwise numeric,helper primitive,66
 C,binary,+,index arithmetic,retain index arithmetic,65
 C,binary,+=,addition/subtraction,retain formula,65
-MATLAB,binary,-,index arithmetic,retain index arithmetic,65
+MATLAB,call,diag,size/axis,retain structure,65
 MATLAB,call,iscell,nonnumeric API,retain interface,65
-MATLAB,call,log,elementwise numeric,retain numerical primitive,65
+MATLAB,call,real,elementwise numeric,retain numerical primitive,65
+MATLAB,call,hnf_robmean,robust helper,delegate,64
 MATLAB,call,ndims,size/axis,retain structure,64
-MATLAB,call,real,elementwise numeric,retain numerical primitive,63
+C,binary,&&,predicate/logical,retain predicate,63
+MATLAB,call,hnf_mex_available,NeuroFreq dispatch,inspect callee,60
 MATLAB,call,warning,nonnumeric API,retain interface,60
-C,binary,&&,predicate/logical,retain predicate,59
 MATLAB,call,cellstr,nonnumeric API,retain interface,59
-MATLAB,call,isinf,numeric predicate,retain structure,58
-MATLAB,call,islogical,nonnumeric API,retain interface,58
+MATLAB,call,hnf_arithmetic_scope,NeuroFreq dispatch,inspect callee,59
+MATLAB,call,islogical,nonnumeric API,retain interface,59
+MATLAB,call,norm,reduction,retain numerical primitive,58
+MATLAB,call,rng,random sampling,retain interface,58
 MATLAB app,call,get,nonnumeric API,retain interface,58
 MATLAB,call,isvector,nonnumeric API,retain interface,57
-MATLAB,call,hnf_mex_available,NeuroFreq dispatch,inspect callee,55
-MATLAB,call,norm,reduction,retain numerical primitive,54
-MATLAB,call,which,nonnumeric API,retain interface,54
-C,call,mxGetNumberOfElements,API/handle,retain interface,52
-MATLAB,call,clear,nonnumeric API,retain interface,52
+MATLAB,call,which,nonnumeric API,retain interface,57
+MATLAB,call,clear,nonnumeric API,retain interface,56
+C,binary,==,predicate/logical,retain predicate,53
+C,call,mxGetNumberOfElements,API/handle,retain interface,53
+MATLAB,numeric constant,eps,numeric constant,retain primitive,53
 MATLAB,call,floor,elementwise numeric,retain numerical primitive,52
+MATLAB,call,sum,reduction,helper primitive,52
 MATLAB,call,validateattributes,nonnumeric API,retain interface,52
-MATLAB,call,diag,size/axis,retain structure,51
-C,binary,==,predicate/logical,retain predicate,50
-MATLAB,call,regexp,nonnumeric API,retain interface,50
-C,call,mxIsComplex,API/handle,retain interface,49
+MATLAB,call,regexp,nonnumeric API,retain interface,51
+C,call,mxIsComplex,API/handle,retain interface,50
+MATLAB,call,permute,size/axis,retain structure,49
 MATLAB,call,imag,elementwise numeric,helper primitive,48
 MATLAB,call,set,nonnumeric API,retain interface,48
-MATLAB,numeric constant,eps,numeric constant,retain primitive,48
-MATLAB,call,permute,size/axis,retain structure,47
 MATLAB,call,squeeze,size/axis,retain structure,47
 MATLAB,call,strjoin,nonnumeric API,retain interface,47
 MATLAB,local call,nf_is_text,local dispatch,inspect callee,47
-MATLAB,call,sum,reduction,helper primitive,45
+MATLAB,call,std,reduction,retain numerical primitive,45
 MATLAB app,call,set,nonnumeric API,retain interface,45
-MATLAB,call,rng,random sampling,retain interface,43
-MATLAB app,binary,*,multiplication,retain formula,43
+MATLAB,binary,/,arithmetic,helper primitive,44
+MATLAB,call,log10,elementwise numeric,retain numerical primitive,44
+MATLAB,call,median,reduction,retain numerical primitive,43
+MATLAB,unary,-,arithmetic,helper primitive,43
 MATLAB app,reshape,:,reshape,retain structure,43
+C,call,fabs,reduction,retain numerical primitive,42
 MATLAB,call,double,elementwise numeric,helper primitive,42
-C,call,fabs,reduction,retain numerical primitive,41
 C,pointer,*,pointer,retain primitive,41
 MATLAB,call,diff,reduction,retain numerical primitive,41
 MATLAB,call,hnf_lower_labels,NeuroFreq dispatch,inspect callee,41
-MATLAB,call,hnf_robmean,robust helper,delegate,41
-MATLAB,unary,-,arithmetic,helper primitive,41
-MATLAB,call,isfile,nonnumeric API,retain interface,40
+MATLAB,call,isfile,nonnumeric API,retain interface,41
+MATLAB app,binary,*,multiplication,retain formula,41
+MATLAB,numeric constant,realmax,numeric constant,retain primitive,40
 C,call,mxFree,API/handle,retain interface,39
 C,call,mxIsDouble,API/handle,retain interface,39
 C,call,mxIsSparse,API/handle,retain interface,39
+MATLAB,call,min,reduction,helper primitive,39
 C,binary,*,index arithmetic,retain index arithmetic,38
-MATLAB,binary,/,arithmetic,helper primitive,38
+MATLAB,call,cos,elementwise numeric,retain numerical primitive,38
 MATLAB,call,javaObject,nonnumeric API,retain interface,38
+MATLAB,call,num2str,nonnumeric API,retain interface,38
 C,call,mxIsFinite,numeric predicate,retain structure,37
-MATLAB,call,num2str,nonnumeric API,retain interface,37
+MATLAB,call,issparse,numeric predicate,retain structure,37
 MATLAB,call,rethrow,nonnumeric API,retain interface,37
-MATLAB,call,issparse,numeric predicate,retain structure,36
-MATLAB,call,min,reduction,helper primitive,35
+MATLAB,call,hnf_arithmetic_name,NeuroFreq dispatch,inspect callee,36
+MATLAB,call,single,elementwise numeric,retain numerical primitive,36
+MATLAB,call,mod,elementwise numeric,retain numerical primitive,35
 MATLAB,call,regexprep,nonnumeric API,retain interface,35
 C,call,mxGetNumberOfDimensions,API/handle,retain interface,34
 C,type/pointer,double,type/pointer,retain structure,34
-MATLAB,call,cos,elementwise numeric,retain numerical primitive,34
-MATLAB,call,median,reduction,retain numerical primitive,34
+MATLAB,call,addpath,nonnumeric API,retain interface,34
+MATLAB,call,eps,elementwise numeric,retain numerical primitive,34
 MATLAB,call,rmfield,nonnumeric API,retain interface,34
-MATLAB,call,eps,elementwise numeric,retain numerical primitive,33
-MATLAB,call,log10,elementwise numeric,retain numerical primitive,33
-MATLAB,call,mod,elementwise numeric,retain numerical primitive,33
+MATLAB,call,sqrt,elementwise numeric,helper primitive,34
+MATLAB,binary,./,arithmetic,test/reference,33
 MATLAB,local call,assertClose,local dispatch,inspect callee,33
+MATLAB,binary,.*,arithmetic,test/reference,32
+MATLAB,call,imag,elementwise numeric,retain numerical primitive,32
+MATLAB,call,linspace,elementwise numeric,retain numerical primitive,32
+MATLAB,handle,rdivide,elementwise numeric,retain numerical primitive,32
 MATLAB app,call,num2str,nonnumeric API,retain interface,32
 C,call,mxCalloc,API/handle,retain interface,31
-MATLAB,call,imag,elementwise numeric,retain numerical primitive,31
-MATLAB,call,linspace,elementwise numeric,retain numerical primitive,31
-MATLAB,handle,rdivide,elementwise numeric,retain numerical primitive,31
-MATLAB,call,complex,elementwise numeric,retain numerical primitive,30
-MATLAB,call,single,elementwise numeric,retain numerical primitive,30
+MATLAB,binary,.^,arithmetic,helper primitive,31
+MATLAB,call,complex,elementwise numeric,retain numerical primitive,31
+MATLAB,call,hnf_robdiv,robust helper,delegate,31
+MATLAB,binary,^,power,retain; review domain,29
+MATLAB,call,log,elementwise numeric,helper primitive,29
 MATLAB,call,log2,elementwise numeric,helper primitive,29
 MATLAB,handle,nf_is_scalar_struct,NeuroFreq dispatch,inspect callee,29
 MATLAB,local call,close_to,local dispatch,inspect callee,29
 MATLAB,local call,nf_is_logical_scalar,local dispatch,inspect callee,29
 R,assignment,<-,assignment,retain structure,29
+MATLAB,binary,.^,arithmetic,test/reference,28
+MATLAB,call,hnf_robstd,robust helper,delegate,28
+MATLAB,handle,minus,elementwise numeric,retain numerical primitive,28
 MATLAB,binary,./,division/solve,retain scale,27
-MATLAB,call,addpath,nonnumeric API,retain interface,27
-MATLAB,call,hnf_robdiv,robust helper,delegate,27
+MATLAB,call,hnf_la_scalar,NeuroFreq dispatch,inspect callee,27
 MATLAB,local call,local_pack_cpm_field,local dispatch,inspect callee,27
 MATLAB,local call,local_reshape_output,local dispatch,inspect callee,27
 MATLAB app,binary,-,addition/subtraction,retain formula,27
 MATLAB app,call,min,reduction,retain numerical primitive,27
-MATLAB,binary,.*,arithmetic,test/reference,26
-MATLAB,binary,^,power,retain; review domain,26
 MATLAB,call,dir,nonnumeric API,retain interface,26
+MATLAB,call,isequaln,numeric predicate,retain structure,26
 MATLAB,call,mkdir,nonnumeric API,retain interface,26
-MATLAB,handle,minus,elementwise numeric,retain numerical primitive,26
+MATLAB,call,nf_run,NeuroFreq dispatch,inspect callee,26
 MATLAB,local call,nf_nonfatal_warning,local dispatch,inspect callee,26
 MATLAB,local call,nf_set_default,local dispatch,inspect callee,26
 C,call,mxGetM,API/handle,retain interface,25
-MATLAB,call,hnf_la_scalar,NeuroFreq dispatch,inspect callee,25
-MATLAB,call,std,reduction,retain numerical primitive,25
+MATLAB,call,eps,elementwise numeric,helper primitive,25
+MATLAB,call,path,nonnumeric API,retain interface,25
 MATLAB,local call,nf_get_numeric_scalar,local dispatch,inspect callee,25
 C++,index,(all),index,retain structure,24
-MATLAB,call,eps,elementwise numeric,helper primitive,24
+MATLAB,call,eye,size/axis,retain structure,24
 MATLAB,call,hnf_mex_load_error,NeuroFreq dispatch,inspect callee,24
-MATLAB,call,log,elementwise numeric,helper primitive,24
-MATLAB,call,sqrt,elementwise numeric,helper primitive,24
-MATLAB app,call,numel,size/axis,retain structure,24
+MATLAB,call,strfind,nonnumeric API,retain interface,24
+MATLAB,call,true,nonnumeric API,retain interface,24
 MATLAB app,local call,update_topomap,local dispatch,inspect callee,24
 C,call,mxGetN,API/handle,retain interface,23
-MATLAB,call,path,nonnumeric API,retain interface,23
-MATLAB,call,strfind,nonnumeric API,retain interface,23
+MATLAB,call,get,nonnumeric API,retain interface,23
+MATLAB,call,hnf_robols,robust helper,delegate,23
+MATLAB,call,isfloat,numeric predicate,retain structure,23
+MATLAB,call,mfilename,nonnumeric API,retain interface,23
+MATLAB,call,randn,random sampling,retain interface,23
 MATLAB,call,strncmpi,nonnumeric API,retain interface,23
 MATLAB,local call,nf_make_channel_category,local dispatch,inspect callee,23
 MATLAB app,call,str2double,nonnumeric API,retain interface,23
-MATLAB,binary,.^,arithmetic,helper primitive,22
+MATLAB,binary,*,index arithmetic,retain index arithmetic,22
 MATLAB,call,addRequired,nonnumeric API,retain interface,22
-MATLAB,call,hnf_robols,robust helper,delegate,22
-MATLAB,call,hnf_robstd,robust helper,delegate,22
-MATLAB,call,isequaln,numeric predicate,retain structure,22
+MATLAB,call,hnf_robpinv,robust helper,delegate,22
 MATLAB,call,isfolder,nonnumeric API,retain interface,22
 MATLAB,call,parse,nonnumeric API,retain interface,22
+MATLAB,call,realmax,elementwise numeric,helper primitive,22
+MATLAB,call,sin,elementwise numeric,retain numerical primitive,22
 MATLAB,call,title,nonnumeric API,retain interface,22
-MATLAB,call,true,nonnumeric API,retain interface,22
-MATLAB,numeric constant,realmax,numeric constant,retain primitive,22
+MATLAB,call,var,reduction,retain numerical primitive,22
+MATLAB app,call,numel,size/axis,retain structure,22
 C++,assignment,=,assignment,retain structure,21
 MATLAB,call,fix,elementwise numeric,retain numerical primitive,21
-MATLAB,call,hnf_robpinv,robust helper,delegate,21
 MATLAB,call,intersect,size/axis,retain structure,21
 MATLAB,call,ismatrix,nonnumeric API,retain interface,21
-MATLAB,call,mfilename,nonnumeric API,retain interface,21
-MATLAB,call,realmax,elementwise numeric,helper primitive,21
+MATLAB,call,setdiff,size/axis,retain structure,21
+MATLAB app,binding,~,binding,retain structure,21
 MATLAB app,local call,update_tfmap,local dispatch,inspect callee,21
 MATLAB app,unary,-,addition/subtraction,retain formula,21
 C,type/pointer,size_t,type/pointer,retain structure,20
 MATLAB,call,fft,numerical algorithm,retain algorithm,20
-MATLAB,call,setdiff,size/axis,retain structure,20
-MATLAB,call,sin,elementwise numeric,retain numerical primitive,20
+MATLAB,call,hnf_robmoments,robust helper,delegate,20
 MATLAB,handle,isstruct,nonnumeric API,retain interface,20
 MATLAB,local call,local_text_scalar,local dispatch,inspect callee,20
-MATLAB app,binding,~,binding,retain structure,20
 MATLAB app,call,abs,elementwise numeric,retain numerical primitive,20
-MATLAB,binary,*,index arithmetic,retain index arithmetic,19
+C,call,mxGetScalar,API/handle,retain interface,19
 MATLAB,call,bitget,numeric conversion/axis,retain numerical primitive,19
+MATLAB,call,hnf_robrms,robust helper,delegate,19
 MATLAB,call,hnf_robsum,robust helper,delegate,19
 MATLAB,call,nf_canonical,NeuroFreq dispatch,inspect callee,19
 MATLAB,call,strrep,nonnumeric API,retain interface,19
-C,call,mxGetScalar,API/handle,retain interface,18
-MATLAB,binary,.^,arithmetic,test/reference,18
+MATLAB,handle,times,elementwise numeric,retain numerical primitive,19
+C,call,sqrt,elementwise numeric,retain numerical primitive,18
+C,pointer,&,predicate/logical,retain predicate,18
 MATLAB,call,axis,nonnumeric API,retain interface,18
+MATLAB,call,cast,elementwise numeric,retain numerical primitive,18
 MATLAB,call,datestr,nonnumeric API,retain interface,18
-MATLAB,call,hnf_robrms,robust helper,delegate,18
+MATLAB,call,hnf_robnorm,robust helper,delegate,18
+MATLAB,call,hnf_tfce_transformation,NeuroFreq dispatch,inspect callee,18
 MATLAB,call,nf_under,NeuroFreq dispatch,inspect callee,18
+MATLAB,call,rand,random sampling,retain interface,18
 MATLAB,handle,nf_is_positive_scalar,NeuroFreq dispatch,inspect callee,18
 MATLAB,local call,nf_get_numeric_field,local dispatch,inspect callee,18
 MATLAB,local call,nf_require_positive,local dispatch,inspect callee,18
 MATLAB app,binary,&&,predicate/logical,retain predicate,18
+MATLAB app,unary,~,predicate/logical,retain predicate,18
 C,binary,>=,predicate/logical,retain predicate,17
-C,call,sqrt,elementwise numeric,retain numerical primitive,17
-MATLAB,binary,./,arithmetic,test/reference,17
-MATLAB,call,cast,elementwise numeric,retain numerical primitive,17
 MATLAB,call,cd,nonnumeric API,retain interface,17
-MATLAB,call,eye,size/axis,retain structure,17
-MATLAB,call,get,nonnumeric API,retain interface,17
-MATLAB,call,isfloat,numeric predicate,retain structure,17
+MATLAB,call,hnf_permuted_t_map,NeuroFreq dispatch,inspect callee,17
 MATLAB,local call,entry,local dispatch,inspect callee,17
 MATLAB,local call,nf_function_available,local dispatch,inspect callee,17
 MATLAB app,call,size,size/axis,retain structure,17
-MATLAB app,unary,~,predicate/logical,retain predicate,17
+C,binary,/,division/solve,retain scale,16
+C,call,floor,elementwise numeric,retain numerical primitive,16
 C,call,fmax,reduction,retain numerical primitive,16
 C,call,log,elementwise numeric,retain numerical primitive,16
 C,call,mxGetDimensions,API/handle,retain interface,16
+MATLAB,call,fileread,nonnumeric API,retain interface,16
+MATLAB,call,hnf_robcov,robust helper,delegate,16
 MATLAB,call,hnf_tf_output,NeuroFreq dispatch,inspect callee,16
-MATLAB,call,hnf_tfce_transformation,NeuroFreq dispatch,inspect callee,16
-MATLAB,call,rand,random sampling,retain interface,16
-MATLAB,call,var,reduction,retain numerical primitive,16
-MATLAB,handle,times,elementwise numeric,retain numerical primitive,16
 MATLAB,local call,checkClose,local dispatch,inspect callee,16
-C,binary,/,division/solve,retain scale,15
-C,call,floor,elementwise numeric,retain numerical primitive,15
+MATLAB,binary,^,arithmetic,test/reference,15
 MATLAB,call,complex,elementwise numeric,helper primitive,15
 MATLAB,call,diary,nonnumeric API,retain interface,15
-MATLAB,call,fileread,nonnumeric API,retain interface,15
 MATLAB,call,height,size/axis,retain structure,15
-MATLAB,call,hnf_permuted_t_map,NeuroFreq dispatch,inspect callee,15
-MATLAB,call,hnf_robnorm,robust helper,delegate,15
 MATLAB,call,hnf_robnormtail,robust helper,delegate,15
+MATLAB,call,realmin,elementwise numeric,helper primitive,15
 MATLAB,handle,minus,elementwise numeric,helper primitive,15
 MATLAB,handle,rdivide,elementwise numeric,helper primitive,15
+MATLAB,local call,close_enough,local dispatch,inspect callee,15
 MATLAB,local call,nf_is_positive_scalar,local dispatch,inspect callee,15
 MATLAB,local call,writeText,local dispatch,inspect callee,15
 MATLAB app,binary,+,addition/subtraction,retain formula,15
@@ -316,28 +328,29 @@ MATLAB app,call,isfinite,numeric predicate,retain structure,15
 MATLAB app,call,max,reduction,retain numerical primitive,15
 C,call,mxCreateDoubleMatrix,API/handle,retain interface,14
 C,call,mxGetData,API/handle,retain interface,14
-C,pointer,&,predicate/logical,retain predicate,14
 MATLAB,call,ceil,elementwise numeric,retain numerical primitive,14
-MATLAB,call,hnf_robcov,robust helper,delegate,14
-MATLAB,call,hnf_robmoments,robust helper,delegate,14
+MATLAB,call,chol,factorization/solve,retain algorithm,14
+MATLAB,call,hnf_stats_scale,NeuroFreq dispatch,inspect callee,14
 MATLAB,call,orderfields,nonnumeric API,retain interface,14
 MATLAB,call,plot3,nonnumeric API,retain interface,14
 MATLAB,call,pow2,numeric conversion/axis,helper primitive,14
 MATLAB,call,prod,reduction,retain numerical primitive,14
-MATLAB,call,randn,random sampling,retain interface,14
 MATLAB,call,randperm,random sampling,retain interface,14
-MATLAB,call,realmin,elementwise numeric,helper primitive,14
 MATLAB,handle,isempty,nonnumeric API,retain interface,14
 MATLAB,local call,local_issue_warning,local dispatch,inspect callee,14
+MATLAB app,range,:,range,retain structure,14
 C,call,mxCreateNumericArray,API/handle,retain interface,13
 C,type/pointer,mwSize,type/pointer,retain structure,13
 MATLAB,call,fclose,nonnumeric API,retain interface,13
+MATLAB,call,hnf_la_scale,NeuroFreq dispatch,inspect callee,13
+MATLAB,call,hnf_robpower,robust helper,delegate,13
+MATLAB,call,isrow,nonnumeric API,retain interface,13
+MATLAB,call,pinv,factorization/solve,retain algorithm,13
 MATLAB,local call,elem_assertError,local dispatch,inspect callee,13
 MATLAB,local call,nf_assert_new_artifact,local dispatch,inspect callee,13
 MATLAB,local call,nf_check_job_log,local dispatch,inspect callee,13
 MATLAB,local call,nf_get_logical_field,local dispatch,inspect callee,13
 MATLAB,local call,nf_is_increasing_pair,local dispatch,inspect callee,13
-MATLAB app,range,:,range,retain structure,13
 C,binary,-=,addition/subtraction,retain formula,12
 C,binary,<=,predicate/logical,retain predicate,12
 C,call,isfinite,numeric predicate,retain structure,12
@@ -346,15 +359,24 @@ C,call,mxGetDoubles,API/handle,retain interface,12
 C,call,mxGetPi,API/handle,retain interface,12
 C++,binary,||,predicate/logical,retain predicate,12
 MATLAB,call,fopen,nonnumeric API,retain interface,12
+MATLAB,call,full,size/axis,retain structure,12
 MATLAB,call,hnf_la_check,NeuroFreq dispatch,inspect callee,12
+MATLAB,call,hnf_roblogdet,robust helper,delegate,12
+MATLAB,call,hnf_roblogsumexp,robust helper,delegate,12
+MATLAB,call,hnf_robzscore,robust helper,delegate,12
 MATLAB,call,hnf_scalar_text,NeuroFreq dispatch,inspect callee,12
 MATLAB,call,ismissing,nonnumeric API,retain interface,12
 MATLAB,call,load,nonnumeric API,retain interface,12
-MATLAB,call,nf_run,NeuroFreq dispatch,inspect callee,12
+MATLAB,call,log2,elementwise numeric,retain numerical primitive,12
+MATLAB,call,nf_stft,NeuroFreq dispatch,inspect callee,12
+MATLAB,call,nf_viewer_data,NeuroFreq dispatch,inspect callee,12
 MATLAB,call,qr,factorization/solve,retain algorithm,12
 MATLAB,call,regexpi,nonnumeric API,retain interface,12
+MATLAB,call,sign,elementwise numeric,helper primitive,12
+MATLAB,call,sign,elementwise numeric,retain numerical primitive,12
 MATLAB,call,str2double,nonnumeric API,retain interface,12
 MATLAB,call,strsplit,nonnumeric API,retain interface,12
+MATLAB,call,svd,factorization/solve,retain algorithm,12
 MATLAB,call,xlabel,nonnumeric API,retain interface,12
 MATLAB,call,ylabel,nonnumeric API,retain interface,12
 MATLAB,handle,nf_is_text,NeuroFreq dispatch,inspect callee,12
@@ -362,14 +384,19 @@ MATLAB,local call,local_report,local dispatch,inspect callee,12
 MATLAB,local call,nf_get_array_field,local dispatch,inspect callee,12
 MATLAB,local call,nf_get_text_field,local dispatch,inspect callee,12
 MATLAB,local call,nf_mask_mean_local,local dispatch,inspect callee,12
+MATLAB,numeric constant,realmin,numeric constant,retain primitive,12
 C,binary,%,integer/remainder,retain primitive,11
-MATLAB,binary,^,arithmetic,test/reference,11
+MATLAB,binary,\,arithmetic,helper primitive,11
 MATLAB,call,conj,elementwise numeric,retain numerical primitive,11
-MATLAB,call,hnf_robpower,robust helper,delegate,11
-MATLAB,call,isrow,nonnumeric API,retain interface,11
+MATLAB,call,eig,factorization/solve,retain algorithm,11
+MATLAB,call,hnf_pac_permutation_z,NeuroFreq dispatch,inspect callee,11
+MATLAB,call,hnf_robchol,robust helper,delegate,11
+MATLAB,call,hnf_tfce_integrate,NeuroFreq dispatch,inspect callee,11
+MATLAB,call,hypot,reduction,retain numerical primitive,11
 MATLAB,call,narginchk,nonnumeric API,retain interface,11
-MATLAB,call,sign,elementwise numeric,helper primitive,11
-MATLAB,call,sign,elementwise numeric,retain numerical primitive,11
+MATLAB,call,nf_pac,NeuroFreq dispatch,inspect callee,11
+MATLAB,call,nf_tftransform,NeuroFreq dispatch,inspect callee,11
+MATLAB,call,rank,factorization/solve,retain algorithm,11
 MATLAB,call,typecast,numeric conversion/axis,retain numerical primitive,11
 MATLAB,call,uint8,elementwise numeric,retain numerical primitive,11
 MATLAB,call,validatestring,nonnumeric API,retain interface,11
@@ -381,13 +408,14 @@ C,binary,-,index arithmetic,retain index arithmetic,10
 C,binary,/=,division/solve,retain; review domain,10
 C,call,mxGetNaN,API/handle,retain interface,10
 MATLAB,call,angle,elementwise numeric,retain numerical primitive,10
-MATLAB,call,full,size/axis,retain structure,10
+MATLAB,call,delete,nonnumeric API,retain interface,10
+MATLAB,call,evalc,higher-order API,retain interface,10
 MATLAB,call,hnf_mi_vec,NeuroFreq dispatch,inspect callee,10
-MATLAB,call,hnf_robchol,robust helper,delegate,10
-MATLAB,call,hnf_roblogsumexp,robust helper,delegate,10
-MATLAB,call,hnf_stats_scale,NeuroFreq dispatch,inspect callee,10
+MATLAB,call,hnf_roblerp,robust helper,delegate,10
+MATLAB,call,hnf_robsoftmax,robust helper,delegate,10
 MATLAB,call,hnf_tf_grid,NeuroFreq dispatch,inspect callee,10
-MATLAB,call,nf_viewer_data,NeuroFreq dispatch,inspect callee,10
+MATLAB,call,hnf_tfce_clusters_mex,native kernel,native delegation,10
+MATLAB,call,pow2,numeric conversion/axis,retain numerical primitive,10
 MATLAB,call,startsWith,nonnumeric API,retain interface,10
 MATLAB,call,subplot,nonnumeric API,retain interface,10
 MATLAB,handle,nf_is_positive_integer,NeuroFreq dispatch,inspect callee,10
@@ -400,45 +428,36 @@ MATLAB app,call,axis,nonnumeric API,retain interface,10
 MATLAB app,call,strcmp,nonnumeric API,retain interface,10
 MATLAB app,call,uibutton,nonnumeric API,retain interface,10
 C,call,mxIsEmpty,API/handle,retain interface,9
-MATLAB,call,evalc,higher-order API,retain interface,9
-MATLAB,call,hnf_pac_permutation_z,NeuroFreq dispatch,inspect callee,9
-MATLAB,call,hnf_roblogdet,robust helper,delegate,9
+MATLAB,call,arrayfun,higher-order API,retain interface,9
+MATLAB,call,exp,elementwise numeric,helper primitive,9
+MATLAB,call,hnf_robcorr,robust helper,delegate,9
+MATLAB,call,hnf_robquantile,robust helper,delegate,9
 MATLAB,call,hnf_tf_input,NeuroFreq dispatch,inspect callee,9
-MATLAB,call,hnf_tfce_integrate,NeuroFreq dispatch,inspect callee,9
-MATLAB,call,log2,elementwise numeric,retain numerical primitive,9
-MATLAB,call,nf_pac,NeuroFreq dispatch,inspect callee,9
 MATLAB,call,plot,nonnumeric API,retain interface,9
 MATLAB,call,rmdir,nonnumeric API,retain interface,9
 MATLAB,call,scatter3,nonnumeric API,retain interface,9
-MATLAB,call,svd,factorization/solve,retain algorithm,9
 MATLAB,handle,local_is_text_scalar,API/handle,retain interface,9
 MATLAB,local call,musterror,local dispatch,inspect callee,9
 MATLAB,local call,nf_absolute_path,local dispatch,inspect callee,9
 MATLAB,local call,nf_positive_setting,local dispatch,inspect callee,9
 MATLAB,local call,nf_valid_eeglab,local dispatch,inspect callee,9
 MATLAB,local call,nf_validate_channel_indices,local dispatch,inspect callee,9
-MATLAB,numeric constant,realmin,numeric constant,retain primitive,9
 MATLAB app,call,ones,size/axis,retain structure,9
 MATLAB app,call,uilabel,nonnumeric API,retain interface,9
 C,call,cos,elementwise numeric,retain numerical primitive,8
 C,call,sin,elementwise numeric,retain numerical primitive,8
-MATLAB,call,arrayfun,higher-order API,retain interface,8
-MATLAB,call,delete,nonnumeric API,retain interface,8
-MATLAB,call,eig,factorization/solve,retain algorithm,8
-MATLAB,call,exp,elementwise numeric,helper primitive,8
+MATLAB,call,flipud,size/axis,retain structure,8
 MATLAB,call,gather,numeric conversion/axis,retain numerical primitive,8
 MATLAB,call,hnf_la_rescale,NeuroFreq dispatch,inspect callee,8
+MATLAB,call,hnf_mara_peaks,NeuroFreq dispatch,inspect callee,8
 MATLAB,call,hnf_robexp,robust helper,delegate,8
-MATLAB,call,hnf_roblerp,robust helper,delegate,8
-MATLAB,call,hnf_robsoftmax,robust helper,delegate,8
+MATLAB,call,hnf_stats_zfromp,NeuroFreq dispatch,inspect callee,8
 MATLAB,call,hnf_stats_zscore,NeuroFreq dispatch,inspect callee,8
-MATLAB,call,hnf_tfce_clusters_mex,native kernel,native delegation,8
 MATLAB,call,ifft,numerical algorithm,retain algorithm,8
 MATLAB,call,int2str,nonnumeric API,retain interface,8
+MATLAB,call,nf_eegquality,NeuroFreq dispatch,inspect callee,8
 MATLAB,call,nf_native_digest,NeuroFreq dispatch,inspect callee,8
-MATLAB,call,nf_stft,NeuroFreq dispatch,inspect callee,8
-MATLAB,call,nf_tftransform,NeuroFreq dispatch,inspect callee,8
-MATLAB,call,rank,factorization/solve,retain algorithm,8
+MATLAB,call,realmin,elementwise numeric,retain numerical primitive,8
 MATLAB,local call,local_max_abs,local dispatch,inspect callee,8
 MATLAB,local call,local_resolve_axis,local dispatch,inspect callee,8
 MATLAB,local call,nf_delete_partial_artifact,local dispatch,inspect callee,8
@@ -447,6 +466,7 @@ MATLAB,local call,nf_package_paths,local dispatch,inspect callee,8
 MATLAB,local call,nf_preset_values,local dispatch,inspect callee,8
 MATLAB,local call,nf_set_eeg_behavior,local dispatch,inspect callee,8
 MATLAB,local call,nf_to_cellstr,local dispatch,inspect callee,8
+MATLAB,unary,-,index arithmetic,retain index arithmetic,8
 MATLAB app,call,double,elementwise numeric,retain numerical primitive,8
 MATLAB app,call,isscalar,nonnumeric API,retain interface,8
 MATLAB app,constructor,{},constructor,retain structure,8
@@ -455,28 +475,32 @@ C,call,hypot,reduction,retain numerical primitive,7
 C,call,mxMalloc,API/handle,retain interface,7
 C++,binary,*,multiplication,retain formula,7
 C++,unary,!,predicate/logical,retain predicate,7
-MATLAB,binary,\,arithmetic,helper primitive,7
 MATLAB,call,cat,size/axis,retain structure,7
-MATLAB,call,chol,factorization/solve,retain algorithm,7
+MATLAB,call,close,nonnumeric API,retain interface,7
 MATLAB,call,copyfile,nonnumeric API,retain interface,7
-MATLAB,call,flipud,size/axis,retain structure,7
+MATLAB,call,cov,factorization/solve,retain algorithm,7
 MATLAB,call,fminsearch,numerical algorithm,retain algorithm,7
+MATLAB,call,hnf_EM,NeuroFreq dispatch,inspect callee,7
 MATLAB,call,hnf_aux_options,NeuroFreq dispatch,inspect callee,7
 MATLAB,call,hnf_file_sha256,NeuroFreq dispatch,inspect callee,7
-MATLAB,call,hnf_la_scale,NeuroFreq dispatch,inspect callee,7
+MATLAB,call,hnf_mvl_kernel,NeuroFreq dispatch,inspect callee,7
+MATLAB,call,hnf_powphase,NeuroFreq dispatch,inspect callee,7
 MATLAB,call,hnf_robprob,robust helper,delegate,7
 MATLAB,call,hnf_robwhiten,robust helper,delegate,7
-MATLAB,call,hnf_robzscore,robust helper,delegate,7
 MATLAB,call,hnf_specparam_frequency_cache,NeuroFreq dispatch,inspect callee,7
 MATLAB,call,hnf_tfce_pvalues,NeuroFreq dispatch,inspect callee,7
 MATLAB,call,hold,other call/index,unresolved at static analysis,7
+MATLAB,call,mean,reduction,helper primitive,7
 MATLAB,call,nf_choose,NeuroFreq dispatch,inspect callee,7
 MATLAB,call,nf_cwt,NeuroFreq dispatch,inspect callee,7
+MATLAB,call,nf_tfspecparam,NeuroFreq dispatch,inspect callee,7
 MATLAB,call,nf_viewer_pool,NeuroFreq dispatch,inspect callee,7
 MATLAB,call,strncmp,nonnumeric API,retain interface,7
 MATLAB,call,surface,nonnumeric API,retain interface,7
+MATLAB,call,table,nonnumeric API,retain interface,7
 MATLAB,call,tempname,nonnumeric API,retain interface,7
 MATLAB,call,width,size/axis,retain structure,7
+MATLAB,handle,hnf_arithmetic_enabled,NeuroFreq dispatch,inspect callee,7
 MATLAB,handle,lower,nonnumeric API,retain interface,7
 MATLAB,handle,nf_is_logical_scalar,NeuroFreq dispatch,inspect callee,7
 MATLAB,local call,grid,local dispatch,inspect callee,7
@@ -487,22 +511,23 @@ MATLAB,local call,nf_plot_message,local dispatch,inspect callee,7
 MATLAB,local call,nf_restore_ica_after_epoching,local dispatch,inspect callee,7
 MATLAB,local call,nf_row_pair,local dispatch,inspect callee,7
 MATLAB,local call,nf_validate_eeg,local dispatch,inspect callee,7
-MATLAB,unary,-,index arithmetic,retain index arithmetic,7
 MATLAB app,binary,<,predicate/logical,retain predicate,7
 MATLAB app,binary,<=,predicate/logical,retain predicate,7
+MATLAB app,call,isempty,nonnumeric API,retain interface,7
 MATLAB app,call,uieditfield,nonnumeric API,retain interface,7
 C,call,exp,elementwise numeric,retain numerical primitive,6
 C,call,fmin,reduction,retain numerical primitive,6
+C,call,ldexp,elementwise numeric,retain numerical primitive,6
 C,call,mxGetClassID,API/handle,retain interface,6
 C,macro invocation,WINDOW_SEPARATE,native kernel,native delegation,6
 C,type/pointer,const double *,type/pointer,retain structure,6
 C,unary,-,addition/subtraction,retain formula,6
 C++,binary,<,predicate/logical,retain predicate,6
+MATLAB,binary,\,arithmetic,test/reference,6
 MATLAB,binary,\,division/solve,retain; review domain,6
 MATLAB,call,accumarray,higher-order API,retain interface,6
 MATLAB,call,bitor,numeric conversion/axis,retain numerical primitive,6
 MATLAB,call,classUnderlying,numeric conversion/axis,retain numerical primitive,6
-MATLAB,call,close,nonnumeric API,retain interface,6
 MATLAB,call,deblank,nonnumeric API,retain interface,6
 MATLAB,call,display,nonnumeric API,retain interface,6
 MATLAB,call,fix,elementwise numeric,helper primitive,6
@@ -510,20 +535,24 @@ MATLAB,call,fwrite,nonnumeric API,retain interface,6
 MATLAB,call,hnf_aux_real,NeuroFreq dispatch,inspect callee,6
 MATLAB,call,hnf_circ_corrcl_vec,NeuroFreq dispatch,inspect callee,6
 MATLAB,call,hnf_event_grid,NeuroFreq dispatch,inspect callee,6
+MATLAB,call,hnf_expo_function,NeuroFreq dispatch,inspect callee,6
+MATLAB,call,hnf_ica_center,NeuroFreq dispatch,inspect callee,6
+MATLAB,call,hnf_ica_pinv,NeuroFreq dispatch,inspect callee,6
 MATLAB,call,hnf_la_opts,NeuroFreq dispatch,inspect callee,6
 MATLAB,call,hnf_mi_mex,native kernel,native delegation,6
 MATLAB,call,hnf_mvl_vec,NeuroFreq dispatch,inspect callee,6
-MATLAB,call,hnf_powphase,NeuroFreq dispatch,inspect callee,6
-MATLAB,call,hnf_robcorr,robust helper,delegate,6
-MATLAB,call,hnf_robquantile,robust helper,delegate,6
 MATLAB,call,hnf_robunit,robust helper,delegate,6
+MATLAB,call,hnf_robustfit,NeuroFreq dispatch,inspect callee,6
 MATLAB,call,hnf_scaled_length,NeuroFreq dispatch,inspect callee,6
 MATLAB,call,hnf_specparam_slope_guess,NeuroFreq dispatch,inspect callee,6
 MATLAB,call,hnf_stats_check_observations,NeuroFreq dispatch,inspect callee,6
 MATLAB,call,log1p,elementwise numeric,retain numerical primitive,6
 MATLAB,call,nf_filterhilbert,NeuroFreq dispatch,inspect callee,6
-MATLAB,call,realmin,elementwise numeric,retain numerical primitive,6
-MATLAB,call,table,nonnumeric API,retain interface,6
+MATLAB,call,nf_glm_TFCE,NeuroFreq dispatch,inspect callee,6
+MATLAB,call,nf_normbase,NeuroFreq dispatch,inspect callee,6
+MATLAB,call,nf_specparam,NeuroFreq dispatch,inspect callee,6
+MATLAB,call,norm,reduction,helper primitive,6
+MATLAB,call,realmax,elementwise numeric,retain numerical primitive,6
 MATLAB,call,usejava,nonnumeric API,retain interface,6
 MATLAB,handle,max,reduction,helper primitive,6
 MATLAB,handle,min,reduction,helper primitive,6
@@ -549,7 +578,6 @@ MATLAB,local call,nf_require_functions,local dispatch,inspect callee,6
 MATLAB,local call,nf_seconds_to_samples,local dispatch,inspect callee,6
 MATLAB,local call,nf_vendor_function_contract,local dispatch,inspect callee,6
 MATLAB app,call,any,numeric predicate,retain structure,6
-MATLAB app,call,isempty,nonnumeric API,retain interface,6
 MATLAB app,call,length,size/axis,retain structure,6
 MATLAB app,call,lower,nonnumeric API,retain interface,6
 MATLAB app,call,plot3,nonnumeric API,retain interface,6
@@ -558,34 +586,44 @@ C,call,memcpy,other call/index,unresolved at static analysis,5
 C,type/pointer,const float *,type/pointer,retain structure,5
 C++,unary,++,addition/subtraction,retain formula,5
 MATLAB,call,colorbar,nonnumeric API,retain interface,5
-MATLAB,call,cov,factorization/solve,retain algorithm,5
+MATLAB,call,det,factorization/solve,retain algorithm,5
+MATLAB,call,feval,higher-order API,retain interface,5
 MATLAB,call,floor,elementwise numeric,helper primitive,5
 MATLAB,call,gpuArray,numeric conversion/axis,retain numerical primitive,5
-MATLAB,call,hnf_EM,NeuroFreq dispatch,inspect callee,5
+MATLAB,call,hnf_cauchy,NeuroFreq dispatch,inspect callee,5
 MATLAB,call,hnf_ept_TFCE_corr,NeuroFreq dispatch,inspect callee,5
 MATLAB,call,hnf_ept_TFCE_glm,NeuroFreq dispatch,inspect callee,5
-MATLAB,call,hnf_ica_pinv,NeuroFreq dispatch,inspect callee,5
 MATLAB,call,hnf_la_hermitian,NeuroFreq dispatch,inspect callee,5
-MATLAB,call,hnf_mara_peaks,NeuroFreq dispatch,inspect callee,5
+MATLAB,call,hnf_peak_objective_mex,native kernel,native delegation,5
+MATLAB,call,hnf_robeig,robust helper,delegate,5
 MATLAB,call,hnf_robsolve,robust helper,delegate,5
-MATLAB,call,hnf_robustfit,NeuroFreq dispatch,inspect callee,5
+MATLAB,call,hnf_robsqrt,robust helper,delegate,5
+MATLAB,call,hnf_robvar,robust helper,delegate,5
 MATLAB,call,hnf_specparam_fit_compact,NeuroFreq dispatch,inspect callee,5
 MATLAB,call,hnf_stats_corr,NeuroFreq dispatch,inspect callee,5
-MATLAB,call,hypot,reduction,retain numerical primitive,5
+MATLAB,call,hnf_unscaled_hermitian,NeuroFreq dispatch,inspect callee,5
+MATLAB,call,ind2sub,size/axis,retain structure,5
+MATLAB,call,interp1,numerical algorithm,retain algorithm,5
 MATLAB,call,linsolve,factorization/solve,retain algorithm,5
 MATLAB,call,log1p,elementwise numeric,helper primitive,5
+MATLAB,call,nf_cpm,NeuroFreq dispatch,inspect callee,5
 MATLAB,call,nf_dcwt,NeuroFreq dispatch,inspect callee,5
 MATLAB,call,nf_eeglab_paths,NeuroFreq dispatch,inspect callee,5
+MATLAB,call,nf_prepdata,NeuroFreq dispatch,inspect callee,5
 MATLAB,call,nf_setpath,NeuroFreq dispatch,inspect callee,5
+MATLAB,call,nf_tfstats_apply,NeuroFreq dispatch,inspect callee,5
 MATLAB,call,nonzeros,numeric conversion/axis,retain numerical primitive,5
 MATLAB,call,optimset,numerical algorithm,retain algorithm,5
 MATLAB,call,patch,nonnumeric API,retain interface,5
-MATLAB,call,realmax,elementwise numeric,retain numerical primitive,5
+MATLAB,call,rcond,factorization/solve,retain algorithm,5
+MATLAB,call,repelem,size/axis,retain structure,5
 MATLAB,call/index,(all),API/handle,retain interface,5
 MATLAB,handle,plus,elementwise numeric,retain numerical primitive,5
 MATLAB,local call,eeg,local dispatch,inspect callee,5
 MATLAB,local call,interpolate,local dispatch,inspect callee,5
+MATLAB,local call,local_compute,local dispatch,inspect callee,5
 MATLAB,local call,local_log10_aggregate,local dispatch,inspect callee,5
+MATLAB,local call,local_represent_ratio,local dispatch,inspect callee,5
 MATLAB,local call,nf_append_job_log_text,local dispatch,inspect callee,5
 MATLAB,local call,nf_assert_vendor_directory,local dispatch,inspect callee,5
 MATLAB,local call,nf_clear_ica,local dispatch,inspect callee,5
@@ -601,6 +639,7 @@ MATLAB,local call,nf_pop_epoch_events,local dispatch,inspect callee,5
 MATLAB,local call,nf_require_unique_labels,local dispatch,inspect callee,5
 MATLAB,local call,nf_require_vendor_signature,local dispatch,inspect callee,5
 MATLAB,local call,nf_selected_data,local dispatch,inspect callee,5
+MATLAB,local call,restore,local dispatch,inspect callee,5
 MATLAB,local call,shift,local dispatch,inspect callee,5
 MATLAB app,binary,/,division/solve,retain scale,5
 MATLAB app,call,cla,nonnumeric API,retain interface,5
@@ -617,48 +656,49 @@ C++,type/pointer,double,type/pointer,retain structure,4
 MATLAB,call,atan2,elementwise numeric,retain numerical primitive,4
 MATLAB,call,butter,numerical algorithm,retain algorithm,4
 MATLAB,call,cla,nonnumeric API,retain interface,4
+MATLAB,call,corrcoef,factorization/solve,retain algorithm,4
 MATLAB,call,dec2hex,numeric conversion/axis,retain numerical primitive,4
-MATLAB,call,feval,higher-order API,retain interface,4
+MATLAB,call,getappdata,nonnumeric API,retain interface,4
 MATLAB,call,griddata,numerical algorithm,retain algorithm,4
 MATLAB,call,hilbert,numerical algorithm,retain algorithm,4
 MATLAB,call,hnf_aux_dim,NeuroFreq dispatch,inspect callee,4
+MATLAB,call,hnf_clcorr_kernel,NeuroFreq dispatch,inspect callee,4
 MATLAB,call,hnf_ept_TFCE_corr_par,NeuroFreq dispatch,inspect callee,4
 MATLAB,call,hnf_ept_TFCE_glm_par,NeuroFreq dispatch,inspect callee,4
-MATLAB,call,hnf_expo_function,NeuroFreq dispatch,inspect callee,4
+MATLAB,call,hnf_error_model,NeuroFreq dispatch,inspect callee,4
+MATLAB,call,hnf_error_model_constr,NeuroFreq dispatch,inspect callee,4
 MATLAB,call,hnf_gen_aperiodic,NeuroFreq dispatch,inspect callee,4
-MATLAB,call,hnf_peak_objective_mex,native kernel,native delegation,4
+MATLAB,call,hnf_knee_loss_mex,native kernel,native delegation,4
+MATLAB,call,hnf_mi_kernel,NeuroFreq dispatch,inspect callee,4
 MATLAB,call,hnf_peak_values,NeuroFreq dispatch,inspect callee,4
+MATLAB,call,hnf_robclip,robust helper,delegate,4
 MATLAB,call,hnf_robfisher,robust helper,delegate,4
 MATLAB,call,hnf_roblog,robust helper,delegate,4
 MATLAB,call,hnf_robrank,robust helper,delegate,4
-MATLAB,call,hnf_robsqrt,robust helper,delegate,4
 MATLAB,call,hnf_specparam_peak_model,NeuroFreq dispatch,inspect callee,4
+MATLAB,call,hnf_specparam_sse,NeuroFreq dispatch,inspect callee,4
 MATLAB,call,hnf_stats_layout,NeuroFreq dispatch,inspect callee,4
+MATLAB,call,hnf_stats_restore_beta,NeuroFreq dispatch,inspect callee,4
 MATLAB,call,hnf_stats_trial_grid,NeuroFreq dispatch,inspect callee,4
 MATLAB,call,hnf_topo2all,NeuroFreq dispatch,inspect callee,4
 MATLAB,call,hnf_which_all,NeuroFreq dispatch,inspect callee,4
 MATLAB,call,ifftshift,numeric conversion/axis,retain numerical primitive,4
-MATLAB,call,ind2sub,size/axis,retain structure,4
-MATLAB,call,interp1,numerical algorithm,retain algorithm,4
+MATLAB,call,nchoosek,elementwise numeric,retain numerical primitive,4
 MATLAB,call,nextpow2,elementwise numeric,retain numerical primitive,4
 MATLAB,call,nf_demodulation,NeuroFreq dispatch,inspect callee,4
-MATLAB,call,nf_eegquality,NeuroFreq dispatch,inspect callee,4
 MATLAB,call,nf_install,NeuroFreq dispatch,inspect callee,4
 MATLAB,call,nf_native_inputs,NeuroFreq dispatch,inspect callee,4
 MATLAB,call,nf_ridrihaczek,NeuroFreq dispatch,inspect callee,4
+MATLAB,call,nf_rmerp,NeuroFreq dispatch,inspect callee,4
 MATLAB,call,nf_runtime_file,NeuroFreq dispatch,inspect callee,4
-MATLAB,call,nf_specparam,NeuroFreq dispatch,inspect callee,4
-MATLAB,call,nf_tfspecparam,NeuroFreq dispatch,inspect callee,4
-MATLAB,call,nf_tfstats_apply,NeuroFreq dispatch,inspect callee,4
-MATLAB,call,norm,reduction,helper primitive,4
-MATLAB,call,pinv,factorization/solve,retain algorithm,4
-MATLAB,call,pow2,numeric conversion/axis,retain numerical primitive,4
+MATLAB,call,nf_viewer_options,NeuroFreq dispatch,inspect callee,4
+MATLAB,call,nf_viewer_scalp,NeuroFreq dispatch,inspect callee,4
+MATLAB,call,pkg,other call/index,unresolved at static analysis,4
 MATLAB,call,randi,random sampling,retain interface,4
-MATLAB,call,rcond,factorization/solve,retain algorithm,4
-MATLAB,call,repelem,size/axis,retain structure,4
 MATLAB,call,sparse,size/axis,retain structure,4
 MATLAB,call,speye,numeric conversion/axis,retain numerical primitive,4
 MATLAB,call,union,size/axis,retain structure,4
+MATLAB,call,zscore,elementwise numeric,retain numerical primitive,4
 MATLAB,handle,fileparts,nonnumeric API,retain interface,4
 MATLAB,handle,nf_increasing_pair_local,NeuroFreq dispatch,inspect callee,4
 MATLAB,handle,nf_is_nonnegative_integer,NeuroFreq dispatch,inspect callee,4
@@ -669,18 +709,19 @@ MATLAB,local call,last_axis,local dispatch,inspect callee,4
 MATLAB,local call,local_baseline_subtract,local dispatch,inspect callee,4
 MATLAB,local call,local_collect_top_level_tf_numeric,local dispatch,inspect callee,4
 MATLAB,local call,local_cpm_log10_power,local dispatch,inspect callee,4
+MATLAB,local call,local_cpm_ratio,local dispatch,inspect callee,4
 MATLAB,local call,local_default_slice_labels,local dispatch,inspect callee,4
 MATLAB,local call,local_empty_caution,local dispatch,inspect callee,4
 MATLAB,local call,local_finalize,local dispatch,inspect callee,4
 MATLAB,local call,local_finish_raw_log10,local dispatch,inspect callee,4
 MATLAB,local call,local_is_text_scalar,local dispatch,inspect callee,4
-MATLAB,local call,local_represent_ratio,local dispatch,inspect callee,4
 MATLAB,local call,local_require_field,local dispatch,inspect callee,4
 MATLAB,local call,local_resolve_channels,local dispatch,inspect callee,4
 MATLAB,local call,local_resolve_epoch_axis,local dispatch,inspect callee,4
 MATLAB,local call,nf_alert_item,local dispatch,inspect callee,4
 MATLAB,local call,nf_build_windows,local dispatch,inspect callee,4
 MATLAB,local call,nf_clear_rejection_fields,local dispatch,inspect callee,4
+MATLAB,local call,nf_common_average,local dispatch,inspect callee,4
 MATLAB,local call,nf_complete_private_eeglab,local dispatch,inspect callee,4
 MATLAB,local call,nf_dataset_description,local dispatch,inspect callee,4
 MATLAB,local call,nf_eeglab_version,local dispatch,inspect callee,4
@@ -711,19 +752,19 @@ MATLAB,local call,reference,local dispatch,inspect callee,4
 MATLAB,local call,specparam_ap_search_options_local,local dispatch,inspect callee,4
 MATLAB app,binary,.^,power,retain; review domain,4
 MATLAB app,binary,/,division/solve,retain; review domain,4
-MATLAB app,binary,>=,predicate/logical,retain predicate,4
 MATLAB app,call,find,size/axis,retain structure,4
 MATLAB app,call,ind2sub,size/axis,retain structure,4
 MATLAB app,call,isnumeric,numeric predicate,retain structure,4
-MATLAB app,call,mean,reduction,retain numerical primitive,4
 MATLAB app,call,plot,nonnumeric API,retain interface,4
 MATLAB app,call,title,nonnumeric API,retain interface,4
 MATLAB app,transpose,.',transpose,retain primitive,4
+C,call,frexp,numeric conversion/axis,retain numerical primitive,3
 C,call,mxCreateNumericMatrix,API/handle,retain interface,3
 C,call,mxDestroyArray,API/handle,retain interface,3
 C,call,mxGetComplexSingles,API/handle,retain interface,3
 C,call,mxGetImagData,API/handle,retain interface,3
 C,call,mxGetSingles,API/handle,retain interface,3
+C,call,nf_sse_add,NeuroFreq dispatch,inspect callee,3
 C,call,qsort,other call/index,unresolved at static analysis,3
 C,call,realDouble,other call/index,unresolved at static analysis,3
 C,call,real_dense_double,other call/index,unresolved at static analysis,3
@@ -740,45 +781,44 @@ MATLAB,binary,^,arithmetic,helper primitive,3
 MATLAB,call,ceil,elementwise numeric,helper primitive,3
 MATLAB,call,circshift,numeric conversion/axis,retain numerical primitive,3
 MATLAB,call,contour,nonnumeric API,retain interface,3
-MATLAB,call,erfcinv,elementwise numeric,retain numerical primitive,3
+MATLAB,call,corr,factorization/solve,retain algorithm,3
+MATLAB,call,erfc,elementwise numeric,retain numerical primitive,3
 MATLAB,call,fliplr,size/axis,retain structure,3
-MATLAB,call,getappdata,nonnumeric API,retain interface,3
 MATLAB,call,help,other call/index,unresolved at static analysis,3
-MATLAB,call,hnf_clcorr_kernel,NeuroFreq dispatch,inspect callee,3
-MATLAB,call,hnf_error_model_constr,NeuroFreq dispatch,inspect callee,3
-MATLAB,call,hnf_knee_loss_mex,native kernel,native delegation,3
+MATLAB,call,hnf_compute_SED,NeuroFreq dispatch,inspect callee,3
+MATLAB,call,hnf_ept_TFCE_indsamples_par,NeuroFreq dispatch,inspect callee,3
+MATLAB,call,hnf_error_expo_function,NeuroFreq dispatch,inspect callee,3
+MATLAB,call,hnf_error_expo_nk_function,NeuroFreq dispatch,inspect callee,3
+MATLAB,call,hnf_knee_loss,NeuroFreq dispatch,inspect callee,3
 MATLAB,call,hnf_lacf2,NeuroFreq dispatch,inspect callee,3
 MATLAB,call,hnf_lacf2_mex,native kernel,native delegation,3
-MATLAB,call,hnf_mi_kernel,NeuroFreq dispatch,inspect callee,3
-MATLAB,call,hnf_mvl_kernel,NeuroFreq dispatch,inspect callee,3
 MATLAB,call,hnf_phase_at_sample,NeuroFreq dispatch,inspect callee,3
 MATLAB,call,hnf_positive_floor,NeuroFreq dispatch,inspect callee,3
 MATLAB,call,hnf_rid_grid,NeuroFreq dispatch,inspect callee,3
-MATLAB,call,hnf_robclip,robust helper,delegate,3
-MATLAB,call,hnf_robeig,robust helper,delegate,3
 MATLAB,call,hnf_robentropy,robust helper,delegate,3
+MATLAB,call,hnf_robmad,robust helper,delegate,3
 MATLAB,call,hnf_simple_ap_fit,NeuroFreq dispatch,inspect callee,3
 MATLAB,call,hnf_subject_codes,NeuroFreq dispatch,inspect callee,3
+MATLAB,call,hnf_trim_and_mean,NeuroFreq dispatch,inspect callee,3
 MATLAB,call,hnf_wvd,NeuroFreq dispatch,inspect callee,3
 MATLAB,call,hypot,reduction,helper primitive,3
 MATLAB,call,inf,size/axis,retain structure,3
 MATLAB,call,median,reduction,helper primitive,3
 MATLAB,call,meshgrid,numeric conversion/axis,retain numerical primitive,3
-MATLAB,call,nchoosek,elementwise numeric,retain numerical primitive,3
 MATLAB,call,nf_checkset,NeuroFreq dispatch,inspect callee,3
-MATLAB,call,nf_cpm,NeuroFreq dispatch,inspect callee,3
 MATLAB,call,nf_desktop,NeuroFreq dispatch,inspect callee,3
-MATLAB,call,nf_glm_TFCE,NeuroFreq dispatch,inspect callee,3
-MATLAB,call,nf_prepdata,NeuroFreq dispatch,inspect callee,3
+MATLAB,call,nf_makefactorialdesign,NeuroFreq dispatch,inspect callee,3
+MATLAB,call,nf_onesample_TFCE,NeuroFreq dispatch,inspect callee,3
+MATLAB,call,nf_resample,NeuroFreq dispatch,inspect callee,3
 MATLAB,call,nf_source_dirs,NeuroFreq dispatch,inspect callee,3
 MATLAB,call,nf_stransform,NeuroFreq dispatch,inspect callee,3
-MATLAB,call,nf_viewer_scalp,NeuroFreq dispatch,inspect callee,3
-MATLAB,call,pkg,other call/index,unresolved at static analysis,3
+MATLAB,call,nf_stregress,NeuroFreq dispatch,inspect callee,3
 MATLAB,call,prod,reduction,helper primitive,3
 MATLAB,call,profile,other call/index,unresolved at static analysis,3
 MATLAB,call,scatter,nonnumeric API,retain interface,3
+MATLAB,call,std,reduction,helper primitive,3
+MATLAB,call,str2func,higher-order API,retain interface,3
 MATLAB,call,vertcat,size/axis,retain structure,3
-MATLAB,call,zscore,elementwise numeric,retain numerical primitive,3
 MATLAB,call/index,(all),size/axis,retain structure,3
 MATLAB,handle,and,API/handle,retain interface,3
 MATLAB,handle,nf_is_limits_or_empty,NeuroFreq dispatch,inspect callee,3
@@ -802,11 +842,11 @@ MATLAB,local call,local_chan_labels,local dispatch,inspect callee,3
 MATLAB,local call,local_classical_zscore,local dispatch,inspect callee,3
 MATLAB,local call,local_cond_labels,local dispatch,inspect callee,3
 MATLAB,local call,local_cpm_db_ratio,local dispatch,inspect callee,3
-MATLAB,local call,local_cpm_ratio,local dispatch,inspect callee,3
 MATLAB,local call,local_cpm_spread_is_resolved,local dispatch,inspect callee,3
 MATLAB,local call,local_empty_cpm_baseline_diagnostic,local dispatch,inspect callee,3
 MATLAB,local call,local_epoch_fields,local dispatch,inspect callee,3
 MATLAB,local call,local_get_subid_value,local dispatch,inspect callee,3
+MATLAB,local call,local_linear_baseline_ratio,local dispatch,inspect callee,3
 MATLAB,local call,local_linear_power_log10,local dispatch,inspect callee,3
 MATLAB,local call,local_output_layout,local dispatch,inspect callee,3
 MATLAB,local call,local_precision,local dispatch,inspect callee,3
@@ -820,7 +860,6 @@ MATLAB,local call,local_stable_mean,local dispatch,inspect callee,3
 MATLAB,local call,local_stat_labels,local dispatch,inspect callee,3
 MATLAB,local call,nf_all_have_xyz,local dispatch,inspect callee,3
 MATLAB,local call,nf_clear_stat_fields,local dispatch,inspect callee,3
-MATLAB,local call,nf_common_average,local dispatch,inspect callee,3
 MATLAB,local call,nf_compact_history,local dispatch,inspect callee,3
 MATLAB,local call,nf_emit_job_log_text,local dispatch,inspect callee,3
 MATLAB,local call,nf_empty_overlap_info,local dispatch,inspect callee,3
@@ -865,7 +904,6 @@ MATLAB,local call,nf_validate_window_detector_options,local dispatch,inspect cal
 MATLAB,local call,nf_zscore_mat_local,local dispatch,inspect callee,3
 MATLAB,local call,normalize_mode_string,local dispatch,inspect callee,3
 MATLAB,local call,reshape_struct_row,local dispatch,inspect callee,3
-MATLAB,local call,restore,local dispatch,inspect callee,3
 MATLAB,local call,restoreComponent,local dispatch,inspect callee,3
 MATLAB,local call,vectors_equal_with_tolerance,local dispatch,inspect callee,3
 MATLAB app,binary,&,predicate/logical,retain predicate,3
@@ -883,13 +921,12 @@ C,binary,/,index arithmetic,retain index arithmetic,2
 C,call,copysign,elementwise numeric,retain numerical primitive,2
 C,call,count_arg,other call/index,unresolved at static analysis,2
 C,call,fmod,elementwise numeric,retain numerical primitive,2
-C,call,frexp,numeric conversion/axis,retain numerical primitive,2
 C,call,fullRealDouble,other call/index,unresolved at static analysis,2
 C,call,group_mean_delta,other call/index,unresolved at static analysis,2
-C,call,ldexp,elementwise numeric,retain numerical primitive,2
 C,call,log1p,elementwise numeric,retain numerical primitive,2
 C,call,memset,other call/index,unresolved at static analysis,2
 C,call,mxCreateDoubleScalar,API/handle,retain interface,2
+C,call,nf_sse_value,NeuroFreq dispatch,inspect callee,2
 C,call,pow,elementwise numeric,retain numerical primitive,2
 C,call,power_value,other call/index,unresolved at static analysis,2
 C,macro invocation,WINDOW_INTERLEAVED,native kernel,native delegation,2
@@ -910,29 +947,29 @@ C++,call,reduce,other call/index,unresolved at static analysis,2
 C++,predicate,?:,predicate/logical,retain predicate,2
 C++,type/pointer,T,type/pointer,retain structure,2
 MATLAB,binary,.*,index arithmetic,retain index arithmetic,2
-MATLAB,binary,\,arithmetic,test/reference,2
+MATLAB,binary,^,index arithmetic,retain index arithmetic,2
 MATLAB,call,acos,elementwise numeric,retain numerical primitive,2
+MATLAB,call,atanh,elementwise numeric,retain numerical primitive,2
+MATLAB,call,betainc,elementwise numeric,retain numerical primitive,2
 MATLAB,call,bitset,numeric conversion/axis,retain numerical primitive,2
 MATLAB,call,conv,numerical algorithm,retain algorithm,2
-MATLAB,call,corr,factorization/solve,retain algorithm,2
-MATLAB,call,corrcoef,factorization/solve,retain algorithm,2
 MATLAB,call,cos,elementwise numeric,helper primitive,2
 MATLAB,call,cosd,elementwise numeric,retain numerical primitive,2
 MATLAB,call,cwt,numerical algorithm,retain algorithm,2
-MATLAB,call,erfc,elementwise numeric,retain numerical primitive,2
+MATLAB,call,erfcx,elementwise numeric,retain numerical primitive,2
 MATLAB,call,hnf_adjust_backend,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,hnf_circ_corrcl_mex,native kernel,native delegation,2
+MATLAB,call,hnf_compute_GD,NeuroFreq dispatch,inspect callee,2
+MATLAB,call,hnf_compute_SAD,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,hnf_ept_TFCE_indsamples,NeuroFreq dispatch,inspect callee,2
-MATLAB,call,hnf_ept_TFCE_indsamples_par,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,hnf_ept_TFCE_onesample,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,hnf_ept_TFCE_onesample_par,NeuroFreq dispatch,inspect callee,2
-MATLAB,call,hnf_error_expo_function,NeuroFreq dispatch,inspect callee,2
-MATLAB,call,hnf_error_expo_nk_function,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,hnf_fit_peak_guess,NeuroFreq dispatch,inspect callee,2
+MATLAB,call,hnf_fit_peaks,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,hnf_fixed_spectra_mex,native kernel,native delegation,2
+MATLAB,call,hnf_gaussian,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,hnf_gpu_execution,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,hnf_ica_rank,NeuroFreq dispatch,inspect callee,2
-MATLAB,call,hnf_knee_loss,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,hnf_la_extreme_fullrank,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,hnf_la_ls,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,hnf_mvl_mex,native kernel,native delegation,2
@@ -940,45 +977,46 @@ MATLAB,call,hnf_octave_readtable,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,hnf_permuted_t_mex,native kernel,native delegation,2
 MATLAB,call,hnf_powphase_mex,native kernel,native delegation,2
 MATLAB,call,hnf_qc_window_mex,native kernel,native delegation,2
-MATLAB,call,hnf_robmad,robust helper,delegate,2
-MATLAB,call,hnf_robvar,robust helper,delegate,2
 MATLAB,call,hnf_runica,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,hnf_spatial_info_eyes,NeuroFreq dispatch,inspect callee,2
+MATLAB,call,hnf_spatial_neighbors,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,hnf_specparam_fixed_ap_fit,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,hnf_stats_measures,NeuroFreq dispatch,inspect callee,2
-MATLAB,call,hnf_stats_restore_beta,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,hnf_surr_timeshift_mex,native kernel,native delegation,2
 MATLAB,call,hnf_surr_timeshift_vec,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,hnf_tfce_options,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,hnf_tfdshift,NeuroFreq dispatch,inspect callee,2
-MATLAB,call,hnf_trim_and_mean,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,hnf_zero_phase,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,ipermute,size/axis,retain structure,2
 MATLAB,call,iqr,reduction,retain numerical primitive,2
 MATLAB,call,kron,numerical algorithm,retain algorithm,2
+MATLAB,call,log10,elementwise numeric,helper primitive,2
+MATLAB,call,lu,factorization/solve,retain algorithm,2
 MATLAB,call,mod,elementwise numeric,helper primitive,2
 MATLAB,call,nf_cleanic,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,nf_eeglab_releases,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,nf_fetch_package,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,nf_filter,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,nf_https,NeuroFreq dispatch,inspect callee,2
-MATLAB,call,nf_makefactorialdesign,NeuroFreq dispatch,inspect callee,2
+MATLAB,call,nf_indsamples_TFCE,NeuroFreq dispatch,inspect callee,2
+MATLAB,call,nf_lme_TFCE,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,nf_native_abi,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,nf_octave_packages,NeuroFreq dispatch,inspect callee,2
-MATLAB,call,nf_onesample_TFCE,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,nf_pick_folder,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,nf_ridbinomial,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,nf_ridbornjordan,NeuroFreq dispatch,inspect callee,2
-MATLAB,call,nf_stregress,NeuroFreq dispatch,inspect callee,2
+MATLAB,call,nf_viewerapp,NeuroFreq dispatch,inspect callee,2
 MATLAB,call,prctile,numerical algorithm,retain algorithm,2
 MATLAB,call,sin,elementwise numeric,helper primitive,2
 MATLAB,call,sind,elementwise numeric,retain numerical primitive,2
 MATLAB,call,sub2ind,size/axis,retain structure,2
 MATLAB,call,trace,reduction,retain numerical primitive,2
+MATLAB,call,tril,size/axis,retain structure,2
 MATLAB,call,unwrap,elementwise numeric,retain numerical primitive,2
 MATLAB,call,zp2sos,numerical algorithm,retain algorithm,2
 MATLAB,handle,char,nonnumeric API,retain interface,2
 MATLAB,handle,gt,API/handle,retain interface,2
+MATLAB,handle,hnf_tfce_clusters_mex,native kernel,native delegation,2
 MATLAB,handle,isfolder,nonnumeric API,retain interface,2
 MATLAB,handle,le,API/handle,retain interface,2
 MATLAB,handle,nf_is_correlation,NeuroFreq dispatch,inspect callee,2
@@ -994,6 +1032,7 @@ MATLAB,handle,nf_valid_rows_option,NeuroFreq dispatch,inspect callee,2
 MATLAB,local call,carry,local dispatch,inspect callee,2
 MATLAB,local call,cast_vector_like,local dispatch,inspect callee,2
 MATLAB,local call,check_extremes,local dispatch,inspect callee,2
+MATLAB,local call,check_modes,local dispatch,inspect callee,2
 MATLAB,local call,classic,local dispatch,inspect callee,2
 MATLAB,local call,cleanup,local dispatch,inspect callee,2
 MATLAB,local call,compare_fields,local dispatch,inspect callee,2
@@ -1019,6 +1058,7 @@ MATLAB,local call,is_dir_listing,local dispatch,inspect callee,2
 MATLAB,local call,local_add_msg,local dispatch,inspect callee,2
 MATLAB,local call,local_assert_positive_reference,local dispatch,inspect callee,2
 MATLAB,local call,local_axis_tol,local dispatch,inspect callee,2
+MATLAB,local call,local_bisquare,local dispatch,inspect callee,2
 MATLAB,local call,local_canonical_interval,local dispatch,inspect callee,2
 MATLAB,local call,local_collect_power_phase_fields,local dispatch,inspect callee,2
 MATLAB,local call,local_corr_core_numeric,local dispatch,inspect callee,2
@@ -1038,7 +1078,6 @@ MATLAB,local call,local_is_chan_selector,local dispatch,inspect callee,2
 MATLAB,local call,local_is_epoch_selector,local dispatch,inspect callee,2
 MATLAB,local call,local_kernel,local dispatch,inspect callee,2
 MATLAB,local call,local_linear_baseline_db,local dispatch,inspect callee,2
-MATLAB,local call,local_linear_baseline_ratio,local dispatch,inspect callee,2
 MATLAB,local call,local_lme_stats_mass,local dispatch,inspect callee,2
 MATLAB,local call,local_lme_stats_single,local dispatch,inspect callee,2
 MATLAB,local call,local_move_subject_last_to_first,local dispatch,inspect callee,2
@@ -1133,11 +1172,13 @@ MATLAB,local call,nf_normalize_on_off,local dispatch,inspect callee,2
 MATLAB,local call,nf_one_spread_rescue_local,local dispatch,inspect callee,2
 MATLAB,local call,nf_peak_bandwidth_local,local dispatch,inspect callee,2
 MATLAB,local call,nf_peak_evidence_local,local dispatch,inspect callee,2
+MATLAB,local call,nf_periodogram,local dispatch,inspect callee,2
 MATLAB,local call,nf_pipeline_requires_geometry,local dispatch,inspect callee,2
 MATLAB,local call,nf_plot_heatmap,local dispatch,inspect callee,2
 MATLAB,local call,nf_plot_psd_band,local dispatch,inspect callee,2
 MATLAB,local call,nf_plugin_release,local dispatch,inspect callee,2
 MATLAB,local call,nf_portable_path,local dispatch,inspect callee,2
+MATLAB,local call,nf_power_ratio_db,local dispatch,inspect callee,2
 MATLAB,local call,nf_prepare_adjust_eeg,local dispatch,inspect callee,2
 MATLAB,local call,nf_presence_matrix,local dispatch,inspect callee,2
 MATLAB,local call,nf_prior_absolute,local dispatch,inspect callee,2
@@ -1162,6 +1203,7 @@ MATLAB,local call,nf_rows_to_mask,local dispatch,inspect callee,2
 MATLAB,local call,nf_same_report_file,local dispatch,inspect callee,2
 MATLAB,local call,nf_scaled_pca_data,local dispatch,inspect callee,2
 MATLAB,local call,nf_specparam_options_local,local dispatch,inspect callee,2
+MATLAB,local call,nf_sphere_center_local,local dispatch,inspect callee,2
 MATLAB,local call,nf_text_lines,local dispatch,inspect callee,2
 MATLAB,local call,nf_topography_available,local dispatch,inspect callee,2
 MATLAB,local call,nf_training_artifact_masks,local dispatch,inspect callee,2
@@ -1181,7 +1223,7 @@ MATLAB,local call,nf_value_present,local dispatch,inspect callee,2
 MATLAB,local call,nf_vendor_signature,local dispatch,inspect callee,2
 MATLAB,local call,nf_window_starts,local dispatch,inspect callee,2
 MATLAB,local call,normalize_field_list,local dispatch,inspect callee,2
-MATLAB,local call,project,local dispatch,inspect callee,2
+MATLAB,local call,residual_se,local dispatch,inspect callee,2
 MATLAB,local call,responses,local dispatch,inspect callee,2
 MATLAB,local call,restore_state,local dispatch,inspect callee,2
 MATLAB,local call,sample_links,local dispatch,inspect callee,2
@@ -1190,12 +1232,12 @@ MATLAB,local call,showTF,local dispatch,inspect callee,2
 MATLAB,local call,specparam_rsquare_local,local dispatch,inspect callee,2
 MATLAB,local call,subset_condition_fields,local dispatch,inspect callee,2
 MATLAB,local call,sum_condition_counts,local dispatch,inspect callee,2
-MATLAB app,call,angle,elementwise numeric,retain numerical primitive,2
+MATLAB app,binary,>=,predicate/logical,retain predicate,2
 MATLAB app,call,arrayfun,higher-order API,retain interface,2
 MATLAB app,call,clear,nonnumeric API,retain interface,2
 MATLAB app,call,colorbar,nonnumeric API,retain interface,2
-MATLAB app,call,exp,elementwise numeric,retain numerical primitive,2
 MATLAB app,call,int2str,nonnumeric API,retain interface,2
+MATLAB app,call,nf_viewer_pool,NeuroFreq dispatch,inspect callee,2
 MATLAB app,call,nf_viewer_scalp,NeuroFreq dispatch,inspect callee,2
 MATLAB app,call,patch,nonnumeric API,retain interface,2
 MATLAB app,call,prctile,numerical algorithm,retain algorithm,2
@@ -1229,9 +1271,12 @@ C,call,mexCallMATLAB,API/handle,retain interface,1
 C,call,mxCreateLogicalMatrix,API/handle,retain interface,1
 C,call,mxDuplicateArray,API/handle,retain interface,1
 C,call,mxGetInf,API/handle,retain interface,1
+C,call,mxIsLogical,API/handle,retain interface,1
+C,call,mxIsNumeric,API/handle,retain interface,1
 C,call,one_sample,other call/index,unresolved at static analysis,1
 C,call,safe_scale,other call/index,unresolved at static analysis,1
 C,call,sameSize,other call/index,unresolved at static analysis,1
+C,type/pointer,int,type/pointer,retain structure,1
 C,type/pointer,mwIndex *,type/pointer,retain structure,1
 C,type/pointer,mxComplexSingle *,type/pointer,retain structure,1
 C,type/pointer,signed char *,type/pointer,retain structure,1
@@ -1261,17 +1306,16 @@ C++,type/pointer,const float *,type/pointer,retain structure,1
 C++,type/pointer,float *,type/pointer,retain structure,1
 C++,type/pointer,mwSize,type/pointer,retain structure,1
 C++,type/pointer,mwSize *,type/pointer,retain structure,1
-MATLAB,binary,^,index arithmetic,retain index arithmetic,1
 MATLAB,call,atan2,elementwise numeric,helper primitive,1
-MATLAB,call,atanh,elementwise numeric,retain numerical primitive,1
-MATLAB,call,betainc,elementwise numeric,retain numerical primitive,1
+MATLAB,call,atanh,elementwise numeric,helper primitive,1
 MATLAB,call,bitget,numeric conversion/axis,helper primitive,1
 MATLAB,call,condest,factorization/solve,retain algorithm,1
 MATLAB,call,cumsum,reduction,retain numerical primitive,1
-MATLAB,call,det,factorization/solve,retain algorithm,1
 MATLAB,call,erf,elementwise numeric,helper primitive,1
 MATLAB,call,erfc,elementwise numeric,helper primitive,1
+MATLAB,call,erfcinv,elementwise numeric,retain numerical primitive,1
 MATLAB,call,erfcx,elementwise numeric,helper primitive,1
+MATLAB,call,erfinv,elementwise numeric,retain numerical primitive,1
 MATLAB,call,eval,higher-order API,retain interface,1
 MATLAB,call,ferror,numeric predicate,retain structure,1
 MATLAB,call,fft2,numerical algorithm,retain algorithm,1
@@ -1287,15 +1331,11 @@ MATLAB,call,hnf_beall_horizontal,NeuroFreq dispatch,inspect callee,1
 MATLAB,call,hnf_binomial2,NeuroFreq dispatch,inspect callee,1
 MATLAB,call,hnf_born_jordan2,NeuroFreq dispatch,inspect callee,1
 MATLAB,call,hnf_compsum_mex,native kernel,native delegation,1
-MATLAB,call,hnf_compute_GD,NeuroFreq dispatch,inspect callee,1
-MATLAB,call,hnf_compute_SAD,NeuroFreq dispatch,inspect callee,1
-MATLAB,call,hnf_compute_SED,NeuroFreq dispatch,inspect callee,1
 MATLAB,call,hnf_ept_TFCE_lme,NeuroFreq dispatch,inspect callee,1
 MATLAB,call,hnf_erpac_perm_mex,native kernel,native delegation,1
-MATLAB,call,hnf_error_model,NeuroFreq dispatch,inspect callee,1
-MATLAB,call,hnf_fit_peaks,NeuroFreq dispatch,inspect callee,1
 MATLAB,call,hnf_grid_interp_mex,native kernel,native delegation,1
 MATLAB,call,hnf_lme_octave,NeuroFreq dispatch,inspect callee,1
+MATLAB,call,hnf_lsreg_pinv,NeuroFreq dispatch,inspect callee,1
 MATLAB,call,hnf_morlet_blocks,NeuroFreq dispatch,inspect callee,1
 MATLAB,call,hnf_pac_shift_scores_mex,native kernel,native delegation,1
 MATLAB,call,hnf_prep_traces_mex,native kernel,native delegation,1
@@ -1314,20 +1354,19 @@ MATLAB,call,hnf_trim_and_max,NeuroFreq dispatch,inspect callee,1
 MATLAB,call,int16,elementwise numeric,retain numerical primitive,1
 MATLAB,call,int32,elementwise numeric,retain numerical primitive,1
 MATLAB,call,int64,elementwise numeric,retain numerical primitive,1
+MATLAB,call,inv,factorization/solve,retain algorithm,1
 MATLAB,call,logical,numeric conversion/axis,helper primitive,1
-MATLAB,call,lu,factorization/solve,retain algorithm,1
-MATLAB,call,mean,reduction,helper primitive,1
 MATLAB,call,nf_adjust_core,NeuroFreq dispatch,inspect callee,1
 MATLAB,call,nf_adjust_role_atlas,NeuroFreq dispatch,inspect callee,1
 MATLAB,call,nf_badchans,NeuroFreq dispatch,inspect callee,1
 MATLAB,call,nf_catalog,NeuroFreq dispatch,inspect callee,1
 MATLAB,call,nf_check_features,NeuroFreq dispatch,inspect callee,1
 MATLAB,call,nf_configure,NeuroFreq dispatch,inspect callee,1
+MATLAB,call,nf_corr_TFCE,NeuroFreq dispatch,inspect callee,1
 MATLAB,call,nf_dependencies,NeuroFreq dispatch,inspect callee,1
 MATLAB,call,nf_eeglab,NeuroFreq dispatch,inspect callee,1
 MATLAB,call,nf_erpac_cross,NeuroFreq dispatch,inspect callee,1
 MATLAB,call,nf_erpac_within,NeuroFreq dispatch,inspect callee,1
-MATLAB,call,nf_lme_TFCE,NeuroFreq dispatch,inspect callee,1
 MATLAB,call,nf_makebehavior,NeuroFreq dispatch,inspect callee,1
 MATLAB,call,nf_mipac_cross,NeuroFreq dispatch,inspect callee,1
 MATLAB,call,nf_mipac_within,NeuroFreq dispatch,inspect callee,1
@@ -1335,12 +1374,12 @@ MATLAB,call,nf_mvlpac_cross,NeuroFreq dispatch,inspect callee,1
 MATLAB,call,nf_mvlpac_within,NeuroFreq dispatch,inspect callee,1
 MATLAB,call,nf_native_build,NeuroFreq dispatch,inspect callee,1
 MATLAB,call,nf_native_paths,NeuroFreq dispatch,inspect callee,1
-MATLAB,call,nf_normbase,NeuroFreq dispatch,inspect callee,1
+MATLAB,call,nf_preprocess,NeuroFreq dispatch,inspect callee,1
 MATLAB,call,nf_progress,NeuroFreq dispatch,inspect callee,1
 MATLAB,call,nf_readpsychopy,NeuroFreq dispatch,inspect callee,1
 MATLAB,call,nf_remove_paths,NeuroFreq dispatch,inspect callee,1
-MATLAB,call,nf_resample,NeuroFreq dispatch,inspect callee,1
 MATLAB,call,nf_thresh,NeuroFreq dispatch,inspect callee,1
+MATLAB,call,norminv,numerical algorithm,retain algorithm,1
 MATLAB,call,pol2cart,numeric conversion/axis,retain numerical primitive,1
 MATLAB,call,polyfit,numerical algorithm,retain algorithm,1
 MATLAB,call,polyval,numerical algorithm,retain algorithm,1
@@ -1351,25 +1390,30 @@ MATLAB,call,robustfit,factorization/solve,retain algorithm,1
 MATLAB,call,round,elementwise numeric,helper primitive,1
 MATLAB,call,sortrows,size/axis,retain structure,1
 MATLAB,call,speye,numeric conversion/axis,helper primitive,1
+MATLAB,call,tanh,elementwise numeric,retain numerical primitive,1
+MATLAB,call,tcdf,numerical algorithm,retain algorithm,1
 MATLAB,call,tiedrank,elementwise numeric,retain numerical primitive,1
 MATLAB,call,uint32,elementwise numeric,retain numerical primitive,1
 MATLAB,call,uint64,elementwise numeric,helper primitive,1
+MATLAB,call,var,reduction,helper primitive,1
 MATLAB,call,wvd,numerical algorithm,retain algorithm,1
 MATLAB,call/index,(all),nonnumeric API,retain interface,1
 MATLAB,handle,check_core,API/handle,retain interface,1
+MATLAB,handle,check_public,API/handle,retain interface,1
 MATLAB,handle,compareEEG,API/handle,retain interface,1
 MATLAB,handle,compareSignals,API/handle,retain interface,1
 MATLAB,handle,deblank,nonnumeric API,retain interface,1
+MATLAB,handle,fail,API/handle,retain interface,1
 MATLAB,handle,getenv,API/handle,retain interface,1
 MATLAB,handle,gradient_at,API/handle,retain interface,1
+MATLAB,handle,hnf_beall_blink,NeuroFreq dispatch,inspect callee,1
+MATLAB,handle,hnf_beall_horizontal,NeuroFreq dispatch,inspect callee,1
 MATLAB,handle,hnf_binomial2,NeuroFreq dispatch,inspect callee,1
 MATLAB,handle,hnf_born_jordan2,NeuroFreq dispatch,inspect callee,1
 MATLAB,handle,hnf_cauchy,NeuroFreq dispatch,inspect callee,1
 MATLAB,handle,hnf_gaussian,NeuroFreq dispatch,inspect callee,1
 MATLAB,handle,hnf_mex_available,NeuroFreq dispatch,inspect callee,1
 MATLAB,handle,hnf_octave_amor,NeuroFreq dispatch,inspect callee,1
-MATLAB,handle,hnf_tfce_clusters_mex,native kernel,native delegation,1
-MATLAB,handle,hnf_tfce_integrate,NeuroFreq dispatch,inspect callee,1
 MATLAB,handle,iscell,nonnumeric API,retain interface,1
 MATLAB,handle,isfile,nonnumeric API,retain interface,1
 MATLAB,handle,local_valid_coefficients,API/handle,retain interface,1
@@ -1379,6 +1423,7 @@ MATLAB,handle,local_valid_optional_interval,API/handle,retain interface,1
 MATLAB,handle,local_valid_tf_input,API/handle,retain interface,1
 MATLAB,handle,local_valid_trial_groups_input,API/handle,retain interface,1
 MATLAB,handle,navigate,API/handle,retain interface,1
+MATLAB,handle,nested,API/handle,retain interface,1
 MATLAB,handle,nf_chanlocs_or_empty_local,NeuroFreq dispatch,inspect callee,1
 MATLAB,handle,nf_frequency_pair,NeuroFreq dispatch,inspect callee,1
 MATLAB,handle,nf_is_baseline,NeuroFreq dispatch,inspect callee,1
@@ -1404,6 +1449,10 @@ MATLAB,handle,nf_valid_text_scalar,NeuroFreq dispatch,inspect callee,1
 MATLAB,handle,nf_visibility,NeuroFreq dispatch,inspect callee,1
 MATLAB,handle,num2str,nonnumeric API,retain interface,1
 MATLAB,handle,pickSite,API/handle,retain interface,1
+MATLAB,handle,resolve,API/handle,retain interface,1
+MATLAB,handle,restore_worker,API/handle,retain interface,1
+MATLAB,handle,save_worker,API/handle,retain interface,1
+MATLAB,handle,set_worker_default,API/handle,retain interface,1
 MATLAB,handle,value_at,API/handle,retain interface,1
 MATLAB,local call,align_struct_fields,local dispatch,inspect callee,1
 MATLAB,local call,apply_time_selection,local dispatch,inspect callee,1
@@ -1422,8 +1471,10 @@ MATLAB,local call,check_time_compatibility_after_selection,local dispatch,inspec
 MATLAB,local call,choose_time_policy,local dispatch,inspect callee,1
 MATLAB,local call,compile_in,local dispatch,inspect callee,1
 MATLAB,local call,compiler_info,local dispatch,inspect callee,1
+MATLAB,local call,direct,local dispatch,inspect callee,1
 MATLAB,local call,direct_distribution,local dispatch,inspect callee,1
 MATLAB,local call,drawScalp,local dispatch,inspect callee,1
+MATLAB,local call,exercise_workers,local dispatch,inspect callee,1
 MATLAB,local call,explicitScores,local dispatch,inspect callee,1
 MATLAB,local call,finish,local dispatch,inspect callee,1
 MATLAB,local call,get_behavior_trial_offset,local dispatch,inspect callee,1
@@ -1479,6 +1530,7 @@ MATLAB,local call,local_finish_cpm_components,local dispatch,inspect callee,1
 MATLAB,local call,local_finish_db_normalized_log10,local dispatch,inspect callee,1
 MATLAB,local call,local_finish_normalized,local dispatch,inspect callee,1
 MATLAB,local call,local_finish_raw_linear,local dispatch,inspect callee,1
+MATLAB,local call,local_fit,local dispatch,inspect callee,1
 MATLAB,local call,local_fit_dot,local dispatch,inspect callee,1
 MATLAB,local call,local_fit_dotderiv,local dispatch,inspect callee,1
 MATLAB,local call,local_fit_lme4,local dispatch,inspect callee,1
@@ -1727,7 +1779,6 @@ MATLAB,local call,nf_parse_epoch_detector_attribution,local dispatch,inspect cal
 MATLAB,local call,nf_parse_filter_actions,local dispatch,inspect callee,1
 MATLAB,local call,nf_parse_ica_actions,local dispatch,inspect callee,1
 MATLAB,local call,nf_periodic_rescue_local,local dispatch,inspect callee,1
-MATLAB,local call,nf_periodogram,local dispatch,inspect callee,1
 MATLAB,local call,nf_phase_cohen_tf_local,local dispatch,inspect callee,1
 MATLAB,local call,nf_phase_itpc_local,local dispatch,inspect callee,1
 MATLAB,local call,nf_plot_alerts,local dispatch,inspect callee,1
@@ -1831,7 +1882,6 @@ MATLAB,local call,nf_sort_continuous_events,local dispatch,inspect callee,1
 MATLAB,local call,nf_source_segments,local dispatch,inspect callee,1
 MATLAB,local call,nf_spatial_correlation,local dispatch,inspect callee,1
 MATLAB,local call,nf_spatial_graphs_local,local dispatch,inspect callee,1
-MATLAB,local call,nf_sphere_center_local,local dispatch,inspect callee,1
 MATLAB,local call,nf_spread_rescue_local,local dispatch,inspect callee,1
 MATLAB,local call,nf_stage_context,local dispatch,inspect callee,1
 MATLAB,local call,nf_start_job_log,local dispatch,inspect callee,1
@@ -1881,10 +1931,14 @@ MATLAB,local call,nf_x_coordinates,local dispatch,inspect callee,1
 MATLAB,local call,normalize_nf_inputs,local dispatch,inspect callee,1
 MATLAB,local call,octave_peak_sqp,local dispatch,inspect callee,1
 MATLAB,local call,offset_numeric_or_cell,local dispatch,inspect callee,1
+MATLAB,local call,ordinary_batch,local dispatch,inspect callee,1
+MATLAB,local call,project,local dispatch,inspect callee,1
 MATLAB,local call,remove_stage,local dispatch,inspect callee,1
 MATLAB,local call,repmat_mask,local dispatch,inspect callee,1
+MATLAB,local call,resolve,local dispatch,inspect callee,1
 MATLAB,local call,resolve_data_fields,local dispatch,inspect callee,1
 MATLAB,local call,restore_environment,local dispatch,inspect callee,1
+MATLAB,local call,scoped,local dispatch,inspect callee,1
 MATLAB,local call,select_longest_group,local dispatch,inspect callee,1
 MATLAB,local call,select_majority_group,local dispatch,inspect callee,1
 MATLAB,local call,size4d_local,local dispatch,inspect callee,1
@@ -1913,6 +1967,7 @@ MATLAB app,call,all,numeric predicate,retain structure,1
 MATLAB app,call,cos,elementwise numeric,retain numerical primitive,1
 MATLAB app,call,meshgrid,numeric conversion/axis,retain numerical primitive,1
 MATLAB app,call,nf_viewer_data,NeuroFreq dispatch,inspect callee,1
+MATLAB app,call,nf_viewer_options,NeuroFreq dispatch,inspect callee,1
 MATLAB app,call,pol2cart,numeric conversion/axis,retain numerical primitive,1
 MATLAB app,call,sin,elementwise numeric,retain numerical primitive,1
 MATLAB app,call,sqrt,elementwise numeric,retain numerical primitive,1

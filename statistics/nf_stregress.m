@@ -20,6 +20,8 @@ function reg_out = nf_stregress(TF, regs, varargin)
 % ----------------------------
 % Parse options
 % ----------------------------
+% 'arithmetic','robust' or 'arithmetic','standard' selects the arithmetic used throughout this call.
+[varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
 p = inputParser;
 
 expectedMethods = {'robust' 'pearson' 'spearman' 'kendall' 'tfce'};
@@ -619,7 +621,7 @@ p = min(p, pmax);
 
 sgn = sign(tstat);
 
-z = sgn .* (sqrt(2) .* erfcinv(p));
+z = sgn .* hnf_stats_zfromp(p);
 
 end
 
@@ -627,6 +629,7 @@ function res = nf_regress_tf_map_local(Y, reg_used, method, nPerm, progress_cb, 
 
 [C, F, T, R] = size(Y);
 Kreg = size(reg_used, 2);
+useRobust = hnf_arithmetic_enabled();
 
 P = C * F * T;
 
@@ -645,7 +648,7 @@ end
 
 if strcmpi(method, 'robust') == 1
 
-    XZ0 = nf_zscore_mat_local(reg_used);
+    XZ0 = nf_zscore_mat_local(reg_used,useRobust);
 
     pool = [];
     if exist('gcp','file'), pool = gcp('nocreate'); end
@@ -665,10 +668,10 @@ if strcmpi(method, 'robust') == 1
             y = Y2(:, p);
             y = y(:);
 
-            yZ = nf_zscore_vec_local(y);
+            yZ = nf_zscore_vec_local(y,useRobust);
 
             try
-                b = hnf_robustfit(XZ0, yZ);
+                b = hnf_robustfit(XZ0, yZ,'arithmetic',hnf_arithmetic_name(useRobust));
                 b = b(:);
                 if numel(b) ~= (Kreg + 1)
                     error('BadB');
@@ -686,10 +689,10 @@ if strcmpi(method, 'robust') == 1
             y = Y2(:, p);
             y = y(:);
 
-            yZ = nf_zscore_vec_local(y);
+            yZ = nf_zscore_vec_local(y,useRobust);
 
             try
-                b = hnf_robustfit(XZ0, yZ);
+                b = hnf_robustfit(XZ0, yZ,'arithmetic',hnf_arithmetic_name(useRobust));
                 b = b(:);
                 if numel(b) ~= (Kreg + 1)
                     error('BadB');
@@ -748,7 +751,7 @@ if nPerm > 0
                 y = Y2(:, p);
                 y = y(:);
 
-                yZ = nf_zscore_vec_local(y);
+                yZ = nf_zscore_vec_local(y,useRobust);
 
                 mu = zeros(1, Kreg);
                 M2 = zeros(1, Kreg);
@@ -762,8 +765,8 @@ if nPerm > 0
                     xNow = nan(1, Kreg);
 
                     try
-                        XZp = nf_zscore_mat_local(Xp);
-                        b0 = hnf_robustfit(XZp, yZ);
+                        XZp = nf_zscore_mat_local(Xp,useRobust);
+                        b0 = hnf_robustfit(XZp, yZ,'arithmetic',hnf_arithmetic_name(useRobust));
                         b0 = b0(:);
                         if numel(b0) ~= (Kreg + 1)
                             error('BadB');
@@ -814,7 +817,7 @@ if nPerm > 0
                 y = Y2(:, p);
                 y = y(:);
 
-                yZ = nf_zscore_vec_local(y);
+                yZ = nf_zscore_vec_local(y,useRobust);
 
                 mu = zeros(1, Kreg);
                 M2 = zeros(1, Kreg);
@@ -828,8 +831,8 @@ if nPerm > 0
                     xNow = nan(1, Kreg);
 
                     try
-                        XZp = nf_zscore_mat_local(Xp);
-                        b0 = hnf_robustfit(XZp, yZ);
+                        XZp = nf_zscore_mat_local(Xp,useRobust);
+                        b0 = hnf_robustfit(XZp, yZ,'arithmetic',hnf_arithmetic_name(useRobust));
                         b0 = b0(:);
                         if numel(b0) ~= (Kreg + 1)
                             error('BadB');
@@ -951,9 +954,21 @@ else
     dfTmp = R - 2;
 
     if strcmpi(method, 'pearson') == 1
-        denom = (1 - abs(obs)) .* (1 + abs(obs));
+        if useRobust
+            denom = (1 - abs(obs)) .* (1 + abs(obs));
+        else
+            denom = 1-obs.^2;
+        end
         tVals = obs .* sqrt(dfTmp ./ denom);
-        pVals = betainc(dfTmp ./ (dfTmp + tVals.^2),dfTmp/2,0.5);
+        if useRobust
+            pVals = betainc(dfTmp ./ (dfTmp + tVals.^2),dfTmp/2,0.5);
+        elseif exist('tcdf','file')
+            pVals = 2*(1-tcdf(abs(tVals),dfTmp));
+        else
+            % Standard one-minus-CDF arithmetic on base Octave.
+            tail = betainc(dfTmp ./ (dfTmp + tVals.^2),dfTmp/2,0.5)/2;
+            pVals = 2*(1-(1-tail));
+        end
     else
         tVals = nan(size(obs));
         pVals = nan(size(obs));
@@ -1133,13 +1148,13 @@ end
 
 end
 
-function z = nf_zscore_vec_local(x)
+function z = nf_zscore_vec_local(x,useRobust)
 
-[z,constant] = hnf_stats_zscore(x(:));
+[z,constant] = hnf_stats_zscore(x(:),'arithmetic',hnf_arithmetic_name(useRobust));
 if constant, z(:) = 0; end
 end
 
-function Z = nf_zscore_mat_local(X)
-[Z,constant] = hnf_stats_zscore(X);
+function Z = nf_zscore_mat_local(X,useRobust)
+[Z,constant] = hnf_stats_zscore(X,'arithmetic',hnf_arithmetic_name(useRobust));
 Z(:,constant) = 0;
 end

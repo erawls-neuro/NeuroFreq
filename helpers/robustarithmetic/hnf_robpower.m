@@ -1,5 +1,6 @@
-function [y, info] = hnf_robpower(x, opts)
+function [y, info] = hnf_robpower(x, varargin)
 % HNF_ROBPOWER  Magnitude squared, or its logarithm, with safe scaling.
+%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
 %   Y = HNF_ROBPOWER(X) computes |X|^2, NOT arbitrary elementwise X.^P.
 %   Options: output='linear' (default)|'log'|'log10'|'db',
 %   floorValue=0 (absolute power floor), overflow='error'|'saturate'|'allow'
@@ -9,8 +10,10 @@ function [y, info] = hnf_robpower(x, opts)
 %   linear power would overflow or underflow. Zero power gives -Inf unless
 %   a positive floorValue is requested. dB output is 10*log10(power).
 %   A floor modifies the estimand; it is not inferred from machine epsilon.
+[positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,1,1); %#ok<ASGLU>
+opts = positional{1};
 id = 'hnf_robpower';
-if nargin < 2, opts = []; end
+if argumentCount < 2, opts = []; end
 elem_float(x,id);
 o = elem_options(struct('output','linear','floorValue',0, ...
     'inputPolicy','propagate','fillValue',0,'overflow','error', ...
@@ -27,7 +30,16 @@ end
 if nargout > 1, inputCount = nnz(~isfinite(x)); end
 x = elem_input(x,o,id);
 finiteSource = isfinite(x);
-if strcmp(o.output,'linear')
+if ~enabled
+    y=abs(x).^2;
+    y=elem_range(y,finiteSource,x~=0,o,id);
+    if f>0, y(y<f)=f; end
+    switch o.output
+        case 'log', y=log(y);
+        case 'log10', y=log10(y);
+        case 'db', y=10.*log10(y);
+    end
+elseif strcmp(o.output,'linear')
     s = max(abs(real(x)),abs(imag(x)));
     safe = s; safe(safe == 0 | ~isfinite(safe)) = 1;
     q = (real(x)./safe).^2 + (imag(x)./safe).^2;

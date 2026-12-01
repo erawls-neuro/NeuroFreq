@@ -1,4 +1,4 @@
-function out = hnf_tfdshift(in)
+function out = hnf_tfdshift(in, varargin)
 % tfdshift -- Shift the spectrum of a TFD by pi radians.
 %
 %  Usage
@@ -9,9 +9,14 @@ function out = hnf_tfdshift(in)
 %
 %  Outputs
 %    out  shifted time-frequency distribution
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
 % Copyright (C) -- see DiscreteTFDs/Copyright
 
-narginchk(1,1);
+if ~isempty(varargin)
+    [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,1,0); %#ok<NASGU>
+end
+narginchk(1,Inf);
 out = fftshift(in,1);
 end

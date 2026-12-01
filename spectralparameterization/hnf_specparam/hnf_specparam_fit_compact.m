@@ -1,6 +1,5 @@
 function [apFit, periodicFit, apData, periodicData, rSquare, mae, apParms, peakParms] = ...
-    hnf_specparam_fit_compact( ...
-    spec, freqs, options, frequencyCache, computeMetrics)
+    hnf_specparam_fit_compact(spec, freqs, options, varargin)
 % HNF_SPECPARAM_FIT_COMPACT Numerical spectral-parameterization core.
 %
 % This function assumes that options have already been validated. It avoids
@@ -10,8 +9,12 @@ function [apFit, periodicFit, apData, periodicData, rSquare, mae, apParms, peakP
 % repeated callers are then responsible for validating the frequency grid.
 % Set the optional fifth input to false when goodness-of-fit metrics will be
 % discarded. All fitted signals and parameters remain unchanged.
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
-if nargin < 5 || isempty(computeMetrics)
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,3,2); %#ok<NASGU>
+[frequencyCache, computeMetrics] = args{:};
+if inputCount < 5 || isempty(computeMetrics)
     computeMetrics = true;
 end
 
@@ -21,7 +24,7 @@ else
     workSpec = double(spec(:).');
 end
 
-cacheWasSupplied = nargin >= 4 && ~isempty(frequencyCache);
+cacheWasSupplied = inputCount >= 4 && ~isempty(frequencyCache);
 
 if cacheWasSupplied == true
     workFreqs = frequencyCache.freqs;
@@ -134,14 +137,16 @@ end
 
 % Correlation is invariant to independent positive rescaling. Bound
 % both inputs before centering so their squared norms cannot overflow.
-observedScale = max(abs(observed));
-fittedScale = max(abs(fitted));
-if observedScale == 0 || fittedScale == 0
-    rSquare = NaN;
-    return
+if hnf_arithmetic_enabled()
+    observedScale = max(abs(observed));
+    fittedScale = max(abs(fitted));
+    if observedScale == 0 || fittedScale == 0
+        rSquare = NaN;
+        return
+    end
+    observed = observed./observedScale;
+    fitted = fitted./fittedScale;
 end
-observed = observed./observedScale;
-fitted = fitted./fittedScale;
 observedCentered = observed - mean(observed);
 fittedCentered = fitted - mean(fitted);
 

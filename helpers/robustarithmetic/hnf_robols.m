@@ -1,5 +1,6 @@
-function [B, reciprocalCondition, usedPseudoinverse, info] = hnf_robols(A, Y, opts)
+function [B, reciprocalCondition, usedPseudoinverse, info] = hnf_robols(A, Y, varargin)
 % HNF_ROBOLS  Quiet, scaled QR/SVD least squares and optional robust IRLS.
+%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
 %   [B,RC,USEDPINV,INFO] = hnf_robols(A,Y,OPTS)
 %   A is observations-by-predictors; Y is observations-by-responses.
 %   No intercept is added. Complex ordinary/weighted LS uses conjugation.
@@ -23,8 +24,10 @@ function [B, reciprocalCondition, usedPseudoinverse, info] = hnf_robols(A, Y, op
 %   weighted solve (including supplied weights), not a post-fit extra update.
 % The published two-input interface uses a 1e-9 rank/QR cutoff.
 % Explicit options select the scaled, configurable solver described above.
-exactRelative=nargin>=3 && isstruct(opts) && isfield(opts,'relativeTolerance');
-if nargin < 3 || isempty(opts)
+[positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,2,1); %#ok<ASGLU>
+opts = positional{1};
+exactRelative=argumentCount>=3 && isstruct(opts) && isfield(opts,'relativeTolerance');
+if argumentCount < 3 || isempty(opts)
     opts = struct('relativeTolerance',1e-9,'rcondThreshold',1e-9);
     if issparse(A) || issparse(Y)
         % Octave/MATLAB use sparse QR for tall designs. Keep that route
@@ -80,12 +83,18 @@ inactive=weights==0;
 if any(inactive), A(inactive,:)=0; Y(inactive,:)=0; end
 scaleA = hnf_la_scale(A);
 scaleY = ones(1,size(Y,2),'like',real(Y));
-for j=1:size(Y,2), scaleY(j)=hnf_la_scale(Y(:,j)); end
+if enabled
+    for j=1:size(Y,2), scaleY(j)=hnf_la_scale(Y(:,j)); end
+else
+    if o.ridge>0, o.ridgeRoot=sqrt(o.ridge)*scaleA; end
+    scaleA=1;
+end
+o.conventional=~enabled;
 An = A./scaleA; Yn = Y./scaleY;
 sw = sqrt(weights);
 o.exactRelative=exactRelative;
 equilibrated=false;
-if ~isempty(Y) && ~isRobust && o.ridge==0 && all(weights==1) && ...
+if enabled && ~isempty(Y) && ~isRobust && o.ridge==0 && all(weights==1) && ...
         any(A(:)~=0 & abs(An(:))<realmin(class(A)))
     [B,equilibrated,rankA]=hnf_la_extreme_fullrank(A,Y,[],o.relativeTolerance);
     if ~equilibrated && o.relativeTolerance<realmin(class(A))
@@ -137,7 +146,9 @@ if isRobust && ~isempty(Y)
     end
     rankA=ranks; reciprocalCondition=min(rcs); usedPseudoinverse=any(pinvs); method=methods;
 end
-if ~equilibrated
+if ~enabled
+    B=Bn;
+elseif ~equilibrated
     B=Bn;
     for j=1:size(B,2), B(:,j)=hnf_la_rescale(Bn(:,j),scaleY(j),scaleA); end
 end

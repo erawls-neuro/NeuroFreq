@@ -1,5 +1,6 @@
-function [z, location, scale, info] = hnf_robzscore(x, dim, opts)
+function [z, location, scale, info] = hnf_robzscore(x, varargin)
 % HNF_ROBZSCORE  Stable standardization without subtracting huge raw values.
+%   'arithmetic','standard' computes (x-location)./scale in original units.
 %   [Z,LOCATION,SCALE,INFO] = HNF_ROBZSCORE(X,DIM,OPTS), CPU single/double.
 %   Complex X supported in standard mode, using real magnitude-based SD.
 %   opts.method='standard' (mean/SD) or 'mad' (median/normal-consistent MAD).
@@ -10,8 +11,12 @@ function [z, location, scale, info] = hnf_robzscore(x, dim, opts)
 %   opts.overflow='error'|'allow'|'saturate' controls unrepresentable Z/SCALE.
 %   SCALE may overflow even when Z is representable: scale overflow is only
 %   evaluated when that third output is requested. INFO includes finite counts.
-if nargin < 2, dim = []; end
-if nargin < 3, opts = struct; end
+[positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,1,2); %#ok<ASGLU>
+dim = positional{1};
+opts = positional{2};
+if argumentCount < 2, dim = []; end
+if argumentCount < 3, opts = struct; end
+if ~enabled && ~isfield(opts,'overflow'), opts.overflow='allow'; end
 opts = stat_options(opts,struct('method','standard','normalization',0, ...
     'constant','zero','nonfinite','error','overflow','error'));
 opts.method = stat_choice(opts.method,{'standard','mad'},'method');
@@ -26,6 +31,11 @@ if isMad
     [sd,mu] = stat_rawmad(raw,v);
     a = raw; s = ones(size(sd),'like',sd);
     scaleMultiplier = 1.482602218505602;
+elseif ~enabled
+    raw(~v) = NaN;
+    physicalLocation=mean(raw,1,'omitnan');
+    sd=std(raw,opts.normalization,1,'omitnan');
+    a=raw; mu=physicalLocation;
 else
     [sd,mu] = stat_residual_scale(a,v,sopts);
     centeredRaw = raw; centeredRaw(~v) = NaN;
@@ -44,14 +54,18 @@ if strcmp(opts.constant,'error') && any(constant)
     error('hnf:statistics:ZeroScale','At least one slice has zero scale.');
 end
 denominator = sd; denominator(constant) = 1;
-z = bsxfun(@minus,a,mu);
-badDifference = isinf(z);
-z = bsxfun(@rdivide,z,denominator);
-if any(badDifference(:))
-    fallback = bsxfun(@minus,bsxfun(@rdivide,a,denominator),mu./denominator);
-    z(badDifference) = fallback(badDifference);
+if enabled
+    z = bsxfun(@minus,a,mu);
+    badDifference = isinf(z);
+    z = bsxfun(@rdivide,z,denominator);
+    if any(badDifference(:))
+        fallback = bsxfun(@minus,bsxfun(@rdivide,a,denominator),mu./denominator);
+        z(badDifference) = fallback(badDifference);
+    end
+    z = z/scaleMultiplier;
+else
+    z=(a-mu)./(denominator.*scaleMultiplier);
 end
-z = z/scaleMultiplier;
 if strcmp(opts.constant,'zero'), z(:,constant) = 0;
 else, z(:,constant) = NaN; end
 z(~v) = NaN;

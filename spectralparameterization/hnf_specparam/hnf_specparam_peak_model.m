@@ -1,7 +1,11 @@
-function model = hnf_specparam_peak_model(freqs, peakParams, peakType)
+function model = hnf_specparam_peak_model(freqs, peakParams, varargin)
 % HNF_SPECPARAM_PEAK_MODEL Evaluate all fitted peaks in one vectorized pass.
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
-if nargin < 3, peakType = 'gaussian'; end
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,1); %#ok<NASGU>
+peakType = args{1};
+if inputCount < 3, peakType = 'gaussian'; end
 freqRow = double(freqs(:).');
 
 if isempty(peakParams)

@@ -6,6 +6,7 @@ function test_nf_timefrequency()
 here = fileparts(fileparts(mfilename('fullpath')));
 savePath = path;
 restore = onCleanup(@() path(savePath)); %#ok<NASGU>
+addpath(fullfile(here,'helpers','robustarithmetic'));
 addpath(here, fullfile(here,'timefrequency'), fullfile(here,'timefrequency','hnf_timefrequency'), ...
     fullfile(here,'setutilities','hnf_setutilities'));
 

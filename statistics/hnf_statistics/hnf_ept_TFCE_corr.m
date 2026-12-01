@@ -37,6 +37,8 @@ function Results = hnf_ept_TFCE_corr(data1, data2, chanlocs, varargin)
 %
 
 %defaults
+% 'arithmetic','robust' or 'arithmetic','standard' selects the arithmetic used throughout this call.
+[varargin, arithmeticGuard, useRobust] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
 [eh, count, grid, neighbours, parallel, corrMode] = hnf_tfce_options(data1, chanlocs, varargin{:});
 n = size(data1,1);
 if n < 3 || size(data2,1) ~= n || any(~isfinite(data1(:))) || any(~isfinite(data2(:)))
@@ -72,11 +74,11 @@ for k = 1:size(r,1)
     observed(k,:) = temp(:)';
     if parallel
         parfor b = 1:count
-            null(b,k) = corr_draw(design, Z, spatial, neighbours, eh, grid);
+            null(b,k) = corr_draw(design, Z, spatial, neighbours, eh, grid,useRobust);
         end
     else
         for b = 1:count
-            null(b,k) = corr_draw(design, Z, spatial, neighbours, eh, grid);
+            null(b,k) = corr_draw(design, Z, spatial, neighbours, eh, grid,useRobust);
         end
     end
 end
@@ -92,13 +94,13 @@ if size(r,1) == 1 % Preserve the original single-predictor shape.
 end
 end
 
-function maximum = corr_draw(x, Z, spatial, neighbours, eh, grid)
+function maximum = corr_draw(x, Z, spatial, neighbours, eh, grid,useRobust)
 n = size(x,1);
 permuted = x(randperm(n),:);
 if size(x,2) == 1, coef = permuted' * Z / (n-1);
 else, coef = sum(permuted .* Z,1) / (n-1); end
 coef = max(-1,min(1,coef));
 map = squeeze(reshape(coef,[1 spatial]));
-enhanced = hnf_tfce_transformation(map, neighbours, eh, grid);
+enhanced = hnf_tfce_transformation(map, neighbours, eh, grid,'arithmetic',hnf_arithmetic_name(useRobust));
 maximum = max(abs(enhanced(:)));
 end

@@ -13,6 +13,17 @@ The NeuroFreq Toolbox is described in the accompanying preprint: https://www.bio
 
 From the NeuroFreq root, run `TF = nf_run('nf_tftransform', EEG, 'method', 'wavelet', 'freqs', [4 8 12]);`. The [Octave compatibility audit](docs/octave/README.md) lists the package requirements, MATLAB-specific calls, substitutions and remaining limits for each analysis.
 
+Select the numerical implementation for one function or an entire pipeline with the `arithmetic` keyword. The default is `'robust'`. Nested NeuroFreq calls inherit the selection and can override it locally. For a paired comparison, supply the same data and analysis settings to both calls.
+
+```matlab
+r = nf_run('nf_tftransform', EEG, 'method','stft', 'arithmetic','robust');
+s = nf_run('nf_tftransform', EEG, 'method','stft', 'arithmetic','standard');
+% With the NF source folders on the path, the same option works directly.
+P = hnf_robpinv(A, 'arithmetic','standard');
+```
+
+`'method','robust'` in single-trial regression still selects the statistical estimator. Either arithmetic mode can fit it. [Standard formulas and measured costs](docs/arithmetic/conventional-formulas.md).
+
 The [arithmetic audit](docs/arithmetic/README.md) indexes operations by file, function and position. The [arithmetic library](docs/arithmetic/library.md) documents the `hnf_rob*` contracts. The [native performance review](docs/arithmetic/native.md) includes timings, numerical checks and commands to reproduce them.
 
 ## Install NeuroFreq in MATLAB

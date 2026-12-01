@@ -1,13 +1,17 @@
-function TF = nf_resample(TF,tVec,fVec,verbose)
+function TF = nf_resample(TF, varargin)
 % NF_RESAMPLE Interpolate TF measurements to a new time or frequency grid.
 %   TF = nf_resample(TF,tVec,fVec) leaves an axis alone when its vector is
 %   empty. tVec uses the same time units as TF.times. Fs is always in Hz.
 %   Phase angles are unwrapped along the interpolated axis and then wrapped
 %   back to radians. This interpolation does not apply an anti-alias filter.
+% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,1,3); %#ok<NASGU>
+[tVec, fVec, verbose] = args{:};
 if nargin < 1 || isempty(TF), error('nf_resample:TFRequired','Supply a TF set.'); end
-if nargin < 2, tVec = []; end
-if nargin < 3, fVec = []; end
-if nargin < 4 || isempty(verbose), verbose = true; end
+if inputCount < 2, tVec = []; end
+if inputCount < 3, fVec = []; end
+if inputCount < 4 || isempty(verbose), verbose = true; end
 oldTimes = double(TF.times(:));
 oldFreqs = double(TF.freqs(:));
 targetTimes = oldTimes;
@@ -73,7 +77,8 @@ if numel(axis)==1
     values = X;
 else
     if isAngle, X = unwrap(X,[],1); end
-    native = numel(X)>=2048 && isa(X,'double') && isreal(X) && ~issparse(X) && ...
+    robust = hnf_arithmetic_enabled();
+    native = robust && numel(X)>=2048 && isa(X,'double') && isreal(X) && ~issparse(X) && ...
         exist('hnf_grid_interp_mex','file')==3 && ...
         (~exist('hnf_mex_available','file') || hnf_mex_available('hnf_grid_interp_mex')) && ...
         all(isfinite(axis)) && all(diff(axis)>0) && all(isfinite(X(:)));
@@ -88,7 +93,7 @@ else
     if ~native
         % interp1 may form a slope that overflows for finite endpoints on
         % a narrow interval. Compute each fraction before applying it.
-        if isfloat(X) && ~issparse(X) && all(isfinite(axis)) && all(diff(axis)>0) && all(isfinite(X(:)))
+        if robust && isfloat(X) && ~issparse(X) && all(isfinite(axis)) && all(diff(axis)>0) && all(isfinite(X(:)))
             [~,bin] = histc(query,axis);
             valid = bin > 0;
             lo = min(bin(valid),numel(axis)-1);

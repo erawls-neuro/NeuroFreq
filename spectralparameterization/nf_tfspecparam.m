@@ -49,8 +49,11 @@ function TF = nf_tfspecparam(TF, varargin)
 %                     optim fmincon or core sqp. Octave parfor runs serially.
 %   'FoD'           : 'fit' returns model fit; 'data' returns modeled data (default 'data')
 %
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
 
+[varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
 p = inputParser;
 
 valid2Scalar = @(x) isnumeric(x) && isreal(x) && numel(x) == 2 && ...
@@ -127,11 +130,12 @@ if isempty(opt.maxPeaks)
 end
 
 fitOptions = nf_compact_options_local(opt);
+fitOptions.arithmetic = hnf_arithmetic_name(hnf_arithmetic_enabled());
 % A MATLAB worker can see binaries absent from the client's scoped build.
 % Send the approved paths with the sliced input even when a path is empty.
 frequencyCache.approvedKneeKernel = '';
 fitOptions.approvedPeakKernel = '';
-if exist('hnf_mex_available','file') == 2
+if strcmp(fitOptions.arithmetic,'robust') && exist('hnf_mex_available','file') == 2
     if hnf_mex_available('hnf_knee_loss_mex')
         frequencyCache.approvedKneeKernel = which('hnf_knee_loss_mex');
     end
@@ -157,7 +161,7 @@ if strcmpi(TF.scale, 'linear')
             error('nf_tfspecparam:ComplexPower', 'Power field %s must be real.', name);
         end
         if ~isfloat(X), X = double(X); end
-        X(X == 0) = eps; % Preserve the existing floor for a zero power bin.
+        if hnf_arithmetic_enabled(), X(X == 0) = eps; end
         X(X < 0) = NaN; % Signed energy has no real log10-power representation.
         TF.(name) = log10(X);
     end
@@ -372,7 +376,8 @@ if storeParameters == true
             [apFit, periodicFit, apData, periodicData, ...
                 rSquare, maeValue, apParms, peakParms] = ...
                 hnf_specparam_fit_compact( ...
-                dataX, freqRow, fitOptions, frequencyCache, true);
+                dataX, freqRow, fitOptions, frequencyCache, true, ...
+                'arithmetic',fitOptions.arithmetic);
 
             if returnFit == true
                 apSlice = apFit(:);
@@ -439,7 +444,8 @@ else
         if ~sliceFailed
             [apFit, periodicFit, apData, periodicData] = ...
                 hnf_specparam_fit_compact( ...
-                dataX, freqRow, fitOptions, frequencyCache, false);
+                dataX, freqRow, fitOptions, frequencyCache, false, ...
+                'arithmetic',fitOptions.arithmetic);
 
             if returnFit == true
                 apSlice = apFit(:);
@@ -515,7 +521,7 @@ function [ap_log, osc_log, specparam, badTrials] = ...
     returnFit, storeParameters)
 
 [F, ~] = size(spectra);
-useNative = numel(spectra) >= 65536 && (isa(spectra,'single') || isa(spectra,'double')) && isreal(spectra) && ...
+useNative = hnf_arithmetic_enabled() && numel(spectra) >= 65536 && (isa(spectra,'single') || isa(spectra,'double')) && isreal(spectra) && ...
     ~issparse(spectra) && exist('hnf_mex_available','file') == 2 && ...
     hnf_mex_available('hnf_fixed_spectra_mex');
 if useNative
@@ -614,7 +620,7 @@ if any(goodSlice) == true
 
         blockSpectra = double(spectra(:, blockIndices));
         scale = max(abs(blockSpectra),[],1);
-        extreme = scale > 1e75 | (scale > 0 & scale < 1e-75);
+        extreme = hnf_arithmetic_enabled() & (scale > 1e75 | (scale > 0 & scale < 1e-75));
         scale(~extreme) = 1;
         if any(extreme)
             blockSpectra(:,extreme) = blockSpectra(:,extreme)./scale(extreme);
@@ -653,12 +659,20 @@ if any(goodSlice) == true
 
             observedSumSquares = sum( ...
                 responseCentered .* responseCentered, 1);
-            % For one-predictor OLS, R² is corr(x,y)². Zero fitted
-            % variance retains the established undefined result.
-            validRSquare = observedSumSquares > 0 & exponent ~= 0;
             rSquare = nan(1, numel(blockIndices));
-            rSquare(validRSquare) = predictorResponseProduct(validRSquare) ...
-                ./ sqrt(predictorSumSquares) ./ sqrt(observedSumSquares(validRSquare));
+            if hnf_arithmetic_enabled()
+                % For one-predictor OLS, R² is corr(x,y)². Zero fitted
+                % variance retains the established undefined result.
+                validRSquare = observedSumSquares > 0 & exponent ~= 0;
+                rSquare(validRSquare) = predictorResponseProduct(validRSquare) ...
+                    ./ sqrt(predictorSumSquares) ./ sqrt(observedSumSquares(validRSquare));
+            else
+                centeredFit = apFit - mean(apFit,1);
+                denominator = sqrt(sum(centeredFit.^2,1).*observedSumSquares);
+                validRSquare = denominator > 0;
+                product = sum(centeredFit.*responseCentered,1);
+                rSquare(validRSquare) = product(validRSquare)./denominator(validRSquare);
+            end
             rSquare(validRSquare) = ...
                 rSquare(validRSquare) .* rSquare(validRSquare);
 

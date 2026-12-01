@@ -1,4 +1,4 @@
-function res = hnf_compute_GD(topografie, canali, num_componenti)
+function res = hnf_compute_GD(topografie, canali, num_componenti, varargin)
 % HNF_COMPUTE_GD  Computes the Generic Discontinuity spatial feature.
 %
 % Usage:
@@ -20,6 +20,9 @@ function res = hnf_compute_GD(topografie, canali, num_componenti)
 %   mean(weight .* topography), i.e. divide by N-1, NOT sum(weight).
 %   This changes the feature relative to the released ten-neighbor code.
 %
+% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+
+[~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,3,0); %#ok<NASGU>
 nChan = numel(canali);
 if nChan < 2
     error('compute_GD_feat:TooFewChannels', ...
@@ -39,20 +42,16 @@ if any(~cellfun(@(v) isnumeric(v) && isreal(v) && isscalar(v) && ...
 end
 xpos = [canali.X]; ypos = [canali.Y]; zpos = [canali.Z];
 pos = [xpos', ypos', zpos'];
-res = zeros(1, num_componenti);
-for ic = 1:num_componenti
-    aux = zeros(1, nChan);
-    for el = 1:nChan
-        P = pos(el, :);
-        d = pos - repmat(P, nChan, 1);
-        dist = sqrt(sum(d .* d, 2));
-        % All channels except this electrode; valid even with tied positions.
-        repchas = [1:el-1, el+1:nChan];
-        weightchas = exp(-dist(repchas));
-        % Eq. 8 averages weighted map values over the N-1 other electrodes.
-        aux(el) = abs(topografie(ic, el) - ...
-            mean(weightchas .* topografie(ic, repchas)'));
-    end
-    res(ic) = max(aux);
+maps = double(topografie(1:num_componenti,:));
+difference = zeros(num_componenti,nChan);
+for el = 1:nChan
+    delta = double(pos) - double(pos(el,:));
+    dist = hnf_robnorm(delta,2,'includenan');
+    others = [1:el-1, el+1:nChan];
+    weights = exp(-dist(others));
+    % Eq. 8 divides by the number of other electrodes, including zero weights.
+    neighbors = bsxfun(@times,maps(:,others),weights.');
+    difference(:,el) = abs(maps(:,el)-hnf_robmean(neighbors,2,'includenan'));
 end
+res = max(difference,[],2).';
 end

@@ -1,4 +1,4 @@
-function blinks = hnf_beall_blink(cwb,topog,chanlocs,n)
+function blinks = hnf_beall_blink(cwb, topog, chanlocs, n, varargin)
 % HNF_BEALL_BLINK   Detect blinks for developmental data
 %
 % Note: this function was rewritten in large part by Eric Rawls 9/2026.
@@ -16,17 +16,19 @@ function blinks = hnf_beall_blink(cwb,topog,chanlocs,n)
 % Outputs:
 %   blinks     - list of detected blinks
 %
+% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
 
+[~, ~, arithmeticGuard, robust] = hnf_arithmetic_arguments(varargin,4,0); %#ok<NASGU>
 blinks = [];
 nchannels=length(chanlocs);
 
 % Eric Rawls modified 9/10/2026.
 % Standardize each component across all channels; allow non-square ICA.
-zmatrix = zeros(n,nchannels);
-for i = 1:n
-    curr_vect = topog(i,1:nchannels).';
-    z_vect = zscore(curr_vect);
-    zmatrix(i,:) = z_vect.';
+maps = topog(1:n,1:nchannels);
+if robust && isfloat(maps)
+    zmatrix = hnf_robzscore(maps,2,struct('nonfinite','propagate','constant','zero'));
+else
+    zmatrix = zscore(maps,0,2);
 end
 
 % Define scalp zones

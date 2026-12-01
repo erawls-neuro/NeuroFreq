@@ -1,7 +1,9 @@
-function data = nf_viewer_data(TF, mode)
+function data = nf_viewer_data(TF,varargin)
 % Convert NF's stored maps to [sensor frequency time displayed observation].
 % Only the selected measure is pooled. A single-trial set retains every trial.
-if nargin < 2 || isempty(mode)
+[args,data.robust] = nf_viewer_options(varargin,1);
+mode = args{1};
+if isempty(mode)
     if isfield(TF,'tstat'), mode = 'stat'; else, mode = 'power'; end
 end
 mode = lower(char(mode));
@@ -81,13 +83,13 @@ for k = 1:numel(fields)
         indices = unique(TF.trial_condindex,'stable');
         grouped = cell(1,numel(indices));
         for c = 1:numel(indices)
-            grouped{c} = nf_viewer_pool(map(:,:,:,TF.trial_condindex == indices(c)),4,data.angular);
+            grouped{c} = nf_viewer_pool(map(:,:,:,TF.trial_condindex == indices(c)),4,data.angular,data.robust);
         end
         map = cat(4,grouped{:});
     elseif isfield(TF,'nsubjects') && ~isfield(TF,'aggtype') && ~strcmp(mode,'stat')
         nDisplayed = numel(map)/(TF.nsubjects*prod(dims));
         map = grid(map,[TF.nsubjects dims nDisplayed]);
-        map = nf_viewer_pool(map,1,data.angular);
+        map = nf_viewer_pool(map,1,data.angular,data.robust);
         map = reshape(map,[dims nDisplayed]);
     else
         map = grid(map,[dims numel(map)/prod(dims)]);

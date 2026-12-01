@@ -1,4 +1,4 @@
-function [art, horiz, vert, blink, disc]=hnf_ADJUST(EEG,developmental)
+function [art, horiz, vert, blink, disc] = hnf_ADJUST(EEG, developmental, varargin)
 % HNF_ADJUST  NF Adapted Automatic EEG artifact Detector with Joint Use of Spatial and Temporal features
 %
 % Inputs:
@@ -18,6 +18,9 @@ function [art, horiz, vert, blink, disc]=hnf_ADJUST(EEG,developmental)
 %   Fit only thresholds used by eligible detectors; compute kurtosis only
 %   for the classic blink detector. Preserve the existing decision rules.
 %
+% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+
+[~, ~, arithmeticGuard, robust] = hnf_arithmetic_arguments(varargin,2,0); %#ok<NASGU>
 num_epoch = size(EEG.data,3);
 if num_epoch < 2
     error('hnf_ADJUST:InsufficientEpochs', ...
@@ -47,12 +50,19 @@ end
 
 topografie=EEG.icawinv'; %computes IC topographies
 for i=1:size(EEG.icawinv,2) % number of ICs
-    ScalingFactor=norm(topografie(i,:));
-    topografie(i,:)=topografie(i,:)/ScalingFactor;
-    if length(size(EEG.data))==3
-        EEG.icaact(i,:,:)=ScalingFactor*EEG.icaact(i,:,:);
+    if robust
+        % The temporal features depend on variance ratios, kurtosis, and
+        % z-scored activations. Their common component gain cancels.
+        map = topografie(i,:);
+        map = map/max(abs(map));
+        topografie(i,:) = map/norm(map);
+        activation = EEG.icaact(i,:,:);
+        gain = max(abs(activation(:)));
+        if gain>0, EEG.icaact(i,:,:) = activation/gain; end
     else
-        EEG.icaact(i,:)=ScalingFactor*EEG.icaact(i,:);
+        ScalingFactor=norm(topografie(i,:));
+        topografie(i,:)=topografie(i,:)/ScalingFactor;
+        EEG.icaact(i,:,:)=ScalingFactor*EEG.icaact(i,:,:);
     end
 end
 % Eric Rawls modified 9/10/2026.

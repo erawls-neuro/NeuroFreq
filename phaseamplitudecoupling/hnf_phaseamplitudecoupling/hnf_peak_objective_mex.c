@@ -9,8 +9,7 @@
  * hnf_error_model_constr. The optimizer and its stopping conditions stay there.
  */
 #include "mex.h"
-#include <math.h>
-#include <float.h>
+#include "hnf_spectral_sse.h"
 
 static int fullRealDouble(const mxArray *a)
 {
@@ -21,7 +20,8 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     size_t n, bins, k, j;
     const double *params, *freqs, *observed, *guess;
-    double weight, shape, error = 0.0;
+    double weight, shape;
+    nf_sse error = {0,0};
     double *gradient = NULL, *basis = NULL, *values = NULL;
     int i;
 
@@ -77,7 +77,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             if (basis) { basis[k] = b; values[k] = peak; }
         }
         residual = observed[j] - model;
-        error += residual*residual;
+        nf_sse_add(&error,residual);
         if (gradient) {
             for (k = 0; k < n; ++k) {
                 double width = params[2*n + k];
@@ -108,17 +108,26 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
 
     if (weight > 0.0) {
+        /* weight = 2^(2*shift) * remainder, where 1 <= remainder < 4.
+         * Apply the power of two before squaring. Thus tiny parameter
+         * differences still contribute for large penalty weights, and
+         * small weights can bring large differences back into range. */
+        int exponent;
+        double fraction = frexp(weight,&exponent);
+        int shift = (int)floor((exponent-1)*0.5);
+        double remainder = ldexp(fraction,exponent-2*shift);
         /* Center and height have separate weak/strong penalties. Width is free. */
         for (j = 0; j < 2; ++j) {
-            double sumSquares = 0.0;
+            nf_sse penalty = {0,0};
             for (k = j*n; k < (j+1)*n; ++k) {
                 double d = params[k] - guess[k];
-                sumSquares += d*d;
-                if (gradient) gradient[k] += 2.0*weight*d;
+                nf_sse_add(&penalty,ldexp(d,shift));
+                if (gradient) gradient[k] += 2.0*(weight*d);
             }
-            error += weight*sumSquares;
+            error.ordinary += remainder*penalty.ordinary;
+            error.small += remainder*penalty.small;
         }
     }
     if (basis) { mxFree(basis); mxFree(values); }
-    plhs[0] = mxCreateDoubleScalar(error);
+    plhs[0] = mxCreateDoubleScalar(nf_sse_value(error));
 }

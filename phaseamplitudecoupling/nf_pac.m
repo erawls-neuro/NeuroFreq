@@ -72,8 +72,11 @@ function pac = nf_pac(TF, foiLow, foiHi, varargin)
 %   'ampCh'    : amplitude channel indices (cross mode; default = all)
 %   'use_mex'  : logical, enable MEX acceleration (default true)
 %
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
 % Input parsing
+[varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
 validNumVector = @(x) isnumeric(x) && isvector(x);
 validScalarNum = @(x) isnumeric(x) && isscalar(x);
 expectedMethods = {'MVL','MI','ERPAC'};
@@ -202,8 +205,12 @@ end
 if strcmpi(scale,'log10')
     % Convert straight from log power to amplitude. Squaring the envelope
     % first would overflow or underflow for representable envelope weights.
-    if amplitude, dataHi = dataHi/2; end
-    dataHi = 10.^dataHi;
+    if amplitude && hnf_arithmetic_enabled()
+        dataHi = 10.^(dataHi/2);
+    else
+        dataHi = 10.^dataHi;
+        if amplitude, dataHi = sqrt(dataHi); end
+    end
 elseif strcmpi(scale,'linear')
     if amplitude
         if any(dataHi(:)<0)

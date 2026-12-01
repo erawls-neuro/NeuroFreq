@@ -1,5 +1,7 @@
-function id = hnf_subject_codes(subject)
+function id = hnf_subject_codes(subject, varargin)
 % Numeric category codes in category order, with missing labels as NaN.
+[varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
+if ~isempty(varargin), error('NeuroFreq:UnknownOption','Unexpected trailing arguments.'); end
 if ~isa(subject,'categorical'), subject = categorical(subject); end
 if exist('OCTAVE_VERSION','builtin')
     % Older statistics releases do not support grp2idx on categoricals.

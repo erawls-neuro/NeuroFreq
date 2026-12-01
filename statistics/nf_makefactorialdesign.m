@@ -88,7 +88,8 @@ function [X, designTab, info] = nf_makefactorialdesign(TF, varargin)
 %               .sigma
 %               .eligibleInteractionIdx
 %
-
+% 'arithmetic','robust' or 'arithmetic','standard' selects the arithmetic used throughout this call.
+[varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
 parser = inputParser();
 parser.FunctionName = mfilename();
 
@@ -515,6 +516,18 @@ for iVar = 1:nVars
     % scaled units. Inf retains MATLAB's existing omit-NaN behavior.
     baseX(:,iVar) = x;
     keep = ~isnan(x);
+    if ~hnf_arithmetic_enabled()
+        mu(iVar) = mean(x,'omitnan');
+        sigma(iVar) = std(x,0,'omitnan');
+        if standardize && ~isBinary(iVar)
+            if isnan(sigma(iVar)) || sigma(iVar) == 0
+                baseX(isfinite(x),iVar) = 0;
+            else
+                baseX(:,iVar) = (x-mu(iVar)) ./ sigma(iVar);
+            end
+        end
+        continue
+    end
     if any(isinf(x)) || ~any(keep)
         mu(iVar) = mean(x,'omitnan');
         sigma(iVar) = std(x,0,'omitnan');
@@ -612,7 +625,7 @@ for order = 2:maxOrder
         % whose product can be computed directly without range loss.
         repair = all(isfinite(terms),2) & ...
             (~isfinite(prodVec) | (prodVec == 0 & all(terms ~= 0,2)));
-        if any(repair)
+        if hnf_arithmetic_enabled() && any(repair)
             values = terms(repair,:);
             [fraction,exponent] = log2(values);
             prodVec(repair) = pow2(prod(fraction,2),sum(exponent,2));

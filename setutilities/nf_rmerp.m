@@ -1,4 +1,4 @@
-function [TF, trlvec] = nf_rmerp(TF, trlvec, mode)
+function [TF, trlvec] = nf_rmerp(TF, varargin)
 % NF_RMERP  Separate modeled ERP and residual analytic TF activity.
 %
 % GENERAL
@@ -100,7 +100,10 @@ function [TF, trlvec] = nf_rmerp(TF, trlvec, mode)
 %   total power contains a modeled-ERP/residual cross term.
 % - Phase is undefined where the corresponding complex coefficient is
 %   exactly zero. NF_RMERP stores NaN at those phase locations.
+% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
 
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,1,2); %#ok<NASGU>
+[trlvec, mode] = args{:};
 if nargin < 1
     error('nf_rmerp:MissingTF', ...
         'a nonempty NeuroFreq TF structure is required.');
@@ -111,7 +114,7 @@ if isempty(TF)
         'a nonempty NeuroFreq TF structure is required.');
 end
 
-if nargin < 3
+if inputCount < 3
     mode = 'standard';
 elseif isempty(mode)
     mode = 'standard';
@@ -134,7 +137,7 @@ disp(['[nf_rmerp]: single-trial evoked potential modeling using ' mode ' mode'])
 [TF, power4, phase4, originalSize, dimensions, scale] = ...
     local_validate_tf(TF, mode);
 
-if nargin < 2
+if inputCount < 2
     trlvec = [];
 end
 
@@ -180,8 +183,10 @@ end
 
 if strcmp(scale, 'linear') == true
     amplitude4 = sqrt(power4);
-else
+elseif hnf_arithmetic_enabled()
     amplitude4 = 10 .^ (power4 ./ 2);
+else
+    amplitude4 = sqrt(10 .^ power4);
 end
 
 if strcmp(scale, 'log10') == true
@@ -557,9 +562,12 @@ TF.erprem.phase_induced_field = 'phase_induced';
 if strcmp(scale, 'linear') == true
     TF.erprem.analyticReconstruction = ...
         'sqrt(power).*exp(1i.*phase), with NaN phase interpreted as zero';
-else
+elseif hnf_arithmetic_enabled()
     TF.erprem.analyticReconstruction = ...
         '10.^(power./2).*exp(1i.*phase), with NaN phase interpreted as zero';
+else
+    TF.erprem.analyticReconstruction = ...
+        'sqrt(10.^power).*exp(1i.*phase), with NaN phase interpreted as zero';
 end
 
 TF.erprem.fitUsesAnalyzedTrialsInTemplate = true;
@@ -1212,9 +1220,13 @@ for channelIndex = 1:nChannels
             mu(channelIndex, frequencyIndex, :), ...
             [nTimes, 1]);
 
-        sliceScale = max(abs(trialMatrix(:)));
+        if hnf_arithmetic_enabled()
+            sliceScale = max(abs(trialMatrix(:)));
+        else
+            sliceScale = 1;
+        end
 
-        if sliceScale == 0
+        if sliceScale == 0 || sliceScale == 1
             scaledTrialMatrix = trialMatrix;
             scaledMeanWaveform = meanWaveform;
         else
@@ -1351,9 +1363,13 @@ for channelIndex = 1:nChannels
             mu(channelIndex, frequencyIndex, :), ...
             [nTimes, 1]);
 
-        sliceScale = max(abs(trialMatrix(:)));
+        if hnf_arithmetic_enabled()
+            sliceScale = max(abs(trialMatrix(:)));
+        else
+            sliceScale = 1;
+        end
 
-        if sliceScale == 0
+        if sliceScale == 0 || sliceScale == 1
             scaledTrialMatrix = trialMatrix;
             scaledMeanWaveform = meanWaveform;
         else
@@ -1556,7 +1572,11 @@ relativeTolerance = max( ...
     sqrt(epsilonValue), max(size(design)) .* epsilonValue);
 tolerance = relativeTolerance .* maximumSingularValue;
 
-coefficients = hnf_robpinv(design,struct('absoluteTolerance',tolerance)) * outcome;
+if hnf_arithmetic_enabled()
+    coefficients = hnf_robpinv(design,struct('absoluteTolerance',tolerance)) * outcome;
+else
+    coefficients = pinv(design,tolerance) * outcome;
+end
 
 end
 
@@ -1658,8 +1678,11 @@ zeroMask = real(signal) == 0 & imag(signal) == 0;
 if strcmp(scale, 'log10') == true
     powerOutput = zeros(size(signalMagnitude), 'like', powerPrototype);
     nonzeroMask = ~zeroMask;
-    powerOutput(nonzeroMask) = ...
-        2 .* log10(signalMagnitude(nonzeroMask));
+    if hnf_arithmetic_enabled()
+        powerOutput(nonzeroMask) = 2 .* log10(signalMagnitude(nonzeroMask));
+    else
+        powerOutput(nonzeroMask) = log10(signalMagnitude(nonzeroMask).^2);
+    end
     powerOutput(zeroMask) = -Inf;
 else
     powerOutput = signalMagnitude .^ 2;
@@ -1729,9 +1752,12 @@ end
 
 function meanValue = local_stable_mean(array, dimension)
 
-arrayScale = max(abs(array(:)));
-
-if arrayScale == 0
+if hnf_arithmetic_enabled()
+    arrayScale = max(abs(array(:)));
+else
+    arrayScale = 1;
+end
+if arrayScale == 0 || arrayScale == 1
     meanValue = mean(array, dimension);
 else
     meanValue = mean(array ./ arrayScale, dimension) .* arrayScale;

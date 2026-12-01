@@ -1,4 +1,4 @@
-function tfce = nf_corr_TFCE(dataX, dataY, chanlocs, faxis, taxis, nperm, par, predictorMode)
+function tfce = nf_corr_TFCE(dataX, dataY, varargin)
 % Simple permutation tests assume independent, exchangeable observations.
 % Pooled repeated trials across participants require a subject-aware design.
 
@@ -30,6 +30,12 @@ function tfce = nf_corr_TFCE(dataX, dataY, chanlocs, faxis, taxis, nperm, par, p
 % (the historical EEG-versus-EEG use case). Pass 'predictors' as input 8
 % to test every predictor at every location when a 2-D shape is ambiguous.
 % A table always supplies predictor columns. 'pointwise' requests paired maps.
+% 'arithmetic','robust' or 'arithmetic','standard' selects the arithmetic used throughout this call.
+[varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
+tfce = local_compute(dataX, dataY, varargin{:});
+end
+
+function tfce = local_compute(dataX, dataY, chanlocs, faxis, taxis, nperm, par, predictorMode)
 if nargin < 8 || isempty(predictorMode), predictorMode = 'auto'; end
 if nargin >= 2 && isa(dataY,'table'), predictorMode = 'predictors'; end
 if nargin < 7 || isempty(par)

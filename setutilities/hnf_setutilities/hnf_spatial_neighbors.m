@@ -50,8 +50,11 @@
 %%%%% Future Work %%%%%%
 % -Perhaps allow max_dist to be specified in centimeters
 
-function chan_hood=hnf_spatial_neighbors(chanlocs,max_dist,head_radius)
+function chan_hood = hnf_spatial_neighbors(chanlocs, max_dist, varargin)
+% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
 
+[args, inputCount, arithmeticGuard, robust] = hnf_arithmetic_arguments(varargin,2,1); %#ok<NASGU>
+head_radius = args{1};
 n_chan=length(chanlocs);
 if ~isscalar(max_dist) || ~isfinite(max_dist) || max_dist<0
     error('hnf_spatial_neighbors:Distance','Supply a finite nonnegative distance threshold.');
@@ -66,7 +69,7 @@ end
 if n_chan < 2, chan_hood=eye(n_chan); return; end
 
 
-if nargin<3,
+if inputCount<3,
     head_radius=[];
 end
 
@@ -74,13 +77,18 @@ if isempty(head_radius)
     fprintf('Estimating the radius of the head by assuming that the center of the head is [0,0,0] in Cartesian coordinates.\n');
     dst_from_origin=zeros(1,n_chan);
     for a=1:n_chan,
-        dst_from_origin(a)=sqrt(sum([chanlocs(a).X chanlocs(a).Y chanlocs(a).Z].^2));
+        xyz = [chanlocs(a).X chanlocs(a).Y chanlocs(a).Z];
+        if robust
+            xyz = double(xyz);
+            dst_from_origin(a) = hypot(hypot(xyz(1),xyz(2)),xyz(3));
+        else
+            dst_from_origin(a) = sqrt(sum(xyz.^2));
+        end
     end
     mn=min(dst_from_origin);
     mx=max(dst_from_origin);
     md=median(dst_from_origin);
     fprintf('Min/Max electrode distance from origin (in chanlocs units): %f/%f\n',mn,mx);
-    uni=unique(dst_from_origin);
     if ((mx-mn)/md)>.001,
         fprintf('WARNING: It appears that all electrodes are NOT the same distance from the origin!!!\n');
         fprintf('Your electrodes'' Cartesian coordinates either are not spherical or are not centered on [0 0 0].\n');
@@ -93,7 +101,11 @@ else
 end
 
 circumference=56; %very rough estimate based on the average circumference of 10 Kutaslab participants
-max_dist_cm=max_dist*circumference/(2*pi*head_radius); % Radius=Circumference/(2*pi)
+if robust
+    max_dist_cm=(max_dist/head_radius)*(circumference/(2*pi));
+else
+    max_dist_cm=max_dist*circumference/(2*pi*head_radius);
+end
 
 fprintf('max_dist value of %g corresponds to an approximate distance of %.2f cm (assuming\n',max_dist,max_dist_cm);
 fprintf('  a 56 cm great circle circumference head and that your electrode coordinates are based on an idealized\n');
@@ -107,7 +119,12 @@ for c=1:n_chan,
     coordA=[chanlocs(c).X chanlocs(c).Y chanlocs(c).Z];
     for d=c:n_chan,
         coordB=[chanlocs(d).X chanlocs(d).Y chanlocs(d).Z];
-        dstnce=sqrt(sum((coordA-coordB).^2));
+        if robust
+            delta = double(coordA)-double(coordB);
+            dstnce = hypot(hypot(delta(1),delta(2)),delta(3));
+        else
+            dstnce = sqrt(sum((coordA-coordB).^2));
+        end
         if dstnce<=max_dist,
             chan_hood(c,d)=1;
             chan_hood(d,c)=1;

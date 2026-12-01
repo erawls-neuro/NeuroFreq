@@ -1,4 +1,4 @@
-function ap_vals = hnf_gen_aperiodic(freqs, aperiodic_params, aperiodic_mode, frequencyCache)
+function ap_vals = hnf_gen_aperiodic(freqs, aperiodic_params, aperiodic_mode, varargin)
 %       Generate aperiodic values, from parameter definition.
 %
 %       Parameters
@@ -14,8 +14,12 @@ function ap_vals = hnf_gen_aperiodic(freqs, aperiodic_params, aperiodic_mode, fr
 %       -------
 %       ap_vals : 1d array
 %           Generated aperiodic values.
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
-    if nargin < 4 || isempty(frequencyCache)
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,3,1); %#ok<NASGU>
+frequencyCache = args{1};
+    if inputCount < 4 || isempty(frequencyCache)
         frequencyCache = hnf_specparam_frequency_cache(freqs);
     end
 

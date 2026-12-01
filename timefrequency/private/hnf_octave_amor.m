@@ -1,6 +1,11 @@
-function [coefficients, freqs] = hnf_octave_amor(x, Fs)
+function [coefficients, freqs] = hnf_octave_amor(x, Fs, varargin)
 % Positive-rotation analytic Morlet for one epoch. Return descending center
 % frequencies, as expected by nf_cwt. No Octave wavelet package is needed.
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
+if ~isempty(varargin)
+    [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,0); %#ok<NASGU>
+end
 N = numel(x);
 if N < 4
     error('nf_cwt:ShortEpoch','The Morlet CWT requires at least four samples.');

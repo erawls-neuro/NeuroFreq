@@ -1,6 +1,8 @@
-function tf = hnf_stats_measures(tf)
+function tf = hnf_stats_measures(tf, varargin)
 % Correlation/GLM wrappers have historically returned nested groups. Let
 % the same code consume both nested inputs and current top-level measures.
+[varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
+if ~isempty(varargin), error('NeuroFreq:UnknownOption','Unexpected trailing arguments.'); end
 names = fieldnames(tf);
 groups = {'power','phase'};
 patterns = {'^(power|pow_)','^(phase|ph_|itpc|wpli)'};

@@ -1,6 +1,11 @@
-function data = hnf_tf_input(data, Fs)
+function data = hnf_tf_input(data, Fs, varargin)
 % A vector represents one sensor; a matrix is sensors x time. Trials always
 % occupy dimension 3 and must never share a filter or convolution boundary.
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
+if ~isempty(varargin)
+    [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,0); %#ok<NASGU>
+end
 if isa(data,'gpuArray')
     if isempty(data) || issparse(data) || ~any(strcmp(classUnderlying(data), ...
             {'single','double','int8','uint8','int16','uint16','int32','uint32','int64','uint64'}))
@@ -25,7 +30,7 @@ else
 end
 if ~floating
     data = double(data);
-elseif isa(data,'single')
+elseif hnf_arithmetic_enabled() && isa(data,'single')
     % FFT butterfly sums can reach N times the input amplitude before the
     % transform normalization. Preserve representable double power there.
     limit = realmax('single')/(2*size(data,2));

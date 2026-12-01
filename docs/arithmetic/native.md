@@ -1,6 +1,14 @@
-## Native acceleration on the revised code
+# Native acceleration on the revised code
 
 The timed build contained 25 host kernels (24 C and one C++). Six kernel names are new relative to the base revision. They implement signed TFCE integration, compensated summation, scaled RMS/norm, stable knee-fit loss, fused TF power/phase and fused EEG quality windows. All 25 built for the local Octave 9.4 ABI. The signed TFCE kernel also built and passed its regression suite for the Octave 11.3 ABI.
+
+### Native backends and the arithmetic option
+
+The mode applies before choosing a backend. A C kernel can run in standard mode when it implements the standard formula. Signed TFCE now computes both formulas in the same compiled kernel. The comparisons also exercise cases in which robust-only kernels yield to the standard M-file, including compensated summation and exponent-scaled reduction. The installer builds each kernel for the active interpreter and retains its M-file fallback.
+
+This tree contains C and C++ MEX translation units and no C# implementation. A managed port would introduce runtime and array-marshalling costs that the timing study has not measured. FFT, QR, SVD and eigendecomposition already delegate to compiled numerical libraries. Candidate-by-candidate decisions and measured workloads are in the source ledger below. The November measurements in the next sections describe the original 25-kernel implementation. December timings for the selectable arithmetic modes are recorded in [the release comparison](verification.md).
+
+In the December release the catalogue covers **332 sources**. Fifteen profiled workloads matched **77** sources. The other **255** have static candidate assessments. A separate public two-peak spectral fit exercised the peak objective 261 times, and the fitted spectrum agreed between the interpreted and compiled paths. [Current profile coverage](evidence/mode-benchmarks/source-coverage.csv) · [Current timings](evidence/mode-benchmarks/native-benchmark.txt) · [Two-peak spectrum](evidence/mode-benchmarks/peak-objective.md).
 
 ### What changed in TFCE
 

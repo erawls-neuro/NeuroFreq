@@ -1,12 +1,16 @@
-function [Z, info] = hnf_robfisher(R, opts)
+function [Z, info] = hnf_robfisher(R, varargin)
 % HNF_ROBFISHER  Stable real Fisher atanh transform with explicit boundary policy.
+%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
 %   opts.boundary='error' (default), 'clip', or 'allow' (+/-Inf at +/-1).
 %   opts.margin=[]: eps(class(R)) when clipping; strictly in (0,1).
 %   opts.tolerance=[]: 8*eps for roundoff overshoots; larger violations error.
 %   Clipping is an estimator choice and never activates without 'clip'.
-if nargin < 2, opts = []; end
+[positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,1,1); %#ok<ASGLU>
+opts = positional{1};
+if argumentCount < 2, opts = []; end
 hnf_aux_real(R);
 o = hnf_aux_options(opts,struct('boundary','error','margin',[],'tolerance',[]));
+if ~enabled && (~isstruct(opts) || ~isfield(opts,'boundary')), o.boundary='allow'; end
 if isempty(o.margin), o.margin = eps(class(R)); end
 if isempty(o.tolerance), o.tolerance = 8*eps(class(R)); end
 if ~any(strcmp(o.boundary,{'error','clip','allow'})) || ...
@@ -31,6 +35,10 @@ elseif strcmp(o.boundary,'allow')
 else
     changed = false(size(R));
 end
-Z = 0.5 .* (log1p(R)-log1p(-R));
+if enabled
+    Z=0.5.*(log1p(R)-log1p(-R));
+else
+    Z=atanh(R);
+end
 if nargout > 1, info = struct('clippedCount',nnz(changed),'boundaryCount',nnz(boundary)); end
 end

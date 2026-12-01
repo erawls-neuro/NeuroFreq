@@ -1,4 +1,4 @@
-function [EEG, info] = nf_filter(EEG, lowpass, highpass, notch, targetRate)
+function [EEG, info] = nf_filter(EEG, varargin)
 % NF_FILTER  Filter and resample raw M/EEG.
 %
 % [EEG, INFO] = NF_FILTER(EEG, LOWPASS, HIGHPASS, NOTCH, TARGETRATE)
@@ -7,15 +7,18 @@ function [EEG, info] = nf_filter(EEG, lowpass, highpass, notch, targetRate)
 % compatibility with the released NeuroFreq helper. Use 0 or [] to disable
 % an operation. NOTCH uses a +/-2-Hz stop band. A notch wholly above the
 % retained low-pass band is skipped and recorded as redundant.
+% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
 
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,1,4); %#ok<NASGU>
+[lowpass, highpass, notch, targetRate] = args{:};
 nf_validate_eeg(EEG);
 
-if nargin < 2
+if inputCount < 2
     lowpass = 45;
 elseif isempty(lowpass)
     lowpass = 0;
 end
-if nargin < 3
+if inputCount < 3
     highpass = 0.3;
 elseif isempty(highpass)
     highpass = 0;
@@ -25,12 +28,12 @@ if lowpass > 0 && highpass > lowpass % tolerate reversed positive cutoffs
     lowpass = highpass;
     highpass = lpt;
 end
-if nargin < 4
+if inputCount < 4
     notch = 60;
 elseif isempty(notch)
     notch = 0;
 end
-if nargin < 5
+if inputCount < 5
     targetRate = 250;
 elseif isempty(targetRate)
     targetRate = 0;

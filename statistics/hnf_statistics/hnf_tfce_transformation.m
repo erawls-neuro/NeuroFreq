@@ -1,8 +1,14 @@
-function enhanced = hnf_tfce_transformation(stat, ChN, E_H, flag_ft)
+function enhanced = hnf_tfce_transformation(stat, ChN, E_H, flag_ft, varargin)
 % EPT expects channel x sample or channel x frequency x time maps.
 % On a regular frequency-time grid, adjacent frequency bins (including
 % the bin itself) replace the electrode-neighbour rows. This counts each
 % bin once and applies the requested [extent height] in either geometry.
+% 'arithmetic','standard' uses direct midpoint arithmetic at every scale. Both
+% modes integrate positive and negative clusters separately.
+[options,guard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
+if ~isempty(options)
+    error('NeuroFreq:ArithmeticOption','Expected an arithmetic name/value pair.');
+end
 if ~isreal(stat) || any(~isfinite(stat(:)))
     error('NeuroFreq:UndefinedTFCE', ...
         'TFCE requires finite real statistics. Inspect constant features, inputs and model fits.');

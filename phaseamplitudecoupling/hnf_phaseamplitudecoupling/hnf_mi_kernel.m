@@ -1,13 +1,18 @@
-function mi = hnf_mi_kernel(phas, pow, nbin, use_mex)
+function mi = hnf_mi_kernel(phas, pow, nbin, varargin)
+% HNF_MI_KERNEL  Select the native or interpreted modulation-index evaluator.
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
-if nargin < 4 || isempty(use_mex)
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,3,1); %#ok<NASGU>
+use_mex = args{1};
+if inputCount < 4 || isempty(use_mex)
     use_mex = true;
 end
 
 phas_d = double(phas);
 pow_d  = double(pow);
 
-if use_mex && hnf_mex_available('hnf_mi_mex')
+if use_mex && hnf_arithmetic_enabled() && hnf_mex_available('hnf_mi_mex')
     try
         mi = hnf_mi_mex(phas_d, pow_d, nbin);
     catch failure

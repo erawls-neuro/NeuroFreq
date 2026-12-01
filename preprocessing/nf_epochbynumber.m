@@ -1,20 +1,23 @@
-function [EEG, indices, com, info] = nf_epochbynumber(EEG, epochs, xmin, xmax)
+function [EEG, indices, com, info] = nf_epochbynumber(EEG, varargin)
 % NF_EPOCHBYNUMBER  Select and crop EEGLAB epochs without rebuilding events.
 %
 % [EEG, INDICES, COM, INFO] = NF_EPOCHBYNUMBER(EEG, EPOCHS, XMIN, XMAX)
 % preserves the requested epoch order, crops to the requested time window,
 % and keeps EEG.etc.behavior aligned when that metadata is present.
+% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
 
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,1,3); %#ok<NASGU>
+[epochs, xmin, xmax] = args{:};
 nf_validate_epoched_eeg(EEG);
 originalTrials = EEG.trials;
 
-if nargin < 2 || isempty(epochs)
+if inputCount < 2 || isempty(epochs)
     epochs = 1:originalTrials;
 end
-if nargin < 3 || isempty(xmin)
+if inputCount < 3 || isempty(xmin)
     xmin = EEG.xmin;
 end
-if nargin < 4 || isempty(xmax)
+if inputCount < 4 || isempty(xmax)
     xmax = EEG.xmax;
 end
 

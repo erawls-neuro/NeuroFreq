@@ -1,5 +1,6 @@
-function [y, info] = hnf_robnorm(x, dim, opts)
+function [y, info] = hnf_robnorm(x, varargin)
 % HNF_ROBNORM  Scaled Euclidean vector norm along one dimension.
+%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
 %   Y = HNF_ROBNORM(X,DIM,OPTS), DIM defaults to first nonsingleton axis.
 %   This computes vector 2-norms, not matrix spectral norms.
 %   Options: nanPolicy='propagate' (default)|'omit',
@@ -9,15 +10,18 @@ function [y, info] = hnf_robnorm(x, dim, opts)
 %   and underflow. A mathematically unrepresentable norm obeys overflow.
 %   An input Inf produces Inf; NaN dominates unless omitted. Empty or
 %   all-omitted slices have norm zero. Full CPU single/double supported.
+[positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,1,2); %#ok<ASGLU>
+dim = positional{1};
+opts = positional{2};
 id = 'hnf_robnorm';
-if nargin < 2, dim = []; end
-if nargin < 3, opts = []; end
+if argumentCount < 2, dim = []; end
+if argumentCount < 3, opts = []; end
 % String flags follow the native missing-data convention: only NaNs are
 % omitted by 'omitnan', and an input Inf retains its mathematical meaning.
 % The default policy can use the same fused real-array reduction. Resolve
 % exceptional slices with the policy implementation below to retain its
 % distinct missing-data and output-overflow messages.
-if isempty(opts) && nargout<=1 && numel(x)>=65536 && isreal(x) && ...
+if enabled && isempty(opts) && nargout<=1 && numel(x)>=65536 && isreal(x) && ...
         isfloat(x) && ~issparse(x) && ~isa(x,'gpuArray') && ...
         exist('hnf_mex_available','file')==2 && hnf_mex_available('hnf_scaled_length_mex')
     y=hnf_scaled_length(x,dim,'includenan',false);
@@ -44,13 +48,19 @@ if strcmp(o.nanPolicy,'omit'), x(isnan(x)) = 0; end
 if size(x,dim) == 0
     y = sum(real(x),dim);
 else
-    [scale,root,nanSlice,infSlice] = elem_normparts(x,dim);
-    y = scale.*root;
+    if enabled
+        [scale,root,nanSlice,infSlice]=elem_normparts(x,dim);
+        y=scale.*root;
+    else
+        y=sqrt(sum(abs(x).^2,dim));
+        nanSlice=any(isnan(x),dim); infSlice=any(isinf(x),dim);
+    end
     y(infSlice & ~nanSlice) = Inf; y(nanSlice) = NaN;
     y = elem_range(y,~nanSlice & ~infSlice,false(size(y)),o,id);
 end
 if nargout > 1
-    info = struct('method','scaled-euclidean','dimension',dim, ...
+    method='native'; if enabled, method='scaled-euclidean'; end
+    info = struct('method',method,'dimension',dim, ...
         'nonfiniteInput',inputCount,'nonfiniteOutput',nnz(~isfinite(y)));
 end
 end

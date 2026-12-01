@@ -1,4 +1,4 @@
-function [handle,Zi,grid,Xi,Yi] = hnf_topoplot(Values,loc_file,varargin)
+function [handle,Zi,grid,Xi,Yi] = hnf_topoplot(Values, varargin)
 % TOPOPLOT - plot a topographic map of a scalp data field in a 2-D circular view 
 %              (looking down at the top of the head) using interpolation on a fine 
 %              cartesian grid. Can also show specified channel location(s), or return 
@@ -219,6 +219,10 @@ function [handle,Zi,grid,Xi,Yi] = hnf_topoplot(Values,loc_file,varargin)
 %
 %%%%%%%%%%%%%%%%%%%%%%%% Set defaults %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %
+% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+
+[args, inputCount, arithmeticGuard, ~, varargin] = hnf_arithmetic_arguments(varargin,1,1); %#ok<NASGU>
+loc_file = args{1};
 icadefs                 % read defaults MAXTOPOPLOTCHANS and DEFAULT_ELOC and BACKCOLOR
 if ~exist('BACKCOLOR')  % if icadefs.m does not define BACKCOLOR
    BACKCOLOR = [.93 .96 1];  % EEGLAB standard
@@ -308,14 +312,14 @@ end
 % calling topoplot from Fieldtrip
 % -------------------------------
 fieldtrip = 0;
-if nargin < 2, loc_file = []; end
+if inputCount < 2, loc_file = []; end
 if isstruct(Values) || ~isstruct(loc_file), fieldtrip == 1; end
 if ischar(loc_file), if exist(loc_file) ~= 2, fieldtrip == 1; end; end
 if fieldtrip
     error('Wrong calling format, are you trying to use the topoplot Fieldtrip function?');
 end
 
-nargs = nargin;
+nargs = inputCount + numel(varargin);
 if nargs == 1
   if ischar(Values)
     if any(strcmp(lower(Values),{'example','demo'}))

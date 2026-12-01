@@ -1,5 +1,6 @@
-function [P, info] = hnf_robprob(X, dim, opts)
+function [P, info] = hnf_robprob(X, varargin)
 % HNF_ROBPROB  Scale-safe normalization of nonnegative weights.
+%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
 %   P = hnf_robprob(X,dim,opts) normalizes along dim (first nonsingleton).
 %   opts.pseudocount = 0: additive count in the SAME UNITS as X.
 %   opts.negative = 'error' | 'clip': negative weights require explicit repair.
@@ -7,8 +8,11 @@ function [P, info] = hnf_robprob(X, dim, opts)
 %   Inputs must be finite real full CPU single/double. No implicit omission.
 %   Scaling avoids sum overflow even for weights near realmax. Positive
 %   probabilities below the representable range can underflow to zero.
-if nargin < 2, dim = []; end
-if nargin < 3, opts = []; end
+[positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,1,2); %#ok<ASGLU>
+dim = positional{1};
+opts = positional{2};
+if argumentCount < 2, dim = []; end
+if argumentCount < 3, opts = []; end
 hnf_aux_real(X); dim = hnf_aux_dim(X,dim);
 o = hnf_aux_options(opts,struct('pseudocount',0,'negative','error','zero','error'));
 if ~isscalar(o.pseudocount) || ~isnumeric(o.pseudocount) || ...
@@ -25,8 +29,12 @@ if any(negative(:))
 end
 if size(X,dim) == 0, error('hnf:Empty','Cannot normalize an empty probability axis.'); end
 pc = cast(o.pseudocount,'like',X);
-scale = max(max(X,[],dim),pc); scale(scale == 0) = 1;
-W = X ./ scale + pc ./ scale;
+if enabled
+    scale=max(max(X,[],dim),pc); scale(scale==0)=1;
+    W=X./scale+pc./scale;
+else
+    W=X+pc;
+end
 mass = sum(W,dim); zero = mass == 0;
 if any(zero(:)) && strcmp(o.zero,'error')
     error('hnf:ZeroMass','A probability slice has zero total mass.');

@@ -1,4 +1,4 @@
-function tfce = nf_glm_TFCE(dataX, dataY, chanlocs, faxis, taxis, nperm, par)
+function tfce = nf_glm_TFCE(dataX, dataY, varargin)
 % Simple permutation tests assume independent, exchangeable observations.
 % Pooled repeated trials across participants require a subject-aware design.
 
@@ -37,7 +37,12 @@ function tfce = nf_glm_TFCE(dataX, dataY, chanlocs, faxis, taxis, nperm, par)
 % tfce.designTab  : original design table (if provided)
 % tfce.droppedVars: nonnumeric variables dropped from table design
 %
+% 'arithmetic','robust' or 'arithmetic','standard' selects the arithmetic used throughout this call.
+[varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
+tfce = local_compute(dataX, dataY, varargin{:});
+end
 
+function tfce = local_compute(dataX, dataY, chanlocs, faxis, taxis, nperm, par)
 if nargin < 7 || isempty(par)
     par = 0;
 end
@@ -157,7 +162,7 @@ p = min(p, pmax);
 
 sgn = sign(tfce.tstat);
 
-tfce.z_vals = sgn .* (sqrt(2) .* erfcinv(p));
+tfce.z_vals = sgn .* hnf_stats_zfromp(p);
 
 if ~isempty(taxis)
     e3 = 1;
@@ -500,7 +505,7 @@ p = min(p, pmax);
 
 sgn = sign(r.tstat);
 
-r.z_vals = sgn .* (sqrt(2) .* erfcinv(p));
+r.z_vals = sgn .* hnf_stats_zfromp(p);
 
 if ~isempty(taxis)
     e3 = 1;

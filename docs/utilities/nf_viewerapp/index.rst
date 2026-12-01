@@ -8,6 +8,11 @@ NeuroFreq includes a viewer app that allows interacting with TF structures for M
    
   viewer = nf_run('nf_viewerapp',TF);
 
+Append ``'arithmetic','standard'`` to use conventional means and unscaled scalp
+interpolation. The viewer retains this choice for each redraw, including
+callbacks invoked after ``nf_run`` returns. With no explicit option, the
+viewer inherits its caller's arithmetic mode.
+
 Where 1) TF is the output of nf_tftransform (single subject) or of nf_aggregate (multi-subject).
 
 In Octave this call opens a regular figure and returns its handle. Supply a

@@ -1,16 +1,33 @@
-function t = hnf_permuted_t_map(data, draw, useNative, nA)
+function t = hnf_permuted_t_map(data, draw, useNative, varargin)
 % The outer permutation loop draws the random assignment once. The MEX
 % and MATLAB backends receive the same assignment, including on fallback.
 % Omitting nA selects a sign flip. Supplying it selects the two-group test.
 % Serial loops pass the local eligibility decision. Parallel loops pass
 % the exact MEX file selected on the client (empty when native is off).
+[varargin, arithmeticGuard, useRobust] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
+if numel(varargin)>1, error('NeuroFreq:PermutationInputs','Expected at most one group size.'); end
+oneSample = isempty(varargin);
+if ~oneSample, nA = varargin{1}; end
+if ~useRobust
+    % The optional native t kernel always scales its inputs. Conventional
+    % t statistics use the same drawn signs or labels with native mean/var.
+    if oneSample
+        signed = data .* draw;
+        t = mean(signed,1) ./ (std(signed,0,1) ./ sqrt(size(data,1)));
+    else
+        a = data(draw(1:nA),:,:,:);
+        b = data(draw(nA+1:end),:,:,:);
+        t = (mean(a,1)-mean(b,1)) ./ sqrt(var(a,0,1)/nA + var(b,0,1)/size(b,1));
+    end
+    return
+end
 if ischar(useNative)
     useNative = ~isempty(useNative) && exist('hnf_permuted_t_mex','file') == 3 && ...
         strcmp(which('hnf_permuted_t_mex'),useNative);
 end
 if useNative
     try
-        if nargin == 3
+        if oneSample
             t = hnf_permuted_t_mex(data,draw);
         else
             t = hnf_permuted_t_mex(data,draw,nA);
@@ -28,7 +45,7 @@ if useNative
         end
     end
 end
-if nargin == 3
+if oneSample
     signed = hnf_stats_scale(data) .* draw;
     origin = signed(1,:,:,:);
     centered = signed-origin;

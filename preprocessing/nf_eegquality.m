@@ -30,7 +30,9 @@ function [quality, figureHandle] = nf_eegquality(EEG_preclean, EEG_postclean, va
 %
 % QUALITY preserves criterion-level measurements and flags. The dashboard
 % does not collapse recording quality into a single score.
+% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
 
+[varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
 nf_validate_eeg(EEG_preclean, 'EEG_preclean');
 nf_validate_eeg(EEG_postclean, 'EEG_postclean');
 
@@ -622,7 +624,8 @@ function [features, availability] = nf_window_features(data, sampleRate, thresho
 nonfinite = ~isfinite(data);
 nonfiniteFraction = mean(nonfinite, 2);
 native = false;
-if numel(data)>=1024 && ~any(nonfinite(:)) && max(abs(data(:)))<=realmax/4 && ...
+robust = hnf_arithmetic_enabled();
+if robust && numel(data)>=1024 && ~any(nonfinite(:)) && max(abs(data(:)))<=realmax/4 && ...
         exist('hnf_qc_window_mex','file')==3 && ...
         (~exist('hnf_mex_available','file') || hnf_mex_available('hnf_qc_window_mex'))
     try
@@ -654,7 +657,7 @@ muscleAvailable = any(muscleMask) && any(muscleReferenceMask);
 if muscleAvailable
     musclePower = mean(spectralPower(:, muscleMask), 2);
     muscleReferencePower = mean(spectralPower(:, muscleReferenceMask), 2);
-    muscleRatioDb = 10 .* (log10(max(musclePower,realmin)) - log10(max(muscleReferencePower,realmin)));
+    muscleRatioDb = nf_power_ratio_db(musclePower,muscleReferencePower,robust);
 else
     muscleRatioDb = nan(size(data, 1), 1);
 end
@@ -669,7 +672,7 @@ lineAvailable = logical(thresholds.lineEvaluationEnabled) && ...
 if lineAvailable
     linePower = mean(spectralPower(:, lineMask), 2);
     sidePower = mean(spectralPower(:, sideMask), 2);
-    lineRatioDb = 10 .* (log10(max(linePower,realmin)) - log10(max(sidePower,realmin)));
+    lineRatioDb = nf_power_ratio_db(linePower,sidePower,robust);
 else
     lineRatioDb = nan(size(data, 1), 1);
 end
@@ -685,6 +688,16 @@ features.nonfiniteFraction = nonfiniteFraction;
 availability = struct();
 availability.muscle = muscleAvailable;
 availability.lineNoise = lineAvailable;
+end
+
+function ratio = nf_power_ratio_db(power,reference,robust)
+power = max(power,realmin);
+reference = max(reference,realmin);
+if robust
+    ratio = 10*(log10(power)-log10(reference));
+else
+    ratio = 10*log10(power./reference);
+end
 end
 
 function data = nf_common_average(data)
@@ -713,7 +726,7 @@ end
 function correlation = nf_spatial_correlation(data)
 % Per-channel scale cancels in Pearson correlations. Only exactly
 % constant rows have undefined energy, regardless of recording units.
-data = nf_scaled_rows(data);
+if hnf_arithmetic_enabled(), data = nf_scaled_rows(data); end
 data = data - mean(data,2);
 energy = sqrt(sum(data.^2,2));
 valid = energy > 0;
@@ -741,7 +754,8 @@ if sampleCount < 2
 end
 
 % Common channel gain cancels from each within-channel band ratio.
-data = nf_linear_detrend(nf_scaled_rows(data));
+if hnf_arithmetic_enabled(), data = nf_scaled_rows(data); end
+data = nf_linear_detrend(data);
 taper = nf_hann(sampleCount);
 data = data .* taper;
 nfft = max(8, 2 ^ nextpow2(sampleCount));
@@ -800,7 +814,12 @@ if ~psd.available
     return
 end
 
-logPowerSum = -inf(channelCount,oneSidedCount);
+robust = hnf_arithmetic_enabled();
+if robust
+    powerSum = -inf(channelCount,oneSidedCount); % Log sum of segment powers
+else
+    powerSum = zeros(channelCount,oneSidedCount);
+end
 validSegmentCount = zeros(channelCount, 1);
 
 for segmentIndex = 1:segmentCount
@@ -815,25 +834,35 @@ for segmentIndex = 1:segmentCount
     % Average linear powers, maintaining a log-sum independently at each
     % frequency. A loud window at one frequency cannot erase a quiet one
     % at a different frequency merely through the choice of a common scale.
-    [scaled,scale] = nf_scaled_rows(data);
-    segmentPower = nf_periodogram(scaled,EEG.srate,nfft);
     validChannels = originalFinite > 0;
-    incoming = log(segmentPower(validChannels,:))+2*log(scale(validChannels));
-    previous = logPowerSum(validChannels,:);
-    top = max(previous,incoming);
-    supported = isfinite(top);
-    top(supported) = top(supported)+log1p(exp(-abs(previous(supported)-incoming(supported))));
-    logPowerSum(validChannels,:) = top;
+    if robust
+        [scaled,scale] = nf_scaled_rows(data);
+        segmentPower = nf_periodogram(scaled,EEG.srate,nfft);
+        incoming = log(segmentPower(validChannels,:))+2*log(scale(validChannels));
+        previous = powerSum(validChannels,:);
+        top = max(previous,incoming);
+        supported = isfinite(top);
+        top(supported) = top(supported)+log1p(exp(-abs(previous(supported)-incoming(supported))));
+        powerSum(validChannels,:) = top;
+    else
+        segmentPower = nf_periodogram(data,EEG.srate,nfft);
+        powerSum(validChannels,:) = powerSum(validChannels,:)+segmentPower(validChannels,:);
+    end
     validSegmentCount(validChannels) = validSegmentCount(validChannels)+1;
 end
 
-channelDb = (10/log(10))*(logPowerSum(:,frequencyMask)-log(max(validSegmentCount,1)));
-channelDb(channelDb==-Inf) = 10*log10(realmin);
+if robust
+    channelDb = (10/log(10))*(powerSum(:,frequencyMask)-log(max(validSegmentCount,1)));
+    channelDb(channelDb==-Inf) = 10*log10(realmin);
+else
+    meanPower = powerSum(:,frequencyMask)./max(validSegmentCount,1);
+    channelDb = 10*log10(max(meanPower,realmin));
+end
 channelDb(validSegmentCount == 0,:) = NaN;
 psd.frequencies = frequencies(frequencyMask);
 psd.channelDb = channelDb;
 envelopes = [];
-if exist('hnf_qc_percentiles_mex','file') == 3 && ...
+if robust && exist('hnf_qc_percentiles_mex','file') == 3 && ...
         (~exist('hnf_mex_available','file') || hnf_mex_available('hnf_qc_percentiles_mex'))
     try
         envelopes = hnf_qc_percentiles_mex(channelDb);
@@ -996,15 +1025,22 @@ pca.reason = 'Fixed earlier-stage PCA basis projected onto both matched stages.'
 pca.nSamples = size(preData, 2);
 pca.rank = rankValue;
 pca.basis = vectors(:, 1:leadingCount);
-pca.eigenvalues = (sqrt(eigenvalues(1:leadingCount)).*preScale).^2;
+
 pca.explainedPercent = explained(1:leadingCount);
 pca.candidateIndex = candidateIndex;
 pca.candidateBasisMap = candidate;
 pca.candidateExplainedPercent = explained(candidateIndex);
 pca.candidatePreRms = sqrt(preVariance)*preScale;
 pca.candidatePostRms = sqrt(postVariance)*postScale;
-pca.candidatePreVariance = pca.candidatePreRms^2;
-pca.candidatePostVariance = pca.candidatePostRms^2;
+if hnf_arithmetic_enabled()
+    pca.eigenvalues = (sqrt(eigenvalues(1:leadingCount)).*preScale).^2;
+    pca.candidatePreVariance = pca.candidatePreRms^2;
+    pca.candidatePostVariance = pca.candidatePostRms^2;
+else
+    pca.eigenvalues = eigenvalues(1:leadingCount);
+    pca.candidatePreVariance = preVariance;
+    pca.candidatePostVariance = postVariance;
+end
 pca.candidatePreScaledMap = candidate .* pca.candidatePreRms;
 pca.candidatePostScaledMap = candidate .* pca.candidatePostRms;
 pca.frontality = frontality;
@@ -1016,6 +1052,12 @@ function [data,scale] = nf_scaled_pca_data(data)
 % First remove the common offset in the original units. Scaling by a
 % large DC baseline before differencing would lose electrode contrasts.
 % Near realmax, scale first to keep opposite-sign differences representable.
+if ~hnf_arithmetic_enabled()
+    scale = 1;
+    data = nf_common_average(data);
+    data = data-mean(data,2);
+    return
+end
 initialScale = 1;
 if max(abs(data(:)))>realmax/4
     initialScale = max(abs(data(:)));
@@ -2429,8 +2471,13 @@ else
 end
 
 if pca.available && pca.candidatePreRms > 0
-    relative = pca.candidatePostRms / pca.candidatePreRms;
-    change.pcaCandidateVariancePercent = 100*(relative-1)*(relative+1);
+    if hnf_arithmetic_enabled()
+        relative = pca.candidatePostRms / pca.candidatePreRms;
+        change.pcaCandidateVariancePercent = 100*(relative-1)*(relative+1);
+    else
+        change.pcaCandidateVariancePercent = 100*(pca.candidatePostVariance- ...
+            pca.candidatePreVariance)/pca.candidatePreVariance;
+    end
 else
     change.pcaCandidateVariancePercent = NaN;
 end

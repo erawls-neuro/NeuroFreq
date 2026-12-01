@@ -1,16 +1,17 @@
-function fig = nf_viewerapp(TF,mode,palette)
+function fig = nf_viewerapp(TF,varargin)
 % NF_VIEWERAPP  Explore a NeuroFreq TF structure in a regular Octave figure.
 %   fig = nf_run('nf_viewerapp',TF,'phase');
-%   fig = nf_viewerapp(TF,mode,colormap);
+%   fig = nf_viewerapp(TF,mode,colormap,'arithmetic','standard');
 % Modes and the optional colormap have the same meanings as in nf_viewerapp.
 % Click the TF map to pick a time/frequency bin, or a site to pick a sensor.
 % Arrows step through time/frequency. A/D select a sensor, Z/X an observation.
 % M/N find the global maximum/minimum; Shift+M/N restrict the search to the
 % current sensor. L toggles the log-frequency axis, C toggles the crosshairs.
 % In a noninteractive graphics toolkit only the plot is available.
-if nargin < 2, mode = []; end
-if nargin < 3 || isempty(palette), palette = 'viridis'; end
-data = nf_viewer_data(TF,mode);
+[args,~,arithmetic] = nf_viewer_options(varargin,2);
+[mode,palette] = args{:};
+if isempty(palette), palette = 'viridis'; end
+data = nf_viewer_data(TF,mode,'arithmetic',arithmetic);
 if ischar(palette) && strcmpi(palette,'parula') && isempty(which('parula'))
     warning('NeuroFreq:OctaveColormap','Octave has no parula colormap. Using viridis.');
     palette = 'viridis';
@@ -120,12 +121,12 @@ end
         set(tf,'ButtonDownFcn',@pickBin,'YScale',frequencyScale);
         title(tf,sprintf('%s, observation %d/%d',data.chanlocs(s).labels,o,count(4)),'Interpreter','none');
         xlabel(tf,'Time (ms)'); ylabel(tf,'Frequency (Hz)'); colorbar(tf);
-        series = nf_viewer_pool(plane,1,data.angular);
-        spectrum = nf_viewer_pool(plane,2,data.angular);
+        series = nf_viewer_pool(plane,1,data.angular,data.robust);
+        spectrum = nf_viewer_pool(plane,2,data.angular,data.robust);
         plot(time,data.t,series); xlabel(time,'Time (ms)'); ylabel(time,data.measure);
         plot(freq,data.f,spectrum); xlabel(freq,'Frequency (Hz)'); ylabel(freq,data.measure);
         scalp = data.ctf(:,fi,ti,o);
-        drawScalp(topo,data.chanlocs,scalp,data.pillow,data.angular,s,@pickSite);
+        drawScalp(topo,data.chanlocs,scalp,data.pillow,data.angular,s,@pickSite,data.robust);
         title(topo,sprintf('%g ms, %g Hz, %s = %.4g',data.t(ti),data.f(fi),data.measure,scalp(s)));
         set(freq,'XScale',frequencyScale);
         set([tf topo],'CLim',limits);
@@ -133,7 +134,7 @@ end
     end
 end
 
-function drawScalp(ax,locs,values,pillow,angular,selected,pick)
+function drawScalp(ax,locs,values,pillow,angular,selected,pick,robust)
 % EEGLAB polar coordinates use theta=0 at the nose and +90 to the right.
 if pillow, first = 'X'; second = 'Y'; else, first = 'theta'; second = 'radius'; end
 x = nan(size(values)); y = x;
@@ -157,7 +158,7 @@ else
             radius = max([.5; hypot(x(valid),y(valid))]);
             xi = linspace(-radius,radius,67); yi = xi;
         end
-        [X,Y,Z] = nf_viewer_scalp(x(valid),y(valid),values(valid),xi,yi,angular);
+        [X,Y,Z] = nf_viewer_scalp(x(valid),y(valid),values(valid),xi,yi,angular,robust);
         if ~pillow, Z(hypot(X,Y)>radius) = NaN; end
         height = zeros(size(Z)); height(~isfinite(Z)) = NaN;
         surface(ax,X,Y,height,Z,'EdgeColor','none','FaceColor','interp'); view(ax,2);

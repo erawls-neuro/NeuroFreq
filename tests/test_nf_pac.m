@@ -5,6 +5,7 @@ function test_nf_pac()
 root = fileparts(fileparts(mfilename('fullpath')));
 oldPath = path; oldRng = rng;
 cleanup = onCleanup(@() restore(oldPath,oldRng)); %#ok<NASGU>
+addpath(fullfile(root,'helpers','robustarithmetic'));
 addpath(genpath(fullfile(root,'phaseamplitudecoupling')));
 addpath(fullfile(root,'setutilities','hnf_setutilities'),fullfile(root,'timefrequency','hnf_timefrequency'));
 names = {'hnf_mvl_mex','hnf_mi_mex','hnf_circ_corrcl_mex','hnf_surr_timeshift_mex'};

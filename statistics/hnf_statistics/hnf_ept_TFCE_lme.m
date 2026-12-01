@@ -1,4 +1,4 @@
-function Results = hnf_ept_TFCE_lme(data1, data2, subID, chanlocs, varargin)
+function Results = hnf_ept_TFCE_lme(data1, data2, subID, varargin)
 % EPT_TFCE_LME  TFCE-corrected mass-univariate mixed-effects regression.
 %
 % Outputs:
@@ -8,6 +8,12 @@ function Results = hnf_ept_TFCE_lme(data1, data2, subID, chanlocs, varargin)
 %   Results.fixedNames
 
 % Defaults
+% 'arithmetic','robust' or 'arithmetic','standard' selects the arithmetic used throughout this call.
+[varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
+Results = local_compute(data1, data2, subID, varargin{:});
+end
+
+function Results = local_compute(data1, data2, subID, chanlocs, varargin)
 E_H = [0.66 2];
 nPerm = 1000;
 flag_ft = 0;

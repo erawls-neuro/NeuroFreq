@@ -1,4 +1,4 @@
-function tfRes = nf_cwt(data,Fs,verbose)
+function tfRes = nf_cwt(data, Fs, varargin)
 % NF_CWT  Analytic Morlet time-frequency transform of a 1D, 2D or 3D dataset.
 %
 % GENERAL
@@ -27,10 +27,14 @@ function tfRes = nf_cwt(data,Fs,verbose)
 % 2) Fs: sampling rate of signal, in Hz (REQUIRED)
 % 3) verbose: print verbose output? 0 or 1, defaults to 0
 %
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
-narginchk(2,3);
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,1); %#ok<NASGU>
+verbose = args{1};
+narginchk(2,Inf);
 data = hnf_tf_input(data, Fs);
-if nargin < 3 || isempty(verbose), verbose = 0; end
+if inputCount < 3 || isempty(verbose), verbose = 0; end
 [nChan,nTimes,nTrls] = size(data);
 if exist('OCTAVE_VERSION','builtin')
     transform = @hnf_octave_amor;
@@ -48,7 +52,8 @@ for trial = 1:nTrls
         % Ordinary EEG uses the established single-precision transform.
         % Preserve finite double range for traces outside single precision.
         maxValue = max(max(abs(real(epoch))),max(abs(imag(epoch))));
-        if maxValue > realmax('single')/(2*nTimes) || (maxValue > 0 && maxValue < realmin('single'))
+        if hnf_arithmetic_enabled() && (maxValue > realmax('single')/(2*nTimes) || ...
+                (maxValue > 0 && maxValue < realmin('single')))
             epoch = double(epoch);
         else
             epoch = single(epoch);

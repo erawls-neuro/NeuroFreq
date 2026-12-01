@@ -1,8 +1,9 @@
-function values = hnf_cauchy(freqs, center, height, halfWidth)
+function values = hnf_cauchy(freqs, center, height, halfWidth, varargin)
 % HNF_CAUCHY  Lorentzian peak of a given height and half-width at half-height.
-if isscalar(center) && isscalar(height) && isscalar(halfWidth)
-    values = reshape(hnf_peak_values(freqs(:).',center,height,halfWidth,'cauchy'),size(freqs));
-else
-    values = height./(1+((freqs-center)./halfWidth).^2);
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
+if ~isempty(varargin)
+    [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,4,0); %#ok<NASGU>
 end
+values = hnf_peak_values(freqs,center,height,halfWidth,'cauchy');
 end

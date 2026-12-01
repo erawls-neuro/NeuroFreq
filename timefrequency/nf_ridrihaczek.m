@@ -1,4 +1,4 @@
-function tfRes = nf_ridrihaczek(data, Fs, fRes, cwkernel, makePos, verbose)
+function tfRes = nf_ridrihaczek(data, Fs, varargin)
 % NF_RIDRIHACZEK    Calculates time-frequency of an input dataset (1/2/3D) using Cohen's class RID Rihaczek Distribution.
 %
 % GENERAL
@@ -32,13 +32,17 @@ function tfRes = nf_ridrihaczek(data, Fs, fRes, cwkernel, makePos, verbose)
 % 5) makePos: make distribution positive? 0 or 1, defaults to 0 
 % 6) verbose: print verbose output? 0 or 1, defaults to 0
 %
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
-narginchk(2,6);
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,4); %#ok<NASGU>
+[fRes, cwkernel, makePos, verbose] = args{:};
+narginchk(2,Inf);
 data = hnf_tf_input(data, Fs);
-if nargin < 3, fRes = []; end
-if nargin < 4 || isempty(cwkernel), cwkernel = 0.001; end
-if nargin < 5 || isempty(makePos), makePos = 0; end
-if nargin < 6 || isempty(verbose), verbose = 0; end
+if inputCount < 3, fRes = []; end
+if inputCount < 4 || isempty(cwkernel), cwkernel = 0.001; end
+if inputCount < 5 || isempty(makePos), makePos = 0; end
+if inputCount < 6 || isempty(verbose), verbose = 0; end
 validateattributes(cwkernel, {'numeric'}, {'scalar','finite','real','positive'});
 [nChan,nTimes,nTrls] = size(data);
 [nfft,freqs] = hnf_rid_grid(nTimes,Fs,fRes);

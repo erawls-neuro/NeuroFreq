@@ -141,8 +141,9 @@ function [EEG, report, quality, figureHandle] = nf_preprocess(EEG, varargin)
 %   currently performs no BIDS inference, entity naming, metadata writing,
 %   or directory construction.
 %
+% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
 
-
+[varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
 nf_validate_input_eeg(EEG);
 EEG = nf_ensure_event_fields(EEG);
 EEG = nf_normalize_event_types(EEG);
@@ -5124,6 +5125,15 @@ if ~isnumeric(value) || ~isreal(value) || isempty(value) || ...
         '%s must be a finite real square covariance matrix.', name);
 end
 matrix = double(value);
+if hnf_arithmetic_enabled()
+    peak = max(abs(matrix(:)));
+    if peak > realmax/(4*numel(matrix))
+        % Power-of-two rescaling preserves the relative symmetry/PSD tolerances
+        % while bounding raw differences, symmetric sums, trace and eigenvalues.
+        [~,exponent] = log2(peak);
+        matrix = matrix/pow2(1,exponent-1);
+    end
+end
 scale = max(1, norm(matrix, 'fro'));
 symmetryTolerance = 100 * eps(scale) * max(size(matrix));
 if norm(matrix - matrix', 'fro') > symmetryTolerance

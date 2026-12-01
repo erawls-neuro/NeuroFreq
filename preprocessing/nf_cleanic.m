@@ -1,4 +1,4 @@
-function [EEG, info, EEG_preRemoval] = nf_cleanic(EEG, method, aggressive, varargin)
+function [EEG, info, EEG_preRemoval] = nf_cleanic(EEG, varargin)
 % NF_CLEANIC  Fit ICA and classify artifactual components.
 %
 % [EEG, INFO, EEG_PREREMOVAL] = NF_CLEANIC(EEG, METHOD, AGGRESSIVE, ...)
@@ -80,13 +80,16 @@ function [EEG, info, EEG_preRemoval] = nf_cleanic(EEG, method, aggressive, varar
 %   picardMaxIterations   500
 %   picardTolerance       1e-8
 %   runicaStop            1e-7
+% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
 
+[args, inputCount, arithmeticGuard, ~, varargin] = hnf_arithmetic_arguments(varargin,1,2); %#ok<NASGU>
+[method, aggressive] = args{:};
 EEG_preRemoval = [];
 
-if nargin < 2 || isempty(method)
+if inputCount < 2 || isempty(method)
     method = 'iclabel';
 end
-if nargin < 3 || isempty(aggressive)
+if inputCount < 3 || isempty(aggressive)
     aggressive = false;
 end
 
@@ -900,7 +903,7 @@ function [independentIndices, dependentIndices] = ...
     nf_rank_repair_plan(EEG, rankValue)
 data = reshape(EEG.data, EEG.nbchan, []);
 data = double(data);
-data = data - mean(data, 2);
+data = hnf_ica_center(data);
 if any(~isfinite(data(:)))
     error('nf_cleanic:NonfiniteTrainingData', ...
         'ICA training data contain NaN or Inf values.');

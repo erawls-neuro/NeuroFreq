@@ -1,4 +1,4 @@
-function mvl = hnf_mvl_vec(phas, pow)
+function mvl = hnf_mvl_vec(phas, pow, varargin)
 % MVL_VEC    Fully vectorized Mean Vector Length (MVL) computation.
 %
 % MVL = | mean( pow .* exp(1i * phas), 1 ) |
@@ -18,9 +18,14 @@ function mvl = hnf_mvl_vec(phas, pow)
 %   - No NaN-handling beyond what MATLAB mean() does by default.
 %   - Designed to be MEX-friendly: no loops, no I/O, pure arithmetic.
 %
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
 
 % Basic checks
+if ~isempty(varargin)
+    [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,0); %#ok<NASGU>
+end
 if ~isequal(size(phas), size(pow))
     error('mvl_vec: phas and pow must have the same size');
 end
@@ -59,15 +64,19 @@ pow_mat  = reshape(pow_d,  [nSamples, nVars]);
 % Complex weighted vectors
 % Scale each series before summing, so a representable mean of large
 % amplitudes does not overflow. Magnitude is homogeneous in the weights.
-scale = max(abs(pow_mat),[],1);
-scale(scale == 0) = 1;
-z = bsxfun(@rdivide,pow_mat,scale) .* exp(1i .* phas_mat);
+if hnf_arithmetic_enabled()
+    scale = max(abs(pow_mat),[],1);
+    scale(scale == 0) = 1;
+    z = bsxfun(@rdivide,pow_mat,scale) .* exp(1i .* phas_mat);
 
-% Average across samples (first dimension)
-z_mean = mean(z, 1);                  % [1 x nVars]
+    % Average across samples (first dimension)
+    z_mean = mean(z, 1);                  % [1 x nVars]
 
-% MVL is magnitude of the mean vector
-mvl_vec = scale .* abs(z_mean);                % [1 x nVars]
+    % MVL is magnitude of the mean vector
+    mvl_vec = scale .* abs(z_mean);                % [1 x nVars]
+else
+    mvl_vec = abs(sum(pow_mat .* exp(1i .* phas_mat),1) ./ nSamples);
+end
 
 % Reshape back to original trailing dimensions
 out_sz    = sz;

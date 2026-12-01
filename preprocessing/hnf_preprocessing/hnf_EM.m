@@ -53,10 +53,13 @@
 % Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
 
-function [last,med1,med2,var1,var2,prior1,prior2]=hnf_EM(vec)
+function [last,med1,med2,var1,var2,prior1,prior2] = hnf_EM(vec, varargin)
 
 % Eric Rawls modified 9/11/2026: reject malformed inputs, but handle expected
 % fitting failures locally below. Do not silently drop IC feature values.
+% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+
+[~, ~, arithmeticGuard, robust] = hnf_arithmetic_arguments(varargin,1,0); %#ok<NASGU>
 if ~isnumeric(vec) || ~isreal(vec) || ~isvector(vec) || numel(vec)<2 ...
         || any(~isfinite(vec(:)))
     error('EM:InvalidInput','Input must be a finite real vector with at least two values.');
@@ -79,7 +82,11 @@ c_MA=1; % Missed Alarm cost
 med=mean(vec);
 standard=std(vec);
 % Same midrange as ADJUST; divide first to avoid overflow in the sum.
-mediana=max(vec)/2+min(vec)/2;
+if robust
+    mediana=max(vec)/2+min(vec)/2;
+else
+    mediana=(max(vec)+min(vec))/2;
+end
 
 alpha1=0.01*(max(vec)-mediana); % initialization parameter/ righthand side
 alpha2=0.01*(mediana-min(vec)); % initialization parameter/ lefthand side
@@ -172,14 +179,19 @@ while any([dif_med_1 dif_med_2 dif_var_1 dif_var_2 ...
         % Eric Rawls modified 9/11/2026: same responsibility calculation in
         % log space. Subtract the larger log density before exponentiating
         % so ordinary density underflow cannot produce 0/0.
-        log1=log(prior1_old)+logBayes(med1_old,var1_old,vec(i));
-        log2=log(prior2_old)+logBayes(med2_old,var2_old,vec(i));
-        logmax=max(log1,log2);
-        if ~isfinite(logmax)
-            error('EM:NumericalFailure','Gaussian log densities exceed floating-point range.');
+        if robust
+            log1=log(prior1_old)+logBayes(med1_old,var1_old,vec(i));
+            log2=log(prior2_old)+logBayes(med2_old,var2_old,vec(i));
+            logmax=max(log1,log2);
+            if ~isfinite(logmax)
+                error('EM:NumericalFailure','Gaussian log densities exceed floating-point range.');
+            end
+            p1=exp(log1-logmax);
+            p2=exp(log2-logmax);
+        else
+            p1=prior1_old*exp(-((vec(i)-med1_old)^2)/(2*var1_old))/sqrt(var1_old);
+            p2=prior2_old*exp(-((vec(i)-med2_old)^2)/(2*var2_old))/sqrt(var2_old);
         end
-        p1=exp(log1-logmax);
-        p2=exp(log2-logmax);
         prior1_i(i)=p1/(p1+p2);
         prior2_i(i)=p2/(p1+p2);
     end
@@ -244,17 +256,28 @@ end
 % Same ADJUST density-intersection equation, centered/scaled only during
 % root calculation to avoid subtracting large squared means. The fitted
 % parameters and returned threshold retain their original units.
-center=med2+gap/2;
-scale=max([sqrt(var1) sqrt(var2) gap]);
-u1=(med1-center)/scale;
-u2=(med2-center)/scale;
-v1=(sqrt(var1)/scale)^2;
-v2=(sqrt(var2)/scale)^2;
+if robust
+    center=med2+gap/2;
+    scale=max([sqrt(var1) sqrt(var2) gap]);
+    u1=(med1-center)/scale;
+    u2=(med2-center)/scale;
+    v1=(sqrt(var1)/scale)^2;
+    v2=(sqrt(var2)/scale)^2;
+else
+    center=0;
+    scale=1;
+    u1=med1; u2=med2;
+    v1=var1; v2=var2;
+end
 if min([v1 v2])<=0
     error('EM:NumericalFailure','Variance ratios exceed floating-point range.');
 end
 k=c_MA/c_FA;
-logratio=log(k)+log(prior1)-log(prior2)+0.5*(log(v2)-log(v1));
+if robust
+    logratio=log(k)+log(prior1)-log(prior2)+0.5*(log(v2)-log(v1));
+else
+    logratio=log(k*prior1/prior2*sqrt(v2/v1));
+end
 a=(v1-v2)/2;
 b=v2*u1-v1*u2;
 c=v1*v2*logratio+(v1*u2^2-v2*u1^2)/2;
@@ -262,9 +285,11 @@ coeffScale=max(abs([a b c]));
 if ~isfinite(coeffScale) || coeffScale==0
     error('EM:NoSeparatingThreshold','No numerically identifiable density intersection.');
 end
-a=a/coeffScale;
-b=b/coeffScale;
-c=c/coeffScale;
+if robust
+    a=a/coeffScale;
+    b=b/coeffScale;
+    c=c/coeffScale;
+end
 
 % Eric Rawls modified 9/11/2026: equal variances give a linear equation.
 % For unequal variances, calculate the original plus-sign root without
@@ -274,6 +299,12 @@ if a==0
         error('EM:NoSeparatingThreshold','The density equation has no unique crossing.');
     end
     soglia1=-c/b;
+elseif ~robust
+    discriminant=b^2-4*a*c;
+    if discriminant<=0
+        error('EM:NoSeparatingThreshold','The weighted densities have no distinct real crossing.');
+    end
+    soglia1=(-b+sqrt(discriminant))/(2*a);
 else
     rad=(u1-u2)^2-2*(v1-v2)*logratio;
     if rad<=0

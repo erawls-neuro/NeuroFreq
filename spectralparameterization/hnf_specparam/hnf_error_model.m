@@ -1,11 +1,15 @@
-function err = hnf_error_model(params, xVals, yVals, guess, guessWeight, peakType)
+function err = hnf_error_model(params, xVals, yVals, guess, guessWeight, varargin)
 % HNF_ERROR_MODEL Peak-model SSE with optional initial-guess penalties.
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
-if nargin < 6, peakType = 'gaussian'; end
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,5,1); %#ok<NASGU>
+peakType = args{1};
+if inputCount < 6, peakType = 'gaussian'; end
 params = reshape(params, [], 3);
 fittedVals = hnf_specparam_peak_model(xVals, params, peakType);
 residual = yVals(:).' - fittedVals;
-err = sum(residual .* residual);
+
 
 weakWeight = 1e2;
 strongWeight = 1e7;
@@ -18,11 +22,10 @@ else
     penaltyWeight = 0;
 end
 
+differences = [];
 if penaltyWeight > 0
-    centerDifference = params(:, 1) - guess(:, 1);
-    heightDifference = params(:, 2) - guess(:, 2);
-    err = err + penaltyWeight .* sum(centerDifference .* centerDifference);
-    err = err + penaltyWeight .* sum(heightDifference .* heightDifference);
+    differences = params(:,1:2) - guess(:,1:2);
 end
+err = hnf_specparam_sse(residual,differences,penaltyWeight);
 
 end

@@ -1,10 +1,12 @@
-function demo_synthetic()
+function demo_synthetic(varargin)
 % DEMO_SYNTHETIC  Compare transforms on the bundled clean and noisy signals.
 dataFile = fullfile(fileparts(mfilename('fullpath')), 'synthetic_dataset.csv');
-nf_run(@compareSignals,dataFile);
+% Append 'arithmetic','standard' to run the complete example with conventional arithmetic.
+nf_run(@compareSignals,dataFile,varargin{:});
 end
 
-function compareSignals(dataFile)
+function compareSignals(dataFile,varargin)
+[~,~,guard] = hnf_arithmetic_arguments(varargin,1,0); %#ok<ASGLU>
 % The first CSV row contains labels. Use the measured time grid and read
 % the two amplitude columns by position, independent of MATLAB release.
 % textscan preserves the supplied numeric values and accepts spaces in headers.

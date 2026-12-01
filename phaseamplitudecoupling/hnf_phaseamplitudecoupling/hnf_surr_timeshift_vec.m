@@ -1,4 +1,4 @@
-function Xs = hnf_surr_timeshift_vec(X, minShift, use_mex)
+function Xs = hnf_surr_timeshift_vec(X, varargin)
 % SURR_TIMESHIFT_VEC    Circular time-shift surrogates
 %
 %   Xs = hnf_surr_timeshift_vec(X)
@@ -30,8 +30,12 @@ function Xs = hnf_surr_timeshift_vec(X, minShift, use_mex)
 %     series are preserved exactly; only the alignment along the
 %     time axis is changed.
 %
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
 % basic checks
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,1,2); %#ok<NASGU>
+[minShift, use_mex] = args{:};
 if ~isreal(X)
     error('surr_timeshift_vec: X must be real-valued');
 end
@@ -43,11 +47,11 @@ end
 
 nSamples = sz(1);
 
-if nargin < 2 || isempty(minShift)
+if inputCount < 2 || isempty(minShift)
     minShift = 1;
 end
 
-if nargin < 3 || isempty(use_mex)
+if inputCount < 3 || isempty(use_mex)
     use_mex = true;
 end
 

@@ -3,6 +3,7 @@ function test_nf_signal_range()
 root = fileparts(fileparts(mfilename('fullpath')));
 oldPath = path; oldRng = rng;
 restore = onCleanup(@() cleanup(oldPath,oldRng)); %#ok<NASGU>
+addpath(fullfile(root,'helpers','robustarithmetic'));
 for d = {'timefrequency','spectralparameterization','phaseamplitudecoupling','setutilities'}
     addpath(genpath(fullfile(root,d{1})));
 end

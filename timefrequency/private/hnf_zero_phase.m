@@ -1,16 +1,25 @@
-function y = hnf_zero_phase(sos, gain, pad, x)
+function y = hnf_zero_phase(sos, gain, pad, x, varargin)
 % Forward-backward filtering in second-order sections. Column boundaries
 % are epoch boundaries. Reflect each end once, as in direct-form filtfilt.
 % A high-order transfer polynomial can become unstable even for a perfectly
 % stable narrowband filter, notably at low EEG frequencies and high Fs.
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
+if ~isempty(varargin)
+    [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,4,0); %#ok<NASGU>
+end
 if size(x,1) <= pad
     error('NeuroFreq:ShortFilterEpoch', ...
         'A %d-sample epoch needs more than %d samples for this filter order.',size(x,1),pad);
 end
 % Distribute the scalar gain over the cascade so early intermediate sections
 % do not amplify a long low-frequency trace before a tiny final gain.
-sos(:,1:3) = sos(:,1:3)*abs(gain)^(1/size(sos,1));
-sos(1,1:3) = sign(gain)*sos(1,1:3);
+if hnf_arithmetic_enabled()
+    sos(:,1:3) = sos(:,1:3)*abs(gain)^(1/size(sos,1));
+    sos(1,1:3) = sign(gain)*sos(1,1:3);
+else
+    sos(1,1:3) = gain*sos(1,1:3);
+end
 if isa(x,'double') && isa(sos,'double') && isreal(sos) && ~issparse(x) && exist('hnf_sosfiltfilt_mex','file')==3 && ...
         exist('hnf_mex_available','file')==2 && hnf_mex_available('hnf_sosfiltfilt_mex')
     try

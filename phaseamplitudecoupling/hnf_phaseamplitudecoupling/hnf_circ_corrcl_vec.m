@@ -1,10 +1,14 @@
-function [rho, pval] = hnf_circ_corrcl_vec(alpha, x, orders)
+function [rho, pval] = hnf_circ_corrcl_vec(alpha, x, varargin)
 % HNF_CIRC_CORRCL_VEC Circular-linear multiple correlation across axis 1.
 % Regress the centered linear variable onto centered sin(alpha), cos(alpha).
 % With optional trial orders [samples, permutations], x is [samples,
 % times*blocks], alpha is [samples,times], and rho is [permutations,
 % times*blocks]. All blocks share phase and the same trial permutation.
-permuted = nargin > 2;
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,1); %#ok<NASGU>
+orders = args{1};
+permuted = inputCount > 2;
 if isempty(alpha) || isempty(x) || ~isreal(alpha) || ~isreal(x)
     error('NeuroFreq:CircInput','Phase and linear observations must be nonempty and real.');
 end
@@ -26,34 +30,41 @@ if nargout > 1, pval = nan(shape); end
 if samples < 3, return; end
 A = reshape(double(alpha),samples,[]);
 X = reshape(double(x),samples,[]);
-% Scaling is independent of trial order. Centering below follows the order
-% of the observations, preserving the single-permutation arithmetic.
-scale = max(abs(X),[],1);
-scale(scale == 0) = 1;
-X = bsxfun(@rdivide,X,scale);
-S = center(sin(A));
-C = center(cos(A));
-sn = sqrt(sum(S.^2,1));
-cn = sqrt(sum(C.^2,1));
-swap = cn > sn;
-tmp = S(:,swap); S(:,swap) = C(:,swap); C(:,swap) = tmp;
-firstNorm = max(sn,cn);
-U = bsxfun(@rdivide,S,firstNorm);
-residual = C - bsxfun(@times,U,sum(U.*C,1));
-secondNorm = sqrt(sum(residual.^2,1));
-V = bsxfun(@rdivide,residual,secondNorm);
-phaseValid = all(isfinite(A),1) & firstNorm > 0 & secondNorm > samples*eps*firstNorm;
 blocks = size(X,2)/size(A,2);
-if blocks > 1
+if hnf_arithmetic_enabled()
+    scale = max(abs(X),[],1);
+    scale(scale == 0) = 1;
+    X = bsxfun(@rdivide,X,scale);
+    S = center(sin(A));
+    C = center(cos(A));
+    sn = sqrt(sum(S.^2,1));
+    cn = sqrt(sum(C.^2,1));
+    swap = cn > sn;
+    tmp = S(:,swap); S(:,swap) = C(:,swap); C(:,swap) = tmp;
+    firstNorm = max(sn,cn);
+    U = bsxfun(@rdivide,S,firstNorm);
+    residual = C - bsxfun(@times,U,sum(U.*C,1));
+    secondNorm = sqrt(sum(residual.^2,1));
+    V = bsxfun(@rdivide,residual,secondNorm);
+    phaseValid = all(isfinite(A),1) & firstNorm > 0 & secondNorm > samples*eps*firstNorm;
     U = repmat(U,1,blocks); V = repmat(V,1,blocks);
     phaseValid = repmat(phaseValid,1,blocks);
+    score = @(v) project(v,U,V,phaseValid);
+else
+    % Textbook circular-linear multiple correlation using three Pearson r's.
+    S = sin(A); S = repmat(S-mean(S,1),1,blocks);
+    C = cos(A); C = repmat(C-mean(C,1),1,blocks);
+    ss = sum(S.^2,1);
+    cc = sum(C.^2,1);
+    rsc = sum(S.*C,1)./sqrt(ss.*cc);
+    score = @(v) direct(v,S,C,ss,cc,rsc);
 end
 if permuted
     for p = 1:size(orders,2)
-        rho(p,:) = project(X(orders(:,p),:),U,V,phaseValid);
+        rho(p,:) = score(X(orders(:,p),:));
     end
 else
-    rho = reshape(project(X,U,V,phaseValid),shape);
+    rho = reshape(score(X),shape);
 end
 if nargout > 1
     % CircStat's large-sample chi-square(2) approximation.
@@ -76,4 +87,14 @@ function X = center(X)
 % have exactly zero variance even when a sum of identical floats rounds.
 X = bsxfun(@minus,X,X(1,:));
 X = bsxfun(@minus,X,mean(X,1));
+end
+
+function rho = direct(X,S,C,ss,cc,rsc)
+X = X - mean(X,1);
+xx = sum(X.^2,1);
+rxs = sum(X.*S,1)./sqrt(xx.*ss);
+rxc = sum(X.*C,1)./sqrt(xx.*cc);
+rhoSquared = (rxs.^2 + rxc.^2 - 2*rxs.*rxc.*rsc)./(1-rsc.^2);
+rhoSquared(rhoSquared < 0 | abs(rsc) >= 1) = NaN;
+rho = sqrt(rhoSquared);
 end

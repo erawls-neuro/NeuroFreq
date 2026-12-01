@@ -1,4 +1,4 @@
-function [out,medie_left,medie_right]=hnf_compute_SED(topog,chanlocs,n)
+function [out,medie_left,medie_right] = hnf_compute_SED(topog, chanlocs, n, varargin)
 % HNF_COMPUTESED  Computes Spatial Eye Difference feature without normalization
 %
 % Inputs:
@@ -12,7 +12,9 @@ function [out,medie_left,medie_right]=hnf_compute_SED(topog,chanlocs,n)
 %   medie_left - Left Eye area average values
 %   medie_right- Right Eye area average values
 %
+% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
 
+[~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,3,0); %#ok<NASGU>
 nchannels=length(chanlocs);
 
 % Define scalp zones
@@ -42,27 +44,8 @@ if dimleft*dimright==0
     return
 end
 
-% Outputs
-out=zeros(1,n); %memorizes SED
-medie_left=zeros(1,n); %memorizes LE mean value
-medie_right=zeros(1,n); %memorizes RE mean value
-% Output computation
-for i=1:n  % for each topography
-    %create LE electrodes vector
-    left=zeros(1,dimleft);
-    for h=1:dimleft
-        left(1,h)=topog(i,index1(1,h));
-    end
-    %create RE electrodes vector
-    right=zeros(1,dimright);
-    for h=1:dimright
-        right(1,h)=topog(i,index2(1,h));
-    end
-    %compute features
-    out1=abs(mean(left)-mean(right));
-    out(1,i)=out1; % SED not normalized
-    medie_left(1,i)=mean(left);
-    medie_right(1,i)=mean(right);
-end
-
-
+left = double(topog(1:n,index1(1:dimleft)));
+right = double(topog(1:n,index2(1:dimright)));
+medie_left = hnf_robmean(left,2,'includenan').';
+medie_right = hnf_robmean(right,2,'includenan').';
+out = abs(medie_left-medie_right);

@@ -1,5 +1,7 @@
 # Robust arithmetic in NeuroFreq
 
+For the per-call switch and the reference expression used by each helper, see [Conventional arithmetic reference](conventional-formulas.md).
+
 The arithmetic module is in `helpers/robustarithmetic`. It combines the four established NeuroFreq entry points with the earlier standalone arithmetic module and a new interpolator. Open a function's help for its option names, dimensions, output units and policy defaults. Numeric robustness and statistical robustness serve different purposes here. Rescaling a least-squares solve can recover the same estimate in a different unit system. Asking for a bisquare fit changes how an observation contributes to the estimate.
 
 | Operation | Public helpers | When the choice matters |

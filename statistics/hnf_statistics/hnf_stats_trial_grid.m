@@ -1,7 +1,9 @@
-function X = hnf_stats_trial_grid(X, tf, chanlocs, freqs, times)
+function X = hnf_stats_trial_grid(X, tf, chanlocs, freqs, times, varargin)
 % Single-sensor transforms may store F x T x trials, with no explicit C.
 % The fitted model uses C x F x T x trials; verify its axes against the TF
 % metadata before inserting singleton dimensions.
+[varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
+if ~isempty(varargin), error('NeuroFreq:UnknownOption','Unexpected trailing arguments.'); end
 if isempty(freqs) || isempty(times), return; end
 nChan = max(1,numel(chanlocs));
 n = [];

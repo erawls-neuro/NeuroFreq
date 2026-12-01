@@ -5,6 +5,24 @@ reciprocalCondition = 0; usedSVD = true; rankA = 0; method = 'svd';
 if m == 0 || n == 0
     X = zeros(n,size(B,2),'like',A); return;
 end
+if isfield(o,'conventional') && o.conventional
+    % Backslash is the ordinary full-column-rank least-squares operation.
+    % Keep the requested truncated/minimum-norm target for deficient or
+    % wide designs, including weighted solves within Huber/bisquare IRLS.
+    s=svd(A,'econ');
+    cutoff=o.relativeTolerance*s(1);
+    rankA=nnz(s>cutoff);
+    if m>=n && s(1)>0, reciprocalCondition=s(end)/s(1); end
+    if o.ridge>0
+        X=[A;o.ridgeRoot*eye(n,'like',A)] \ [B;zeros(n,size(B,2),'like',B)];
+        method='backslash-ridge'; usedSVD=false;
+    elseif rankA==n && ~o.exactRelative && reciprocalCondition>o.rcondThreshold
+        X=A \ B; method='backslash'; usedSVD=false;
+    else
+        X=pinv(A,cutoff)*B; method='pinv'; usedSVD=true;
+    end
+    return
+end
 if m >= n && o.ridge == 0
     [Q,R] = qr(A,0);
     reciprocalCondition = rcond(R);

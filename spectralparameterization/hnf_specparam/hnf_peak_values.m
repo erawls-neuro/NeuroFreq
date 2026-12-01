@@ -1,32 +1,42 @@
-function [values,basis,u] = hnf_peak_values(freqs,centers,heights,widths,shape)
-% Evaluate rows of Gaussian or Lorentzian peaks, including their tails.
+function [values,basis,u] = hnf_peak_values(freqs, centers, heights, widths, shape, varargin)
+% Evaluate Gaussian or Lorentzian peaks on compatible broadcast dimensions.
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
+if ~isempty(varargin)
+    [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,5,0); %#ok<NASGU>
+end
 distance = bsxfun(@minus,freqs,centers);
 u = bsxfun(@rdivide,distance,widths);
 if strcmp(shape,'cauchy')
     basis = 1./(1+u.^2);
     values = bsxfun(@times,heights,basis);
     % Squaring u can overflow while height/u² remains representable.
-    tail = abs(u) > sqrt(realmax)/2;
+    if ~hnf_arithmetic_enabled(), return; end
+    threshold = sqrt(realmax)/2;
+    if isa(u,'single'), threshold = sqrt(realmax('single'))/2; end
+    tail = abs(u) > threshold;
     if any(tail(:))
-        [rows,~] = find(tail);
-        d = distance(tail);
-        w = widths(rows);
-        h = heights(rows);
-        inv = w(:)./d(:);
-        basis(tail) = inv.^2./(1+inv.^2);
-        values(tail) = ((h(:).*inv).*inv)./(1+inv.^2);
+        inverse = bsxfun(@rdivide,widths,distance);
+        inverse(~tail) = 0;
+        fraction = inverse(tail).^2;
+        basis(tail) = fraction./(1+fraction);
+        % Heights can introduce additional output axes beyond those of u.
+        weightedTail = (heights.*inverse).*inverse./(1+inverse.^2);
+        mask = tail & true(size(values));
+        values(mask) = weightedTail(mask);
     end
 else
     e = -0.5.*u.*u;
     basis = exp(e);
     values = bsxfun(@times,heights,basis);
     % A very large height can offset underflow of the unweighted tail.
-    tail = bsxfun(@and,e < log(realmin),abs(heights)>1);
+    if ~hnf_arithmetic_enabled(), return; end
+    threshold = log(realmin);
+    if isa(e,'single'), threshold = log(realmin('single')); end
+    tail = bsxfun(@and,e < threshold,abs(heights)>1);
     if any(tail(:))
-        [rows,~] = find(tail);
-        h = heights(rows);
-        tailLog = e(tail);
-        values(tail) = sign(h(:)).*exp(log(abs(h(:)))+tailLog(:));
+        weightedTail = sign(heights).*exp(log(abs(heights))+e);
+        values(tail) = weightedTail(tail);
     end
 end
 end

@@ -1,13 +1,18 @@
-function [rho, pval] = hnf_clcorr_kernel(alpha, x, use_mex)
+function [rho, pval] = hnf_clcorr_kernel(alpha, x, varargin)
+% HNF_CLCORR_KERNEL  Select the native or interpreted circular-linear correlation evaluator.
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
-if nargin < 3 || isempty(use_mex)
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,1); %#ok<NASGU>
+use_mex = args{1};
+if inputCount < 3 || isempty(use_mex)
     use_mex = true;
 end
 
 alpha_d = double(alpha);
 x_d     = double(x);
 
-if use_mex && hnf_mex_available('hnf_circ_corrcl_mex')
+if use_mex && hnf_arithmetic_enabled() && hnf_mex_available('hnf_circ_corrcl_mex')
     try
         [rho, pval] = hnf_circ_corrcl_mex(alpha_d, x_d);
     catch failure

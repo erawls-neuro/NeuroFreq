@@ -1,17 +1,23 @@
-function [modelParams, peakFunction, usedBounds] = hnf_fit_peaks( ...
-    freqs, flatIter, maxNPeaks, peakThreshold, minPeakHeight, ...
-    widthLimits, guessWeight, useOptimizationToolbox, peakType, approvedPeakKernel)
+function [modelParams, peakFunction, usedBounds] = hnf_fit_peaks(freqs, flatIter, maxNPeaks, peakThreshold, ...
+    minPeakHeight, widthLimits, guessWeight, useOptimizationToolbox, varargin)
 % HNF_FIT_PEAKS Detect candidate peaks and jointly optimize their parameters.
+% Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
+% the selection. A top-level call defaults to 'robust'.
 
-if nargin < 10, approvedPeakKernel = []; end
-if nargin < 9, peakType = 'gaussian'; end
+[args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,8,2); %#ok<NASGU>
+[peakType, approvedPeakKernel] = args{:};
+if inputCount < 10, approvedPeakKernel = []; end
+if inputCount < 9, peakType = 'gaussian'; end
 if strcmp(peakType,'cauchy')
-    peakFunction = @hnf_cauchy;
+    density = @hnf_cauchy;
     halfHeightToScale = 1;             % Lorentzian HWHM
 else
-    peakFunction = @hnf_gaussian;
+    density = @hnf_gaussian;
     halfHeightToScale = sqrt(2*log(2)); % Gaussian HWHM = SD * sqrt(2*log(2))
 end
+% Keep the mode when callers evaluate the returned peak after this fit.
+arithmetic = hnf_arithmetic_name(hnf_arithmetic_enabled());
+peakFunction = @(x,c,h,w) density(x,c,h,w,'arithmetic',arithmetic);
 usedBounds = false;
 freqs = freqs(:).';
 flatIter = flatIter(:).';
@@ -82,7 +88,7 @@ for guessIndex = 1:maxNPeaks
 
     guessParams(guessIndex, :) = [guessFrequency guessHeight guessWidth];
 
-    candidatePeak = peakFunction(freqs, guessFrequency, guessHeight, guessWidth);
+    candidatePeak = density(freqs, guessFrequency, guessHeight, guessWidth);
 
     flatIter = flatIter - candidatePeak;
 end

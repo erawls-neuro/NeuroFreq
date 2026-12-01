@@ -1,17 +1,21 @@
-function [Y, info] = hnf_robrms(X, dim, opts)
+function [Y, info] = hnf_robrms(X, varargin)
 % HNF_ROBRMS  RMS without squaring unscaled real/complex input.
+%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
 %   Y = hnf_robrms(X,dim,opts); dimension defaults to first nonsingleton.
 %   opts.nonfinite='error' | 'omit' | 'propagate' (NaN for affected slices).
 %   opts.overflow='error' | 'allow' | 'saturate'. Empty/all-omitted => NaN.
 %   Dense CPU single/double only. Complex RMS is sqrt(mean(abs(X).^2)).
-if nargin < 2, dim = []; end
-if nargin < 3, opts = []; end
+[positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,1,2); %#ok<ASGLU>
+dim = positional{1};
+opts = positional{2};
+if argumentCount < 2, dim = []; end
+if argumentCount < 3, opts = []; end
 % String flags follow the native missing-data convention: only NaNs are
 % omitted by 'omitnan', and an input Inf retains its mathematical meaning.
 % The default policy can use the same fused real-array reduction. Resolve
 % exceptional slices with the policy implementation below to retain its
 % distinct missing-data and output-overflow messages.
-if isempty(opts) && nargout<=1 && numel(X)>=65536 && isreal(X) && ...
+if enabled && isempty(opts) && nargout<=1 && numel(X)>=65536 && isreal(X) && ...
         isfloat(X) && ~issparse(X) && ~isa(X,'gpuArray') && ...
         exist('hnf_mex_available','file')==2 && hnf_mex_available('hnf_scaled_length_mex')
     Y=hnf_scaled_length(X,dim,'includenan',true);
@@ -35,12 +39,15 @@ if ~any(strcmp(o.nonfinite,{'error','omit','propagate'})) || ...
         ~any(strcmp(o.overflow,{'error','allow','saturate'}))
     error('hnf:Options','Invalid RMS options.');
 end
+if ~enabled && (~isstruct(opts) || ~isfield(opts,'overflow')), o.overflow='allow'; end
 valid = isfinite(X);
 if strcmp(o.nonfinite,'error') && any(~valid(:))
     error('hnf:Nonfinite','RMS input must be finite.');
 end
 X(~valid) = 0; count = sum(valid,dim);
-if size(X,dim)==0
+if ~enabled
+    Y=sqrt(sum(abs(X).^2,dim)./count);
+elseif size(X,dim)==0
     Y = sum(real(X),dim); Y(:) = NaN;
 else
     scale = max(max(abs(real(X)),[],dim),max(abs(imag(X)),[],dim));

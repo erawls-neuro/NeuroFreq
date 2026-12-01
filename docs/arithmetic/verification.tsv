@@ -1,21 +1,30 @@
-test	Octave 9.4 M	Octave 9.4 native enabled	Octave 11.3 M
-test_hnf_auxiliary	PASS	PASS	PASS
-test_hnf_elementwise	PASS	PASS	PASS
-test_hnf_extreme_fullrank	PASS	PASS	PASS
-test_hnf_linalg	PASS	PASS	PASS
-test_hnf_normtail	PASS	PASS	PASS
-test_hnf_statistics	PASS	PASS	PASS
-test_nf_compensated_sum	PASS	PASS	PASS
-test_nf_install	PASS	PASS	PASS
-test_nf_octave_preprocessing	PASS	PASS	PASS
-test_nf_octave_signal	PASS	PASS	PASS
-test_nf_octave_statistics	PASS	PASS	PASS
-test_nf_octave_tfce	PASS	PASS	PASS
-test_nf_octave_viewer	PASS	PASS	PASS
-test_nf_pac	PASS	PASS	PASS
-test_nf_roblerp	PASS	PASS	PASS
-test_nf_robust_core	PASS	PASS	PASS
-test_nf_signal_range	PASS	PASS	PASS
-test_nf_statistics_scaling	PASS	PASS	PASS
-test_nf_timefrequency	PASS	PASS	PASS
-test_nf_viewer	PASS	PASS	PASS
+test	Octave 9.4 M	Octave 9.4 native	Octave 11.3 M	Octave 11.3 native
+test_hnf_auxiliary	PASS	PASS	PASS	PASS
+test_hnf_elementwise	PASS	PASS	PASS	PASS
+test_hnf_extreme_fullrank	PASS	PASS	PASS	PASS
+test_hnf_linalg	PASS	PASS	PASS	PASS
+test_hnf_normtail	PASS	PASS	PASS	PASS
+test_hnf_statistics	PASS	PASS	PASS	PASS
+test_nf_arithmetic_option_coverage	PASS	PASS	PASS	PASS
+test_nf_arithmetic_primitives_modes	PASS	PASS	PASS	PASS
+test_nf_arithmetic_scope	PASS	PASS	PASS	PASS
+test_nf_compensated_sum	PASS	PASS	PASS	PASS
+test_nf_install	PASS	PASS	PASS	PASS
+test_nf_normbase_arithmetic	PASS	PASS	PASS	PASS
+test_nf_octave_preprocessing	PASS	PASS	PASS	PASS
+test_nf_octave_signal	PASS	PASS	PASS	PASS
+test_nf_octave_statistics	PASS	PASS	PASS	PASS
+test_nf_octave_tfce	PASS	PASS	PASS	PASS
+test_nf_octave_viewer	PASS	PASS	PASS	PASS
+test_nf_pac	PASS	PASS	PASS	PASS
+test_nf_parallel_statistics_modes	SKIP (MATLAB Parallel Computing Toolbox)	SKIP (MATLAB Parallel Computing Toolbox)	SKIP (MATLAB Parallel Computing Toolbox)	SKIP (MATLAB Parallel Computing Toolbox)
+test_nf_preprocessing_arithmetic_modes	PASS	PASS	PASS	PASS
+test_nf_roblerp	PASS	PASS	PASS	PASS
+test_nf_robust_core	PASS	PASS	PASS	PASS
+test_nf_signal_arithmetic_modes	PASS	PASS	PASS	PASS
+test_nf_signal_range	PASS	PASS	PASS	PASS
+test_nf_statistic_arithmetic_modes	PASS	PASS	PASS	PASS
+test_nf_statistics_modes	PASS	PASS	PASS	PASS
+test_nf_statistics_scaling	PASS	PASS	PASS	PASS
+test_nf_timefrequency	PASS	PASS	PASS	PASS
+test_nf_viewer	PASS	PASS	PASS	PASS

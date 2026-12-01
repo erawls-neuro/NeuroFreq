@@ -1,5 +1,8 @@
-function [state, mu, sd] = hnf_robmoments(X, state, opts)
+function [state, mu, sd] = hnf_robmoments(X, varargin)
 % HNF_ROBMOMENTS  Mergeable translated/scaled running mean and SD.
+%   'arithmetic','standard' merges ordinary batch means and centered sums of squares
+%   in original units. Finite version-2 states can be resumed in either mode.
+%   An overflowed conventional state can be continued in conventional mode.
 %   state = hnf_robmoments(X,[]) starts; X is observations-by-variables.
 %   [state,mu,sd] = hnf_robmoments(X,state,opts) adds a batch.
 %   [state,mu,sd] = hnf_robmoments([],state,opts) reads without adding data.
@@ -14,8 +17,13 @@ function [state, mu, sd] = hnf_robmoments(X, state, opts)
 %   sum. Extreme signed cancellation can lose low-order mean contributions
 %   (e.g., the 1 in [1e16;1;-1e16]); central-variance stability is the target.
 %   Do not edit state fields.
-if nargin<2, state = []; end
-if nargin<3, opts = []; end
+[positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,1,2); %#ok<ASGLU>
+state = positional{1};
+opts = positional{2};
+if argumentCount<2, state = []; end
+if argumentCount<3, opts = []; end
+stable=enabled;
+if ~stable && ~isfield(opts,'overflow'), opts.overflow='allow'; end
 o = hnf_aux_options(opts,struct('nonfinite','error','normalization',0,'overflow','error'));
 if ~any(strcmp(o.nonfinite,{'error','omit'})) || ...
         ~isscalar(o.normalization) || ~isreal(o.normalization) || ...
@@ -34,10 +42,27 @@ if isempty(state)
     state = struct('version',2,'count',zeros(1,p),'origin',z,'scale',z, ...
         'meanScaled',z,'m2Scaled',z);
 else
-    validate_state(state);
+    validate_state(state,stable);
     if ~readOnly && (size(X,2)~=numel(state.count) || ~strcmp(class(X),class(state.scale)))
         error('hnf:State','Batch variable count and precision must match the state.');
     end
+end
+if ~stable
+    if ~readOnly && size(X,1)>0
+        state=ordinary_batch(X,state,o.nonfinite);
+    end
+    if nargout>1
+        mu=state.origin+state.scale.*state.meanScaled;
+        mu(state.count==0)=NaN;
+    end
+    if nargout>2
+        denom=state.count-(o.normalization==0);
+        m2=(state.m2Scaled.*state.scale).*state.scale;
+        sd=sqrt(m2./max(denom,1));
+        sd(denom<=0)=NaN;
+        [sd,~]=stat_overflow(sd,o.overflow);
+    end
+    return
 end
 if ~readOnly && size(X,1)>0
     good = isfinite(X);
@@ -97,7 +122,39 @@ if nargout>2
 end
 end
 
-function validate_state(s)
+function s = ordinary_batch(x,s,nonfinite)
+% Accumulate central moments in physical units with the ordinary two-batch
+% formula. Version-2 states from the scaled implementation can be resumed.
+keep=isfinite(x);
+if strcmp(nonfinite,'error') && any(~keep(:))
+    error('hnf:Nonfinite','Running-moment input must be finite.');
+end
+x(~keep)=NaN;
+nb=sum(keep,1); active=nb>0;
+if ~any(active), return; end
+na=s.count; nt=na+nb;
+if any(nt>flintmax), error('hnf:CountOverflow','Count exceeds exact double integer range.'); end
+batchMean=mean(x,1,'omitnan');
+centered=x-batchMean;
+centered(~keep)=0;
+batchM2=sum(centered.^2,1);
+newMean=batchMean; newM2=batchM2;
+both=active & na>0;
+if any(both)
+    oldMean=s.origin(both)+s.scale(both).*s.meanScaled(both);
+    oldM2=(s.m2Scaled(both).*s.scale(both)).*s.scale(both);
+    difference=batchMean(both)-oldMean;
+    fraction=nb(both)./nt(both);
+    newMean(both)=oldMean+difference.*fraction;
+    newM2(both)=oldM2+batchM2(both)+difference.^2.*(na(both).*fraction);
+end
+s.count(active)=nt(active);
+s.origin(active)=0; s.scale(active)=1;
+s.meanScaled(active)=newMean(active); s.m2Scaled(active)=newM2(active);
+s.arithmetic='conventional';
+end
+
+function validate_state(s,stable)
 fields = {'version','count','origin','scale','meanScaled','m2Scaled'};
 if ~isstruct(s) || ~isscalar(s) || ~all(isfield(s,fields)) || ~isequal(s.version,2)
     error('hnf:State','Invalid running-moment state.');
@@ -108,7 +165,11 @@ if ~isa(s.count,'double') || ~isrow(s.count) || any(~isfinite(s.count)) || ...
 end
 for k=3:numel(fields)
     A = s.(fields{k}); hnf_aux_real(A);
-    if ~isequal(size(A),size(s.count)) || any(~isfinite(A)) || ...
+    % An unscaled state can contain an honest IEEE overflow from an
+    % earlier conventional batch. Only that mode can resume such a state.
+    allowNonfinite = ~stable && k>=5 && isfield(s,'arithmetic') && ...
+        strcmp(s.arithmetic,'conventional');
+    if ~isequal(size(A),size(s.count)) || (~allowNonfinite && any(~isfinite(A))) || ...
             ~strcmp(class(A),class(s.scale))
         error('hnf:State','Invalid running-moment fields.');
     end

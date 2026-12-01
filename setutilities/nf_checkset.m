@@ -26,6 +26,9 @@ function [TF, report] = nf_checkset(TF, varargin)
 % -------------------------
 % Parse options
 % -------------------------
+% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+
+[varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
 p = inputParser;
 
 addRequired(p, 'TF', @isstruct);

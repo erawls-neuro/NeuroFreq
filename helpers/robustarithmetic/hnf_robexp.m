@@ -1,5 +1,6 @@
-function [y, info] = hnf_robexp(x, opts)
+function [y, info] = hnf_robexp(x, varargin)
 % HNF_ROBEXP  Exponential with explicit range and missing-input policies.
+%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
 %   Options: overflow='error' (default)|'saturate'|'allow',
 %   underflow='allow' (default)|'error'|'floor',
 %   inputPolicy='propagate' (default)|'fill'|'error', fillValue=0.
@@ -9,8 +10,10 @@ function [y, info] = hnf_robexp(x, opts)
 %   Complex finite inputs use a half-exponential rescue near overflow.
 %   Underflow policy concerns total zero, not small subnormal outputs.
 %   For exp(X)-1 near zero use MATLAB EXPM1 directly.
+[positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,1,1); %#ok<ASGLU>
+opts = positional{1};
 id = 'hnf_robexp';
-if nargin < 2, opts = []; end
+if argumentCount < 2, opts = []; end
 elem_float(x,id);
 o = elem_options(struct('inputPolicy','propagate','fillValue',0, ...
     'overflow','error','underflow','allow'),opts,id);
@@ -21,7 +24,7 @@ if ~isreal(x) && strcmp(o.underflow,'floor')
 end
 y = exp(x);
 finiteSource = isfinite(x);
-if ~isreal(x)
+if enabled && ~isreal(x)
     % exp(real(X)/2) stays representable whenever either output component
     % can be represented. Multiplying the phase first avoids Inf*0.
     edge = finiteSource & real(x) > log(realmax(class(x))) - 2;

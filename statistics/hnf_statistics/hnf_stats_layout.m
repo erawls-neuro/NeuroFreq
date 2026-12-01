@@ -1,7 +1,9 @@
-function tf = hnf_stats_layout(tf)
+function tf = hnf_stats_layout(tf, varargin)
 % Convert the stacked condition observations produced by nf_aggregate('avg')
 % into subject x channel x frequency x time x condition. Use the stored row
 % keys, so reordering the observations cannot change the subject pairing.
+[varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
+if ~isempty(varargin), error('NeuroFreq:UnknownOption','Unexpected trailing arguments.'); end
 if ~isfield(tf,'aggtype') || ~strcmpi(tf.aggtype,'avg') || ...
         ~isfield(tf,'trial_subjectindex') || ~isfield(tf,'trial_condindex')
     return

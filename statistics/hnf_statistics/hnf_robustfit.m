@@ -1,6 +1,22 @@
-function b = hnf_robustfit(X,y)
+function b = hnf_robustfit(X,y, varargin)
 % Coefficient-only default robustfit used by nf_stregress. Octave releases
 % without robustfit use a Tukey bisquare M-estimate with leverage adjustment.
+[varargin, arithmeticGuard, useRobust] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
+if ~isempty(varargin), error('NeuroFreq:UnknownOption','Unexpected trailing arguments.'); end
+% The statistical estimator is bisquare in either arithmetic mode.
+% Extreme units can make QR rank tests and residual scales fail even when
+% the coefficients are estimable. Fit in comparable units and back-transform.
+if useRobust && all(isfinite(X(:))) && all(isfinite(y(:)))
+    [X,xScale] = hnf_stats_scale(X);
+    [y,yScale] = hnf_stats_scale(y(:));
+    b = local_bisquare(X,y);
+    b = hnf_stats_restore_beta(b,yScale,[1 xScale]);
+else
+    b = local_bisquare(X,y);
+end
+end
+
+function b = local_bisquare(X,y)
 if ~exist('OCTAVE_VERSION','builtin') || exist('robustfit','file') == 2
     b = robustfit(X,y);
     return
