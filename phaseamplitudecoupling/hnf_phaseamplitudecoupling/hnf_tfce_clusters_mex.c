@@ -23,13 +23,13 @@ void mexFunction(int nout, mxArray *out[], int nin, const mxArray *in[])
     const mwSize nc = dims[0], nf = dims[1], nt = ndim == 3 ? dims[2] : 1;
     const mwSize n = mxGetNumberOfElements(in[0]), width = mxGetN(in[1]);
     if (ndim > 3 || mxGetNumberOfDimensions(in[1]) != 2 ||
-        mxGetM(in[1]) != nc || mxGetNumberOfElements(in[2]) != 2)
+        mxGetM(in[1]) != (size_t)nc || mxGetNumberOfElements(in[2]) != 2)
         mexErrMsgIdAndTxt("NeuroFreq:TFCEInputs",
                           "Expected channel-by-sample or channel-by-frequency-by-time with one neighbour row per channel.");
     const double *x = mxGetPr(in[0]), *neighbours = mxGetPr(in[1]), *eh = mxGetPr(in[2]);
     if (!mxIsFinite(eh[0]) || !mxIsFinite(eh[1]) || eh[0] < 0 || eh[1] < 0)
         mexErrMsgIdAndTxt("NeuroFreq:InvalidTFCEExponents", "TFCE exponents must be finite and nonnegative.");
-    for (mwSize j = 0; j < mxGetNumberOfElements(in[1]); ++j) {
+    for (size_t j = 0; j < mxGetNumberOfElements(in[1]); ++j) {
         double c = neighbours[j];
         if (!mxIsFinite(c) || c < 0 || c > (double)nc || c != floor(c))
             mexErrMsgIdAndTxt("NeuroFreq:NeighbourMismatch", "Invalid one-based channel neighbour.");
@@ -51,6 +51,10 @@ void mexFunction(int nout, mxArray *out[], int nin, const mxArray *in[])
     const double extent_bound = eh[0] * log((double)n);
     const double height_bound = eh[1] * fmax(fabs(log_peak), fabs(log_peak - log(100.0)));
     const int use_log = extent_bound + height_bound + fmax(fabs(log_peak),fabs(log_peak-log(50.0))) > -log(DBL_MIN);
+    /* Combine opposing exponent terms before restoring their scale. */
+    const double exponent_scale = fmax(1.0,fmax(eh[0],eh[1]));
+    const double scaled_e = eh[0] / exponent_scale, scaled_h = eh[1] / exponent_scale;
+    const double log_delta = log_peak-log(50.0);
     const double delta = (use_log ? 1.0 : peak) / 50.0;
     if (use_log) {
         for (mwSize j = 0; j < n; ++j) y[j] = -mxGetInf();
@@ -58,7 +62,7 @@ void mexFunction(int nout, mxArray *out[], int nin, const mxArray *in[])
     for (int step = 0; step < 50; ++step) {
         const double height = delta / 2 + step * delta;
         const double height_weight = use_log ?
-            eh[1]*(log_peak + log(height)) + (log_peak-log(50.0)) : pow(height, eh[1])*delta;
+            scaled_h*(log_peak + log(height)) : pow(height, eh[1])*delta;
         for (mwSize j = 0; j < n; ++j) {
             const double value = use_log ? x[j] / peak : x[j];
             active[j] = value >= height ? 1 : value <= -height ? -1 : 0;
@@ -89,7 +93,7 @@ void mexFunction(int nout, mxArray *out[], int nin, const mxArray *in[])
                 }
             }
             if (use_log) {
-                const double increment = eh[0]*log((double)count) + height_weight;
+                const double increment = (scaled_e*log((double)count) + height_weight)*exponent_scale + log_delta;
                 for (mwSize j = 0; j < count; ++j) {
                     const mwSize node = queue[j];
                     const double high = fmax(y[node], increment);

@@ -4,7 +4,7 @@ iterations = zeros(1,size(a,2));
 converged = true(1,size(a,2)); zeroScale = false(1,size(a,2));
 switch opts.method
     case 'mean'
-        mu = sum(a,1)./max(count,1);
+        mu = cast(sum(a,1,'double')./max(count,1),'like',a);
     case 'median'
         mu = stat_quantile(a,valid,.5);
     case {'trim','winsor'}
@@ -12,7 +12,7 @@ switch opts.method
             cut = stat_quantile(a,valid,[opts.trim,1-opts.trim]);
             a = bsxfun(@max,bsxfun(@min,a,cut(2,:)),cut(1,:));
             a(~valid) = 0;
-            mu = sum(a,1)./max(count,1);
+            mu = cast(sum(a,1,'double')./max(count,1),'like',a);
         else
             a(~valid) = Inf; a = sort(a,1);
             discard = floor(count*opts.trim);
@@ -20,7 +20,7 @@ switch opts.method
                 bsxfun(@le,(1:size(a,1))',count-discard);
             usedCount = count-2*discard;
             a(~keep) = 0;
-            mu = sum(a,1)./max(usedCount,1);
+            mu = cast(sum(a,1,'double')./max(usedCount,1),'like',a);
         end
     case 'huber'
         mu = stat_quantile(a,valid,.5);

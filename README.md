@@ -1,5 +1,5 @@
 # NeuroFreq
-NeuroFreq is an open-source MATLAB toolbox for flexible time-frequency analysis of human brain electrophysiological fields recorded using EEG, MEG, and ECoG.
+NeuroFreq is an open-source MATLAB and GNU Octave toolbox for flexible time-frequency analysis of human brain electrophysiological fields recorded using EEG, MEG, and ECoG.
 
 <img src="./nf_logo.png" width="200" height="200">
 
@@ -8,6 +8,12 @@ Time-frequency (TF) analysis is a vital tool for interpreting brain electrophysi
 <img src="./nf_table.png" width="500" height="200">
 
 The NeuroFreq Toolbox is described in the accompanying preprint: https://www.biorxiv.org/content/10.1101/2023.11.01.565154v2. Read the NeuroFreq documentation at: https://neurofreq-public.readthedocs.io/en/latest/index.html. The documentation includes tutorials for common analyses as well as more information on the core functions of NeuroFreq.
+
+## GNU Octave and robust arithmetic
+
+From the NeuroFreq root, run `TF = nf_run('nf_tftransform', EEG, 'method', 'wavelet', 'freqs', [4 8 12]);`. The [Octave compatibility audit](docs/octave/README.md) lists the package requirements, MATLAB-specific calls, substitutions and remaining limits for each analysis.
+
+The [arithmetic audit](docs/arithmetic/README.md) indexes operations by file, function and position. The [arithmetic library](docs/arithmetic/library.md) documents the `hnf_rob*` contracts. The [native performance review](docs/arithmetic/native.md) includes timings, numerical checks and commands to reproduce them.
 
 ## Install NeuroFreq in MATLAB
 

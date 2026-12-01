@@ -380,8 +380,13 @@ end
 
 % Preserve FASTER's Pearson matrix, including its constant-column NaNs.
 % Scale column-wise before the Gram matrix to avoid overflow for finite ICA gains.
-correlationMatrix = abs(hnf_robcorr(channelData(usableIndices,:).', ...
-    struct('constant','nan','nonfinite','propagate')));
+values = channelData(usableIndices,:).';
+validColumns = all(isfinite(values),1);
+correlationMatrix = nan(numel(usableIndices));
+if any(validColumns)
+    correlationMatrix(validColumns,validColumns) = abs(hnf_robcorr(values(:,validColumns), ...
+        struct('constant','nan')));
+end
 meanCorrelation = nan(EEG.nbchan, 1);
 meanCorrelation(usableIndices) = mean(correlationMatrix, 2);
 if any(zeroMask)

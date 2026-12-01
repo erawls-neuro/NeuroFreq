@@ -1,0 +1,1261 @@
+case	function	calls	seconds
+nf_prepdata sample16x384x32	evalc	1	0.000051022
+nf_prepdata sample16x384x32	anonymous@tests/benchmarks/bench_nf_native.m:0:0	1	0.000016928
+nf_prepdata sample16x384x32	nf_prepdata	1	0.000959158
+nf_prepdata sample16x384x32	disp	2	0.000005960
+nf_prepdata sample16x384x32	nargin	82	0.000015497
+nf_prepdata sample16x384x32	binary <	44	0.000007868
+nf_prepdata sample16x384x32	isempty	70	0.000008106
+nf_prepdata sample16x384x32	isstruct	3	0.000000000
+nf_prepdata sample16x384x32	prefix !	136	0.000014782
+nf_prepdata sample16x384x32	iscolumn	1	0.000000000
+nf_prepdata sample16x384x32	binary ==	175	0.000011683
+nf_prepdata sample16x384x32	size	40	0.000047684
+nf_prepdata sample16x384x32	ndims	35	0.000007391
+nf_prepdata sample16x384x32	isfloat	1	0.000000000
+nf_prepdata sample16x384x32	isa	97	0.000051975
+nf_prepdata sample16x384x32	isreal	2	0.000001192
+nf_prepdata sample16x384x32	issparse	2	0.000000000
+nf_prepdata sample16x384x32	binary >=	1	0.000000954
+nf_prepdata sample16x384x32	binary <=	2	0.000000000
+nf_prepdata sample16x384x32	isequal	1	0.000036001
+nf_prepdata sample16x384x32	binary -	3	0.000000000
+nf_prepdata sample16x384x32	class	34	0.000005960
+nf_prepdata sample16x384x32	strcmp	66	0.000015974
+nf_prepdata sample16x384x32	size_equal	1	0.000001192
+nf_prepdata sample16x384x32	isobject	1	0.000000000
+nf_prepdata sample16x384x32	ischar	33	0.000010490
+nf_prepdata sample16x384x32	all	66	0.000061274
+nf_prepdata sample16x384x32	full	1	0.000000954
+nf_prepdata sample16x384x32	exist	3	0.000010014
+nf_prepdata sample16x384x32	hnf_mex_available	1	0.000030041
+nf_prepdata sample16x384x32	isfield	1	0.000001907
+nf_prepdata sample16x384x32	which	1	0.000092030
+nf_prepdata sample16x384x32	iscellstr	1	0.000000954
+nf_prepdata sample16x384x32	strcmpi	1	0.000004053
+nf_prepdata sample16x384x32	any	65	0.000020504
+nf_prepdata sample16x384x32	__which__	1	0.000010014
+nf_prepdata sample16x384x32	undo_string_escapes	1	0.000002146
+nf_prepdata sample16x384x32	evalin	1	0.000031233
+nf_prepdata sample16x384x32	nargout	1	0.000000000
+nf_prepdata sample16x384x32	cellfun	33	0.000113487
+nf_prepdata sample16x384x32	find	1	0.000001907
+nf_prepdata sample16x384x32	isfinite	1	0.000123024
+nf_prepdata sample16x384x32	abs	1	0.000105143
+nf_prepdata sample16x384x32	max	2	0.000109911
+nf_prepdata sample16x384x32	realmax	1	0.000003099
+nf_prepdata sample16x384x32	double	33	0.000006199
+nf_prepdata sample16x384x32	binary *	4	0.000001907
+nf_prepdata sample16x384x32	binary /	5	0.000001907
+nf_prepdata sample16x384x32	tukeywin	1	0.000059843
+nf_prepdata sample16x384x32	binary >	163	0.000005960
+nf_prepdata sample16x384x32	isscalar	34	0.000010967
+nf_prepdata sample16x384x32	fix	1	0.000000954
+nf_prepdata sample16x384x32	linspace	1	0.000001907
+nf_prepdata sample16x384x32	end	2	0.000000954
+nf_prepdata sample16x384x32	postfix '	1	0.000000000
+nf_prepdata sample16x384x32	pi	1	0.000000954
+nf_prepdata sample16x384x32	cos	1	0.000004053
+nf_prepdata sample16x384x32	binary +	2	0.000000954
+nf_prepdata sample16x384x32	floor	1	0.000000000
+nf_prepdata sample16x384x32	mod	1	0.000000000
+nf_prepdata sample16x384x32	ones	1	0.000002146
+nf_prepdata sample16x384x32	flipud	1	0.000009060
+nf_prepdata sample16x384x32	flip	1	0.000026941
+nf_prepdata sample16x384x32	isindex	1	0.000000954
+nf_prepdata sample16x384x32	prefix -	1	0.000000000
+nf_prepdata sample16x384x32	real	32	0.000003099
+nf_prepdata sample16x384x32	mean	32	0.001582623
+nf_prepdata sample16x384x32	false	97	0.000041485
+nf_prepdata sample16x384x32	numel	32	0.000006676
+nf_prepdata sample16x384x32	isnumeric	64	0.000005245
+nf_prepdata sample16x384x32	isvector	32	0.000008821
+nf_prepdata sample16x384x32	rem	32	0.000005245
+nf_prepdata sample16x384x32	sum	32	0.000077724
+nf_prepdata sample16x384x32	binary ./	32	0.000010729
+nf_prepdata sample16x384x32	bsxfun	32	0.000221729
+nf_prepdata sample16x384x32	hnf_prep_traces_mex	32	0.000765562
+nf_prepdata sample16x384x32	profile	1	0.000012159
+nf_prepdata sample16x384x32	__profiler_enable__	1	0.000000000
+nf_stft sample16x384x32	evalc	1	0.000181913
+nf_stft sample16x384x32	anonymous@tests/benchmarks/bench_nf_native.m:0:0	1	0.000029087
+nf_stft sample16x384x32	nf_stft	1	0.000443459
+nf_stft sample16x384x32	narginchk	1	0.000031948
+nf_stft sample16x384x32	nargin	25	0.000006914
+nf_stft sample16x384x32	binary !=	1	0.000001192
+nf_stft sample16x384x32	isnumeric	2	0.000000000
+nf_stft sample16x384x32	prefix !	45	0.000010252
+nf_stft sample16x384x32	isscalar	6	0.000003099
+nf_stft sample16x384x32	binary >	15	0.000001907
+nf_stft sample16x384x32	evalin	2	0.000071287
+nf_stft sample16x384x32	binary <	14	0.000000000
+nf_stft sample16x384x32	hnf_tf_input	1	0.000091076
+nf_stft sample16x384x32	isa	11	0.000015974
+nf_stft sample16x384x32	validateattributes	5	0.000380516
+nf_stft sample16x384x32	iscellstr	6	0.000000954
+nf_stft sample16x384x32	iscell	5	0.000000954
+nf_stft sample16x384x32	isempty	9	0.000003099
+nf_stft sample16x384x32	any	9	0.000000954
+nf_stft sample16x384x32	false	6	0.000006676
+nf_stft sample16x384x32	numel	25	0.000003815
+nf_stft sample16x384x32	binary <=	28	0.000004292
+nf_stft sample16x384x32	postfix ++	21	0.000003099
+nf_stft sample16x384x32	lower	19	0.000033140
+nf_stft sample16x384x32	issparse	1	0.000000000
+nf_stft sample16x384x32	isreal	5	0.000000000
+nf_stft sample16x384x32	isinteger	4	0.000000954
+nf_stft sample16x384x32	isfinite	4	0.000000954
+nf_stft sample16x384x32	all	6	0.000000000
+nf_stft sample16x384x32	isvector	1	0.000000954
+nf_stft sample16x384x32	ndims	1	0.000000954
+nf_stft sample16x384x32	size	4	0.000020266
+nf_stft sample16x384x32	isfloat	1	0.000000000
+nf_stft sample16x384x32	binary >=	1	0.000000000
+nf_stft sample16x384x32	binary *	8	0.000009775
+nf_stft sample16x384x32	round	3	0.000002146
+nf_stft sample16x384x32	binary /	11	0.000001907
+nf_stft sample16x384x32	binary -	7	0.000003815
+nf_stft sample16x384x32	max	1	0.000002146
+nf_stft sample16x384x32	binary +	3	0.000001192
+nf_stft sample16x384x32	pi	1	0.000000954
+nf_stft sample16x384x32	cos	1	0.000003099
+nf_stft sample16x384x32	floor	1	0.000001192
+nf_stft sample16x384x32	ones	1	0.000001907
+nf_stft sample16x384x32	sum	1	0.000001907
+nf_stft sample16x384x32	end	4	0.000000000
+nf_stft sample16x384x32	mod	1	0.000001907
+nf_stft sample16x384x32	binary ==	8	0.000004053
+nf_stft sample16x384x32	exist	3	0.000011921
+nf_stft sample16x384x32	hnf_mex_available	1	0.000038862
+nf_stft sample16x384x32	isstruct	1	0.000000954
+nf_stft sample16x384x32	isfield	1	0.000003099
+nf_stft sample16x384x32	which	1	0.000093460
+nf_stft sample16x384x32	strcmpi	1	0.000004053
+nf_stft sample16x384x32	__which__	1	0.000010967
+nf_stft sample16x384x32	undo_string_escapes	1	0.000003099
+nf_stft sample16x384x32	nargout	1	0.000000954
+nf_stft sample16x384x32	cellfun	1	0.000002861
+nf_stft sample16x384x32	find	1	0.000003815
+nf_stft sample16x384x32	strcmp	1	0.000000954
+nf_stft sample16x384x32	double	2	0.000000954
+nf_stft sample16x384x32	hnf_stft_mex	1	0.074069977
+nf_stft sample16x384x32	fft	15	0.012892246
+nf_stft sample16x384x32	hnf_tf_output	2	0.000046730
+nf_stft sample16x384x32	profile	1	0.000119209
+nf_stft sample16x384x32	__profiler_enable__	1	0.000000000
+nf_filterhilbert sample8x384x12	evalc	1	0.000115871
+nf_filterhilbert sample8x384x12	anonymous@tests/benchmarks/bench_nf_native.m:0:0	1	0.000106096
+nf_filterhilbert sample8x384x12	nf_filterhilbert	1	0.004102707
+nf_filterhilbert sample8x384x12	narginchk	1	0.000030041
+nf_filterhilbert sample8x384x12	nargin	304	0.000045538
+nf_filterhilbert sample8x384x12	binary !=	42	0.000000954
+nf_filterhilbert sample8x384x12	isnumeric	10	0.000001907
+nf_filterhilbert sample8x384x12	prefix !	180	0.000025988
+nf_filterhilbert sample8x384x12	isscalar	53	0.000017881
+nf_filterhilbert sample8x384x12	binary >	327	0.000047922
+nf_filterhilbert sample8x384x12	evalin	9	0.000299692
+nf_filterhilbert sample8x384x12	binary <	215	0.000024319
+nf_filterhilbert sample8x384x12	hnf_tf_input	1	0.000062227
+nf_filterhilbert sample8x384x12	isa	64	0.000077724
+nf_filterhilbert sample8x384x12	validateattributes	5	0.000455856
+nf_filterhilbert sample8x384x12	iscellstr	13	0.000002861
+nf_filterhilbert sample8x384x12	iscell	5	0.000000000
+nf_filterhilbert sample8x384x12	isempty	119	0.000012875
+nf_filterhilbert sample8x384x12	any	19	0.000002384
+nf_filterhilbert sample8x384x12	false	30	0.000024796
+nf_filterhilbert sample8x384x12	numel	111	0.000021696
+nf_filterhilbert sample8x384x12	binary <=	143	0.000013590
+nf_filterhilbert sample8x384x12	postfix ++	23	0.000004053
+nf_filterhilbert sample8x384x12	lower	22	0.000042677
+nf_filterhilbert sample8x384x12	issparse	9	0.000002861
+nf_filterhilbert sample8x384x12	isreal	28	0.000005245
+nf_filterhilbert sample8x384x12	isinteger	5	0.000000954
+nf_filterhilbert sample8x384x12	isfinite	4	0.000002146
+nf_filterhilbert sample8x384x12	all	16	0.000004768
+nf_filterhilbert sample8x384x12	isvector	11	0.000005722
+nf_filterhilbert sample8x384x12	ndims	41	0.000008821
+nf_filterhilbert sample8x384x12	size	126	0.000114441
+nf_filterhilbert sample8x384x12	isfloat	1	0.000000000
+nf_filterhilbert sample8x384x12	binary /	194	0.000034332
+nf_filterhilbert sample8x384x12	ceil	33	0.000001907
+nf_filterhilbert sample8x384x12	postfix .'	3	0.000000954
+nf_filterhilbert sample8x384x12	repmat	1	0.000072002
+nf_filterhilbert sample8x384x12	binary ==	261	0.000035048
+nf_filterhilbert sample8x384x12	max	1	0.000000954
+nf_filterhilbert sample8x384x12	prod	33	0.000028849
+nf_filterhilbert sample8x384x12	reshape	58	0.000055552
+nf_filterhilbert sample8x384x12	double	17	0.000006437
+nf_filterhilbert sample8x384x12	permute	25	0.000530005
+nf_filterhilbert sample8x384x12	zeros	17	0.000238419
+nf_filterhilbert sample8x384x12	prefix -	72	0.000013590
+nf_filterhilbert sample8x384x12	binary *	472	0.000201225
+nf_filterhilbert sample8x384x12	binary +	348	0.000126123
+nf_filterhilbert sample8x384x12	binary >=	88	0.000006914
+nf_filterhilbert sample8x384x12	butter	8	0.001105309
+nf_filterhilbert sample8x384x12	nargout	48	0.000016212
+nf_filterhilbert sample8x384x12	true	8	0.000002861
+nf_filterhilbert sample8x384x12	fix	8	0.000001907
+nf_filterhilbert sample8x384x12	end	32	0.000011921
+nf_filterhilbert sample8x384x12	binary &	8	0.000010014
+nf_filterhilbert sample8x384x12	pi	16	0.000008821
+nf_filterhilbert sample8x384x12	tan	8	0.000012159
+nf_filterhilbert sample8x384x12	binary -	297	0.000070810
+nf_filterhilbert sample8x384x12	exp	8	0.000015736
+nf_filterhilbert sample8x384x12	mod	40	0.000009775
+nf_filterhilbert sample8x384x12	binary ^	48	0.000016928
+nf_filterhilbert sample8x384x12	sftrans	8	0.000268936
+nf_filterhilbert sample8x384x12	length	88	0.000012875
+nf_filterhilbert sample8x384x12	binary .^	24	0.000135660
+nf_filterhilbert sample8x384x12	sqrt	16	0.000033379
+nf_filterhilbert sample8x384x12	bilinear	8	0.000316858
+nf_filterhilbert sample8x384x12	real	112	0.000041723
+nf_filterhilbert sample8x384x12	binary ./	88	0.000019073
+nf_filterhilbert sample8x384x12	postpad	16	0.000448704
+nf_filterhilbert sample8x384x12	find	56	0.000103951
+nf_filterhilbert sample8x384x12	ones	40	0.000025988
+nf_filterhilbert sample8x384x12	cat	8	0.000025272
+nf_filterhilbert sample8x384x12	zp2sos	8	0.001021385
+nf_filterhilbert sample8x384x12	cplxreal	16	0.001328707
+nf_filterhilbert sample8x384x12	merge	32	0.000005722
+nf_filterhilbert sample8x384x12	eps	16	0.000026226
+nf_filterhilbert sample8x384x12	cell	16	0.000014782
+nf_filterhilbert sample8x384x12	cplxpair	16	0.002733707
+nf_filterhilbert sample8x384x12	sort	32	0.000101566
+nf_filterhilbert sample8x384x12	imag	96	0.000043631
+nf_filterhilbert sample8x384x12	abs	232	0.003390074
+nf_filterhilbert sample8x384x12	realmin	16	0.000017405
+nf_filterhilbert sample8x384x12	sparse	16	0.000028849
+nf_filterhilbert sample8x384x12	sum	24	0.000056267
+nf_filterhilbert sample8x384x12	rows	32	0.000015020
+nf_filterhilbert sample8x384x12	columns	16	0.000005007
+nf_filterhilbert sample8x384x12	ipermute	16	0.000020027
+nf_filterhilbert sample8x384x12	postfix --	48	0.000007868
+nf_filterhilbert sample8x384x12	conj	48	0.000012636
+nf_filterhilbert sample8x384x12	min	24	0.000039577
+nf_filterhilbert sample8x384x12	floor	16	0.000029087
+nf_filterhilbert sample8x384x12	exist	40	0.000100136
+nf_filterhilbert sample8x384x12	hnf_zero_phase	8	0.000372171
+nf_filterhilbert sample8x384x12	sign	8	0.000001192
+nf_filterhilbert sample8x384x12	hnf_mex_available	16	0.000238895
+nf_filterhilbert sample8x384x12	isstruct	16	0.000003099
+nf_filterhilbert sample8x384x12	isfield	16	0.000016212
+nf_filterhilbert sample8x384x12	which	8	0.000469685
+nf_filterhilbert sample8x384x12	strcmpi	8	0.000024319
+nf_filterhilbert sample8x384x12	__which__	8	0.000063181
+nf_filterhilbert sample8x384x12	undo_string_escapes	8	0.000009775
+nf_filterhilbert sample8x384x12	cellfun	8	0.000010729
+nf_filterhilbert sample8x384x12	strcmp	8	0.000006437
+nf_filterhilbert sample8x384x12	hnf_sosfiltfilt_mex	8	0.005481243
+nf_filterhilbert sample8x384x12	hilbert	8	0.001278877
+nf_filterhilbert sample8x384x12	fft	8	0.000576258
+nf_filterhilbert sample8x384x12	rem	8	0.000002861
+nf_filterhilbert sample8x384x12	ifft	8	0.002924919
+nf_filterhilbert sample8x384x12	hnf_powphase	8	0.000236034
+nf_filterhilbert sample8x384x12	angle	8	0.005779743
+nf_filterhilbert sample8x384x12	hnf_tf_output	2	0.000013113
+nf_filterhilbert sample8x384x12	profile	1	0.000020981
+nf_filterhilbert sample8x384x12	__profiler_enable__	1	0.000000000
+nf_resample (8x24x192x8) to 37x241	evalc	1	0.000161171
+nf_resample (8x24x192x8) to 37x241	anonymous@tests/benchmarks/bench_nf_native.m:0:0	1	0.000092030
+nf_resample (8x24x192x8) to 37x241	end	41	0.000018597
+nf_resample (8x24x192x8) to 37x241	linspace	2	0.000006199
+nf_resample (8x24x192x8) to 37x241	false	58	0.000051260
+nf_resample (8x24x192x8) to 37x241	nf_resample	1	0.002395153
+nf_resample (8x24x192x8) to 37x241	nargin	220	0.000054359
+nf_resample (8x24x192x8) to 37x241	binary <	186	0.000421286
+nf_resample (8x24x192x8) to 37x241	isempty	59	0.000022173
+nf_resample (8x24x192x8) to 37x241	double	9	0.000005960
+nf_resample (8x24x192x8) to 37x241	prefix !	197	0.000061750
+nf_resample (8x24x192x8) to 37x241	diff	22	0.000746965
+nf_resample (8x24x192x8) to 37x241	isfinite	18	0.001325369
+nf_resample (8x24x192x8) to 37x241	any	69	0.000032663
+nf_resample (8x24x192x8) to 37x241	binary <=	10	0.000003815
+nf_resample (8x24x192x8) to 37x241	mean	3	0.000363111
+nf_resample (8x24x192x8) to 37x241	binary >	167	0.002386093
+nf_resample (8x24x192x8) to 37x241	numel	87	0.000015020
+nf_resample (8x24x192x8) to 37x241	cellfun	9	0.000038147
+nf_resample (8x24x192x8) to 37x241	size	108	0.000094652
+nf_resample (8x24x192x8) to 37x241	ndims	61	0.000015497
+nf_resample (8x24x192x8) to 37x241	strcmp	76	0.000102997
+nf_resample (8x24x192x8) to 37x241	isa	10	0.000025511
+nf_resample (8x24x192x8) to 37x241	binary ==	234	0.000068188
+nf_resample (8x24x192x8) to 37x241	isnumeric	35	0.000016928
+nf_resample (8x24x192x8) to 37x241	binary !=	17	0.000004053
+nf_resample (8x24x192x8) to 37x241	find	16	0.000054359
+nf_resample (8x24x192x8) to 37x241	sum	3	0.000006199
+nf_resample (8x24x192x8) to 37x241	binary ./	11	0.001386881
+nf_resample (8x24x192x8) to 37x241	class	11	0.000004768
+nf_resample (8x24x192x8) to 37x241	binary -	71	0.002318859
+nf_resample (8x24x192x8) to 37x241	abs	7	0.000604630
+nf_resample (8x24x192x8) to 37x241	binary *	39	0.002626896
+nf_resample (8x24x192x8) to 37x241	median	2	0.000191212
+nf_resample (8x24x192x8) to 37x241	isrow	14	0.000006199
+nf_resample (8x24x192x8) to 37x241	isnan	10	0.000005245
+nf_resample (8x24x192x8) to 37x241	all	44	0.000991821
+nf_resample (8x24x192x8) to 37x241	sort	10	0.000069380
+nf_resample (8x24x192x8) to 37x241	isvector	40	0.000019073
+nf_resample (8x24x192x8) to 37x241	binary +	76	0.000842810
+nf_resample (8x24x192x8) to 37x241	binary /	14	0.000003099
+nf_resample (8x24x192x8) to 37x241	floor	5	0.000003099
+nf_resample (8x24x192x8) to 37x241	mod	2	0.000000954
+nf_resample (8x24x192x8) to 37x241	log	2	0.000005245
+nf_resample (8x24x192x8) to 37x241	fieldnames	1	0.000015020
+nf_resample (8x24x192x8) to 37x241	isstruct	17	0.000002861
+nf_resample (8x24x192x8) to 37x241	__fieldnames__	1	0.000012159
+nf_resample (8x24x192x8) to 37x241	regexpi	9	0.000170231
+nf_resample (8x24x192x8) to 37x241	hnf_tf_grid	2	0.000157118
+nf_resample (8x24x192x8) to 37x241	isequal	2	0.000173330
+nf_resample (8x24x192x8) to 37x241	size_equal	8	0.000005007
+nf_resample (8x24x192x8) to 37x241	isobject	2	0.000000000
+nf_resample (8x24x192x8) to 37x241	ischar	14	0.000004053
+nf_resample (8x24x192x8) to 37x241	isreal	6	0.000002861
+nf_resample (8x24x192x8) to 37x241	issparse	20	0.000007868
+nf_resample (8x24x192x8) to 37x241	full	2	0.000000954
+nf_resample (8x24x192x8) to 37x241	reshape	106	0.000113964
+nf_resample (8x24x192x8) to 37x241	nf_resample>interpolate	4	0.001304150
+nf_resample (8x24x192x8) to 37x241	setdiff	4	0.000696421
+nf_resample (8x24x192x8) to 37x241	validsetargs	4	0.000392437
+nf_resample (8x24x192x8) to 37x241	true	31	0.000021935
+nf_resample (8x24x192x8) to 37x241	nargout	24	0.000013351
+nf_resample (8x24x192x8) to 37x241	unique	8	0.000780582
+nf_resample (8x24x192x8) to 37x241	iscellstr	16	0.000007868
+nf_resample (8x24x192x8) to 37x241	postfix .'	40	0.000022411
+nf_resample (8x24x192x8) to 37x241	permute	40	0.002926350
+nf_resample (8x24x192x8) to 37x241	binary >=	40	0.000002384
+nf_resample (8x24x192x8) to 37x241	exist	12	0.000108719
+nf_resample (8x24x192x8) to 37x241	hnf_mex_available	4	0.000185251
+nf_resample (8x24x192x8) to 37x241	isfield	30	0.000025034
+nf_resample (8x24x192x8) to 37x241	which	4	0.000576735
+nf_resample (8x24x192x8) to 37x241	strcmpi	4	0.000027180
+nf_resample (8x24x192x8) to 37x241	__which__	4	0.000062943
+nf_resample (8x24x192x8) to 37x241	undo_string_escapes	4	0.000010729
+nf_resample (8x24x192x8) to 37x241	evalin	4	0.000291109
+nf_resample (8x24x192x8) to 37x241	hnf_grid_interp_mex	4	0.013663054
+nf_resample (8x24x192x8) to 37x241	ipermute	4	0.003003597
+nf_resample (8x24x192x8) to 37x241	lower	5	0.000024796
+nf_resample (8x24x192x8) to 37x241	strfind	2	0.000006914
+nf_resample (8x24x192x8) to 37x241	unwrap	2	0.000428677
+nf_resample (8x24x192x8) to 37x241	pi	4	0.000002861
+nf_resample (8x24x192x8) to 37x241	isscalar	53	0.000012159
+nf_resample (8x24x192x8) to 37x241	fix	38	0.000009775
+nf_resample (8x24x192x8) to 37x241	zeros	3	0.000028133
+nf_resample (8x24x192x8) to 37x241	prefix -	4	0.000334263
+nf_resample (8x24x192x8) to 37x241	cat	2	0.001009941
+nf_resample (8x24x192x8) to 37x241	round	2	0.004547834
+nf_resample (8x24x192x8) to 37x241	binary .*	4	0.000955343
+nf_resample (8x24x192x8) to 37x241	cumsum	2	0.000553131
+nf_resample (8x24x192x8) to 37x241	exp	2	0.034417868
+nf_resample (8x24x192x8) to 37x241	angle	2	0.023455858
+nf_resample (8x24x192x8) to 37x241	hnf_event_grid	1	0.000469685
+nf_resample (8x24x192x8) to 37x241	NaN	10	0.000013113
+nf_resample (8x24x192x8) to 37x241	interp1	6	0.001564026
+nf_resample (8x24x192x8) to 37x241	length	42	0.000025272
+nf_resample (8x24x192x8) to 37x241	iscomplex	3	0.000000000
+nf_resample (8x24x192x8) to 37x241	NA	3	0.000003099
+nf_resample (8x24x192x8) to 37x241	rows	12	0.000008106
+nf_resample (8x24x192x8) to 37x241	issorted	6	0.000009775
+nf_resample (8x24x192x8) to 37x241	repmat	12	0.000725031
+nf_resample (8x24x192x8) to 37x241	max	18	0.000186443
+nf_resample (8x24x192x8) to 37x241	columns	6	0.000001907
+nf_resample (8x24x192x8) to 37x241	ones	12	0.000116587
+nf_resample (8x24x192x8) to 37x241	mkpp	6	0.000547886
+nf_resample (8x24x192x8) to 37x241	prod	30	0.000021696
+nf_resample (8x24x192x8) to 37x241	struct	6	0.000057936
+nf_resample (8x24x192x8) to 37x241	ppval	6	0.000848055
+nf_resample (8x24x192x8) to 37x241	unmkpp	6	0.000177622
+nf_resample (8x24x192x8) to 37x241	lookup	6	0.000026226
+nf_resample (8x24x192x8) to 37x241	shiftdim	36	0.000676632
+nf_resample (8x24x192x8) to 37x241	postfix '	6	0.000000954
+nf_resample (8x24x192x8) to 37x241	min	6	0.000005960
+nf_resample (8x24x192x8) to 37x241	binary |	6	0.000000954
+nf_resample (8x24x192x8) to 37x241	nnz	1	0.000000954
+nf_resample (8x24x192x8) to 37x241	profile	1	0.000019073
+nf_resample (8x24x192x8) to 37x241	__profiler_enable__	1	0.000000000
+nf_pac cross-MVL 2x4x256x12 P25	evalc	1	0.000109911
+nf_pac cross-MVL 2x4x256x12 P25	anonymous@tests/benchmarks/bench_nf_native.m:0:0	1	0.000122070
+nf_pac cross-MVL 2x4x256x12 P25	nf_pac	1	0.001322746
+nf_pac cross-MVL 2x4x256x12 P25	true	26	0.000027418
+nf_pac cross-MVL 2x4x256x12 P25	@inputParser/addRequired	3	0.000179768
+nf_pac cross-MVL 2x4x256x12 P25	nargin	1771	0.000334263
+nf_pac cross-MVL 2x4x256x12 P25	binary <	1282	0.000336647
+nf_pac cross-MVL 2x4x256x12 P25	numel	475	0.000105858
+nf_pac cross-MVL 2x4x256x12 P25	@inputParser/validate_name	12	0.000477552
+nf_pac cross-MVL 2x4x256x12 P25	isvarname	12	0.000011206
+nf_pac cross-MVL 2x4x256x12 P25	prefix !	945	0.000189304
+nf_pac cross-MVL 2x4x256x12 P25	strcmpi	49	0.000160456
+nf_pac cross-MVL 2x4x256x12 P25	any	87	0.000064611
+nf_pac cross-MVL 2x4x256x12 P25	end	428	0.000205517
+nf_pac cross-MVL 2x4x256x12 P25	binary +	2458	0.000552893
+nf_pac cross-MVL 2x4x256x12 P25	sort	14	0.000198126
+nf_pac cross-MVL 2x4x256x12 P25	struct	14	0.000034571
+nf_pac cross-MVL 2x4x256x12 P25	@inputParser/addParameter	9	0.000448942
+nf_pac cross-MVL 2x4x256x12 P25	binary >	889	0.000111103
+nf_pac cross-MVL 2x4x256x12 P25	binary ==	1341	0.000345469
+nf_pac cross-MVL 2x4x256x12 P25	is_function_handle	9	0.000004292
+nf_pac cross-MVL 2x4x256x12 P25	iscell	15	0.000002384
+nf_pac cross-MVL 2x4x256x12 P25	builtin	9	0.000013351
+nf_pac cross-MVL 2x4x256x12 P25	@inputParser/parse	1	0.000446320
+nf_pac cross-MVL 2x4x256x12 P25	cell	1	0.000000954
+nf_pac cross-MVL 2x4x256x12 P25	@inputParser/validate_arg	7	0.000186920
+nf_pac cross-MVL 2x4x256x12 P25	anonymous@phaseamplitudecoupling/nf_pac.m:0:0	7	0.000039577
+nf_pac cross-MVL 2x4x256x12 P25	nargout	39	0.000017643
+nf_pac cross-MVL 2x4x256x12 P25	isnumeric	403	0.000075102
+nf_pac cross-MVL 2x4x256x12 P25	isvector	4	0.000000954
+nf_pac cross-MVL 2x4x256x12 P25	postfix ++	35	0.000004053
+nf_pac cross-MVL 2x4x256x12 P25	isstruct	39	0.000005960
+nf_pac cross-MVL 2x4x256x12 P25	ischar	412	0.000061512
+nf_pac cross-MVL 2x4x256x12 P25	@inputParser/is_argname	4	0.000230312
+nf_pac cross-MVL 2x4x256x12 P25	isrow	4	0.000002146
+nf_pac cross-MVL 2x4x256x12 P25	strncmpi	4	0.000009775
+nf_pac cross-MVL 2x4x256x12 P25	sum	4	0.000005007
+nf_pac cross-MVL 2x4x256x12 P25	logical	5	0.000000000
+nf_pac cross-MVL 2x4x256x12 P25	find	39	0.000079632
+nf_pac cross-MVL 2x4x256x12 P25	prefix ++	4	0.000000000
+nf_pac cross-MVL 2x4x256x12 P25	isscalar	405	0.000178099
+nf_pac cross-MVL 2x4x256x12 P25	@inputParser/add_missing	2	0.000160933
+nf_pac cross-MVL 2x4x256x12 P25	isempty	38	0.000015974
+nf_pac cross-MVL 2x4x256x12 P25	fieldnames	2	0.000026464
+nf_pac cross-MVL 2x4x256x12 P25	__fieldnames__	2	0.000016928
+nf_pac cross-MVL 2x4x256x12 P25	binary -	3269	0.000515223
+nf_pac cross-MVL 2x4x256x12 P25	strcmp	473	0.000232697
+nf_pac cross-MVL 2x4x256x12 P25	size	59	0.000082254
+nf_pac cross-MVL 2x4x256x12 P25	false	8	0.000008345
+nf_pac cross-MVL 2x4x256x12 P25	struct2cell	2	0.000009060
+nf_pac cross-MVL 2x4x256x12 P25	vertcat	1	0.000005007
+nf_pac cross-MVL 2x4x256x12 P25	cell2struct	2	0.000026941
+nf_pac cross-MVL 2x4x256x12 P25	postfix .'	417	0.000190496
+nf_pac cross-MVL 2x4x256x12 P25	orderfields	1	0.000048876
+nf_pac cross-MVL 2x4x256x12 P25	reshape	531	0.000365973
+nf_pac cross-MVL 2x4x256x12 P25	char	3	0.000002861
+nf_pac cross-MVL 2x4x256x12 P25	lower	30	0.000068188
+nf_pac cross-MVL 2x4x256x12 P25	disp	1	0.000003815
+nf_pac cross-MVL 2x4x256x12 P25	isreal	15	0.000002861
+nf_pac cross-MVL 2x4x256x12 P25	isfinite	21	0.000017881
+nf_pac cross-MVL 2x4x256x12 P25	round	4	0.000002861
+nf_pac cross-MVL 2x4x256x12 P25	binary !=	14	0.000005007
+nf_pac cross-MVL 2x4x256x12 P25	min	35	0.000032663
+nf_pac cross-MVL 2x4x256x12 P25	max	67	0.000104427
+nf_pac cross-MVL 2x4x256x12 P25	binary >=	1603	0.000197887
+nf_pac cross-MVL 2x4x256x12 P25	binary <=	58	0.000023603
+nf_pac cross-MVL 2x4x256x12 P25	binary &	35	0.000027657
+nf_pac cross-MVL 2x4x256x12 P25	isfield	42	0.000040531
+nf_pac cross-MVL 2x4x256x12 P25	isequal	4	0.000173807
+nf_pac cross-MVL 2x4x256x12 P25	class	8	0.000004053
+nf_pac cross-MVL 2x4x256x12 P25	size_equal	4	0.000001907
+nf_pac cross-MVL 2x4x256x12 P25	isobject	4	0.000000954
+nf_pac cross-MVL 2x4x256x12 P25	issparse	4	0.000000954
+nf_pac cross-MVL 2x4x256x12 P25	all	409	0.000244379
+nf_pac cross-MVL 2x4x256x12 P25	full	4	0.000000000
+nf_pac cross-MVL 2x4x256x12 P25	validateattributes	6	0.000774860
+nf_pac cross-MVL 2x4x256x12 P25	iscellstr	38	0.000012875
+nf_pac cross-MVL 2x4x256x12 P25	isa	6	0.000007868
+nf_pac cross-MVL 2x4x256x12 P25	isinteger	8	0.000002384
+nf_pac cross-MVL 2x4x256x12 P25	ceil	405	0.000062466
+nf_pac cross-MVL 2x4x256x12 P25	double	483	0.000131369
+nf_pac cross-MVL 2x4x256x12 P25	binary *	1619	0.000280380
+nf_pac cross-MVL 2x4x256x12 P25	binary /	2017	0.000265837
+nf_pac cross-MVL 2x4x256x12 P25	hnf_tf_grid	2	0.000062466
+nf_pac cross-MVL 2x4x256x12 P25	hnf_phase_at_sample	1	0.000021219
+nf_pac cross-MVL 2x4x256x12 P25	sqrt	417	0.000180960
+nf_pac cross-MVL 2x4x256x12 P25	postfix '	2	0.000001907
+nf_pac cross-MVL 2x4x256x12 P25	nf_mvlpac_cross	1	0.001524687
+nf_pac cross-MVL 2x4x256x12 P25	islogical	1	0.000000000
+nf_pac cross-MVL 2x4x256x12 P25	ndims	2	0.000001907
+nf_pac cross-MVL 2x4x256x12 P25	zeros	49	0.000080824
+nf_pac cross-MVL 2x4x256x12 P25	squeeze	24	0.000013590
+nf_pac cross-MVL 2x4x256x12 P25	hnf_mvl_kernel	16	0.000381947
+nf_pac cross-MVL 2x4x256x12 P25	hnf_mex_available	32	0.000799179
+nf_pac cross-MVL 2x4x256x12 P25	which	32	0.002317667
+nf_pac cross-MVL 2x4x256x12 P25	__which__	32	0.000283718
+nf_pac cross-MVL 2x4x256x12 P25	undo_string_escapes	32	0.000044823
+nf_pac cross-MVL 2x4x256x12 P25	evalin	32	0.001103401
+nf_pac cross-MVL 2x4x256x12 P25	exist	32	0.000068426
+nf_pac cross-MVL 2x4x256x12 P25	cellfun	32	0.000045061
+nf_pac cross-MVL 2x4x256x12 P25	hnf_mvl_mex	16	0.001307011
+nf_pac cross-MVL 2x4x256x12 P25	hnf_pac_permutation_z	16	0.009516954
+nf_pac cross-MVL 2x4x256x12 P25	abs	832	0.000240564
+nf_pac cross-MVL 2x4x256x12 P25	binary |	16	0.000010967
+nf_pac cross-MVL 2x4x256x12 P25	floor	1216	0.000381947
+nf_pac cross-MVL 2x4x256x12 P25	randi	400	0.031796694
+nf_pac cross-MVL 2x4x256x12 P25	fix	400	0.000150919
+nf_pac cross-MVL 2x4x256x12 P25	real	400	0.000092506
+nf_pac cross-MVL 2x4x256x12 P25	flintmax	2400	0.000377893
+nf_pac cross-MVL 2x4x256x12 P25	prod	400	0.000291586
+nf_pac cross-MVL 2x4x256x12 P25	rand	400	0.000881910
+nf_pac cross-MVL 2x4x256x12 P25	hnf_pac_shift_scores_mex	16	0.003067970
+nf_pac cross-MVL 2x4x256x12 P25	binary ./	432	0.000125170
+nf_pac cross-MVL 2x4x256x12 P25	binary .*	400	0.000120878
+nf_pac cross-MVL 2x4x256x12 P25	eps	16	0.000032663
+nf_pac cross-MVL 2x4x256x12 P25	NaN	16	0.000022173
+nf_pac cross-MVL 2x4x256x12 P25	profile	1	0.000022888
+nf_pac cross-MVL 2x4x256x12 P25	__profiler_enable__	1	0.000000000
+nf_tfspecparam 24x64x64x8	evalc	1	0.000215292
+nf_tfspecparam 24x64x64x8	anonymous@tests/benchmarks/bench_nf_native.m:0:0	1	0.000294924
+nf_tfspecparam 24x64x64x8	nf_tfspecparam	1	0.001077890
+nf_tfspecparam 24x64x64x8	@inputParser/addRequired	1	0.000096083
+nf_tfspecparam 24x64x64x8	nargin	70	0.000023603
+nf_tfspecparam 24x64x64x8	binary <	42	0.000012159
+nf_tfspecparam 24x64x64x8	numel	44	0.000010014
+nf_tfspecparam 24x64x64x8	@inputParser/validate_name	10	0.000457048
+nf_tfspecparam 24x64x64x8	isvarname	10	0.000009537
+nf_tfspecparam 24x64x64x8	prefix !	95	0.000040531
+nf_tfspecparam 24x64x64x8	strcmpi	23	0.000101805
+nf_tfspecparam 24x64x64x8	any	25	0.000034571
+nf_tfspecparam 24x64x64x8	end	32	0.000091553
+nf_tfspecparam 24x64x64x8	binary +	30	0.000005007
+nf_tfspecparam 24x64x64x8	sort	14	0.000261068
+nf_tfspecparam 24x64x64x8	struct	14	0.000041485
+nf_tfspecparam 24x64x64x8	@inputParser/addParameter	9	0.000443697
+nf_tfspecparam 24x64x64x8	binary >	43	0.000007629
+nf_tfspecparam 24x64x64x8	binary ==	102	0.000022888
+nf_tfspecparam 24x64x64x8	is_function_handle	9	0.000002861
+nf_tfspecparam 24x64x64x8	iscell	10	0.000001907
+nf_tfspecparam 24x64x64x8	builtin	9	0.000014544
+nf_tfspecparam 24x64x64x8	@inputParser/parse	1	0.000354052
+nf_tfspecparam 24x64x64x8	cell	1	0.000000954
+nf_tfspecparam 24x64x64x8	@inputParser/validate_arg	3	0.000084162
+nf_tfspecparam 24x64x64x8	true	16	0.000022411
+nf_tfspecparam 24x64x64x8	anonymous@phaseamplitudecoupling/nf_pac.m:0:0	1	0.000002146
+nf_tfspecparam 24x64x64x8	nargout	6	0.000001192
+nf_tfspecparam 24x64x64x8	postfix ++	8	0.000003099
+nf_tfspecparam 24x64x64x8	isstruct	14	0.000001907
+nf_tfspecparam 24x64x64x8	ischar	14	0.000002146
+nf_tfspecparam 24x64x64x8	@inputParser/is_argname	2	0.000151634
+nf_tfspecparam 24x64x64x8	isrow	6	0.000005722
+nf_tfspecparam 24x64x64x8	strncmpi	6	0.000016689
+nf_tfspecparam 24x64x64x8	sum	13	0.000015020
+nf_tfspecparam 24x64x64x8	logical	2	0.000000954
+nf_tfspecparam 24x64x64x8	find	13	0.000031710
+nf_tfspecparam 24x64x64x8	prefix ++	2	0.000000954
+nf_tfspecparam 24x64x64x8	nf_tfspecparam>nf_valid_max_peaks_local	1	0.000057220
+nf_tfspecparam 24x64x64x8	isempty	40	0.000007868
+nf_tfspecparam 24x64x64x8	false	26	0.000023603
+nf_tfspecparam 24x64x64x8	isnumeric	20	0.000003099
+nf_tfspecparam 24x64x64x8	isreal	6	0.000002146
+nf_tfspecparam 24x64x64x8	isscalar	3	0.000001907
+nf_tfspecparam 24x64x64x8	isnan	3	0.000002146
+nf_tfspecparam 24x64x64x8	isinf	3	0.000001192
+nf_tfspecparam 24x64x64x8	fix	3	0.000001192
+nf_tfspecparam 24x64x64x8	binary !=	12	0.000005007
+nf_tfspecparam 24x64x64x8	anonymous@spectralparameterization/nf_tfspecparam.m:0:0	1	0.000022173
+nf_tfspecparam 24x64x64x8	validatestring	4	0.000276089
+nf_tfspecparam 24x64x64x8	cellfun	13	0.000064135
+nf_tfspecparam 24x64x64x8	iscellstr	15	0.000001907
+nf_tfspecparam 24x64x64x8	@inputParser/add_missing	2	0.000231981
+nf_tfspecparam 24x64x64x8	fieldnames	5	0.000072241
+nf_tfspecparam 24x64x64x8	__fieldnames__	5	0.000042677
+nf_tfspecparam 24x64x64x8	binary -	4	0.000001907
+nf_tfspecparam 24x64x64x8	strcmp	12	0.000015020
+nf_tfspecparam 24x64x64x8	size	23	0.000033379
+nf_tfspecparam 24x64x64x8	struct2cell	3	0.000010014
+nf_tfspecparam 24x64x64x8	vertcat	1	0.000005960
+nf_tfspecparam 24x64x64x8	cell2struct	3	0.000040054
+nf_tfspecparam 24x64x64x8	postfix .'	4	0.000006676
+nf_tfspecparam 24x64x64x8	orderfields	2	0.000226498
+nf_tfspecparam 24x64x64x8	reshape	13	0.000041962
+nf_tfspecparam 24x64x64x8	rmfield	1	0.000010967
+nf_tfspecparam 24x64x64x8	clear	6	0.001640081
+nf_tfspecparam 24x64x64x8	isfield	9	0.000011206
+nf_tfspecparam 24x64x64x8	hnf_specparam_frequency_cache	1	0.000106096
+nf_tfspecparam 24x64x64x8	validateattributes	1	0.000166655
+nf_tfspecparam 24x64x64x8	isa	6	0.000011683
+nf_tfspecparam 24x64x64x8	binary <=	7	0.000000954
+nf_tfspecparam 24x64x64x8	lower	18	0.000059843
+nf_tfspecparam 24x64x64x8	isvector	1	0.000000000
+nf_tfspecparam 24x64x64x8	isinteger	1	0.000000954
+nf_tfspecparam 24x64x64x8	isfinite	2	0.000003815
+nf_tfspecparam 24x64x64x8	all	4	0.000003099
+nf_tfspecparam 24x64x64x8	double	3	0.000002146
+nf_tfspecparam 24x64x64x8	diff	1	0.000002861
+nf_tfspecparam 24x64x64x8	isequal	2	0.000186443
+nf_tfspecparam 24x64x64x8	class	6	0.000005007
+nf_tfspecparam 24x64x64x8	size_equal	2	0.000002146
+nf_tfspecparam 24x64x64x8	isobject	2	0.000000000
+nf_tfspecparam 24x64x64x8	issparse	2	0.000000000
+nf_tfspecparam 24x64x64x8	full	2	0.000002146
+nf_tfspecparam 24x64x64x8	nf_tfspecparam>nf_compact_options_local	1	0.000044107
+nf_tfspecparam 24x64x64x8	exist	5	0.000021219
+nf_tfspecparam 24x64x64x8	hnf_mex_available	3	0.000082016
+nf_tfspecparam 24x64x64x8	which	3	0.000248909
+nf_tfspecparam 24x64x64x8	__which__	3	0.000027895
+nf_tfspecparam 24x64x64x8	undo_string_escapes	3	0.000003815
+nf_tfspecparam 24x64x64x8	evalin	3	0.000155687
+nf_tfspecparam 24x64x64x8	nf_tfspecparam>nf_find_power_fields_local	1	0.000174522
+nf_tfspecparam 24x64x64x8	strfind	12	0.000033855
+nf_tfspecparam 24x64x64x8	disp	2	0.000010014
+nf_tfspecparam 24x64x64x8	nf_tfspecparam>nf_is_param_power_field_local	1	0.000029087
+nf_tfspecparam 24x64x64x8	endsWith	2	0.000136137
+nf_tfspecparam 24x64x64x8	cellstr	4	0.000006914
+nf_tfspecparam 24x64x64x8	flip	4	0.000148058
+nf_tfspecparam 24x64x64x8	ndims	7	0.000003815
+nf_tfspecparam 24x64x64x8	max	4	0.000005007
+nf_tfspecparam 24x64x64x8	prefix -	5	0.000004053
+nf_tfspecparam 24x64x64x8	length	2	0.000001907
+nf_tfspecparam 24x64x64x8	strncmp	2	0.000003815
+nf_tfspecparam 24x64x64x8	nf_tfspecparam>nf_tfspecparam_core_local	1	0.000205278
+nf_tfspecparam 24x64x64x8	isfloat	1	0.000000000
+nf_tfspecparam 24x64x64x8	nf_tfspecparam>nf_canonical_power_local	1	0.000026226
+nf_tfspecparam 24x64x64x8	nf_tfspecparam>size4d_local	1	0.000019789
+nf_tfspecparam 24x64x64x8	binary >=	3	0.000000954
+nf_tfspecparam 24x64x64x8	binary *	3	0.000002861
+nf_tfspecparam 24x64x64x8	permute	3	0.002899170
+nf_tfspecparam 24x64x64x8	mean	2	0.000208616
+nf_tfspecparam 24x64x64x8	binary ./	2	0.000000954
+nf_tfspecparam 24x64x64x8	binary .*	1	0.000003099
+nf_tfspecparam 24x64x64x8	nf_tfspecparam>nf_fixed_no_peaks_matrix_local	1	0.000536203
+nf_tfspecparam 24x64x64x8	hnf_fixed_spectra_mex	1	0.007899046
+nf_tfspecparam 24x64x64x8	zeros	1	0.000015974
+nf_tfspecparam 24x64x64x8	NaN	5	0.000026941
+nf_tfspecparam 24x64x64x8	binary |	1	0.000002861
+nf_tfspecparam 24x64x64x8	nf_tfspecparam>nf_powerfront_local	1	0.000354767
+nf_tfspecparam 24x64x64x8	iscomplex	1	0.000000000
+nf_tfspecparam 24x64x64x8	char	2	0.000017881
+nf_tfspecparam 24x64x64x8	eye	1	0.000002861
+nf_tfspecparam 24x64x64x8	profile	1	0.000034332
+nf_tfspecparam 24x64x64x8	__profiler_enable__	1	0.000000000
+hnf_robdiv 128x256x32	evalc	1	0.000139952
+hnf_robdiv 128x256x32	anonymous@tests/benchmarks/bench_nf_native.m:0:0	1	0.000016928
+hnf_robdiv 128x256x32	hnf_robdiv	1	0.000049829
+hnf_robdiv 128x256x32	nargin	7	0.000000954
+hnf_robdiv 128x256x32	binary <	3	0.000000000
+hnf_robdiv 128x256x32	isreal	5	0.000000000
+hnf_robdiv 128x256x32	hnf_robdiv>classic	1	0.000089407
+hnf_robdiv 128x256x32	numel	2	0.000000954
+hnf_robdiv 128x256x32	max	1	0.000000954
+hnf_robdiv 128x256x32	binary >=	1	0.000000000
+hnf_robdiv 128x256x32	isa	3	0.000005007
+hnf_robdiv 128x256x32	class	3	0.000002861
+hnf_robdiv 128x256x32	issparse	3	0.000001192
+hnf_robdiv 128x256x32	prefix !	3	0.000000000
+hnf_robdiv 128x256x32	isscalar	2	0.000000000
+hnf_robdiv 128x256x32	size	2	0.000003099
+hnf_robdiv 128x256x32	isequal	1	0.000085115
+hnf_robdiv 128x256x32	binary -	1	0.000000000
+hnf_robdiv 128x256x32	binary ==	6	0.000002861
+hnf_robdiv 128x256x32	strcmp	2	0.000000954
+hnf_robdiv 128x256x32	size_equal	1	0.000000000
+hnf_robdiv 128x256x32	isobject	1	0.000000000
+hnf_robdiv 128x256x32	ischar	1	0.000000000
+hnf_robdiv 128x256x32	all	1	0.000000954
+hnf_robdiv 128x256x32	full	1	0.000000954
+hnf_robdiv 128x256x32	exist	2	0.000009060
+hnf_robdiv 128x256x32	hnf_mex_available	1	0.000031233
+hnf_robdiv 128x256x32	isstruct	1	0.000000000
+hnf_robdiv 128x256x32	isfield	1	0.000003099
+hnf_robdiv 128x256x32	which	1	0.000131845
+hnf_robdiv 128x256x32	iscellstr	1	0.000000954
+hnf_robdiv 128x256x32	strcmpi	1	0.000005007
+hnf_robdiv 128x256x32	any	1	0.000000000
+hnf_robdiv 128x256x32	__which__	1	0.000012159
+hnf_robdiv 128x256x32	undo_string_escapes	1	0.000001907
+hnf_robdiv 128x256x32	evalin	1	0.000048161
+hnf_robdiv 128x256x32	nargout	2	0.000000954
+hnf_robdiv 128x256x32	cellfun	1	0.000003099
+hnf_robdiv 128x256x32	find	1	0.000003099
+hnf_robdiv 128x256x32	hnf_robdiv_mex	1	0.002226114
+hnf_robdiv 128x256x32	binary >	1	0.000001192
+hnf_robdiv 128x256x32	profile	1	0.000026941
+hnf_robdiv 128x256x32	false	1	0.000000954
+hnf_robdiv 128x256x32	__profiler_enable__	1	0.000000000
+hnf_robsum compensated 4097x16	evalc	1	0.000061989
+hnf_robsum compensated 4097x16	anonymous@tests/benchmarks/bench_nf_native.m:0:0	1	0.000015974
+hnf_robsum compensated 4097x16	struct	2	0.000006914
+hnf_robsum compensated 4097x16	hnf_robsum	1	0.000182629
+hnf_robsum compensated 4097x16	nargin	12	0.000001907
+hnf_robsum compensated 4097x16	binary <	11	0.000005007
+hnf_robsum compensated 4097x16	elem_float	1	0.000013828
+hnf_robsum compensated 4097x16	class	3	0.000002146
+hnf_robsum compensated 4097x16	strcmp	14	0.000010729
+hnf_robsum compensated 4097x16	prefix !	31	0.000002861
+hnf_robsum compensated 4097x16	issparse	1	0.000001192
+hnf_robsum compensated 4097x16	elem_dim	1	0.000031233
+hnf_robsum compensated 4097x16	isempty	2	0.000000954
+hnf_robsum compensated 4097x16	isnumeric	2	0.000000000
+hnf_robsum compensated 4097x16	isscalar	3	0.000000954
+hnf_robsum compensated 4097x16	isreal	2	0.000000000
+hnf_robsum compensated 4097x16	isfinite	3	0.000030994
+hnf_robsum compensated 4097x16	fix	1	0.000000000
+hnf_robsum compensated 4097x16	binary !=	1	0.000000000
+hnf_robsum compensated 4097x16	double	1	0.000001192
+hnf_robsum compensated 4097x16	elem_options	1	0.000104427
+hnf_robsum compensated 4097x16	isstruct	3	0.000000954
+hnf_robsum compensated 4097x16	fieldnames	1	0.000014067
+hnf_robsum compensated 4097x16	__fieldnames__	1	0.000004053
+hnf_robsum compensated 4097x16	numel	2	0.000000000
+hnf_robsum compensated 4097x16	isfield	5	0.000005007
+hnf_robsum compensated 4097x16	elem_choice	5	0.000081778
+hnf_robsum compensated 4097x16	isstring	5	0.000024080
+hnf_robsum compensated 4097x16	isa	6	0.000007153
+hnf_robsum compensated 4097x16	ischar	5	0.000003099
+hnf_robsum compensated 4097x16	isrow	5	0.000004053
+hnf_robsum compensated 4097x16	lower	5	0.000012159
+hnf_robsum compensated 4097x16	any	9	0.000004530
+hnf_robsum compensated 4097x16	nargout	3	0.000001192
+hnf_robsum compensated 4097x16	binary >	4	0.000000000
+hnf_robsum compensated 4097x16	elem_input	1	0.000005960
+hnf_robsum compensated 4097x16	sum	1	0.000056028
+hnf_robsum compensated 4097x16	all	1	0.000019073
+hnf_robsum compensated 4097x16	size	4	0.000005722
+hnf_robsum compensated 4097x16	false	3	0.000005007
+hnf_robsum compensated 4097x16	elem_compsum	1	0.000091076
+hnf_robsum compensated 4097x16	ndims	2	0.000002146
+hnf_robsum compensated 4097x16	binary -	1	0.000000000
+hnf_robsum compensated 4097x16	binary +	1	0.000000000
+hnf_robsum compensated 4097x16	permute	1	0.000002861
+hnf_robsum compensated 4097x16	reshape	1	0.000002146
+hnf_robsum compensated 4097x16	real	1	0.000000954
+hnf_robsum compensated 4097x16	elem_compsum>elem_realcompsum	1	0.000113487
+hnf_robsum compensated 4097x16	abs	2	0.000064135
+hnf_robsum compensated 4097x16	max	1	0.000036955
+hnf_robsum compensated 4097x16	binary ==	6	0.000039816
+hnf_robsum compensated 4097x16	Inf	1	0.000001907
+hnf_robsum compensated 4097x16	min	1	0.000036955
+hnf_robsum compensated 4097x16	binary ./	1	0.000001192
+hnf_robsum compensated 4097x16	realmin	1	0.000003099
+hnf_robsum compensated 4097x16	eps	1	0.000000954
+hnf_robsum compensated 4097x16	binary /	1	0.000000000
+hnf_robsum compensated 4097x16	binary >=	1	0.000000000
+hnf_robsum compensated 4097x16	exist	2	0.000009060
+hnf_robsum compensated 4097x16	hnf_mex_available	1	0.000031471
+hnf_robsum compensated 4097x16	which	1	0.000086308
+hnf_robsum compensated 4097x16	iscellstr	1	0.000001192
+hnf_robsum compensated 4097x16	strcmpi	1	0.000001907
+hnf_robsum compensated 4097x16	__which__	1	0.000010014
+hnf_robsum compensated 4097x16	undo_string_escapes	1	0.000001907
+hnf_robsum compensated 4097x16	evalin	1	0.000036240
+hnf_robsum compensated 4097x16	cellfun	1	0.000002146
+hnf_robsum compensated 4097x16	find	1	0.000003099
+hnf_robsum compensated 4097x16	hnf_compsum_mex	1	0.000125885
+hnf_robsum compensated 4097x16	elem_range	1	0.000015974
+hnf_robsum compensated 4097x16	isinf	1	0.000001192
+hnf_robsum compensated 4097x16	binary &	1	0.000000954
+hnf_robsum compensated 4097x16	profile	1	0.000010252
+hnf_robsum compensated 4097x16	__profiler_enable__	1	0.000000000
+hnf_robnorm 128x256x32	evalc	1	0.000158787
+hnf_robnorm 128x256x32	anonymous@tests/benchmarks/bench_nf_native.m:0:0	1	0.000017166
+hnf_robnorm 128x256x32	hnf_robnorm	1	0.000160933
+hnf_robnorm 128x256x32	nargin	9	0.000003338
+hnf_robnorm 128x256x32	binary <	4	0.000005007
+hnf_robnorm 128x256x32	isempty	2	0.000000954
+hnf_robnorm 128x256x32	nargout	4	0.000000000
+hnf_robnorm 128x256x32	binary <=	1	0.000000000
+hnf_robnorm 128x256x32	numel	2	0.000000000
+hnf_robnorm 128x256x32	binary >=	2	0.000000000
+hnf_robnorm 128x256x32	isreal	3	0.000000000
+hnf_robnorm 128x256x32	isfloat	1	0.000000000
+hnf_robnorm 128x256x32	issparse	2	0.000000000
+hnf_robnorm 128x256x32	prefix !	10	0.000003099
+hnf_robnorm 128x256x32	isa	1	0.000003099
+hnf_robnorm 128x256x32	exist	4	0.000015736
+hnf_robnorm 128x256x32	binary ==	9	0.000000954
+hnf_robnorm 128x256x32	hnf_mex_available	2	0.000046730
+hnf_robnorm 128x256x32	isstruct	2	0.000001907
+hnf_robnorm 128x256x32	isfield	2	0.000004053
+hnf_robnorm 128x256x32	which	2	0.000144958
+hnf_robnorm 128x256x32	iscellstr	2	0.000001907
+hnf_robnorm 128x256x32	strcmpi	2	0.000005007
+hnf_robnorm 128x256x32	any	3	0.000001192
+hnf_robnorm 128x256x32	__which__	2	0.000018835
+hnf_robnorm 128x256x32	undo_string_escapes	2	0.000003099
+hnf_robnorm 128x256x32	evalin	2	0.000087023
+hnf_robnorm 128x256x32	cellfun	2	0.000002861
+hnf_robnorm 128x256x32	find	2	0.000006199
+hnf_robnorm 128x256x32	strcmp	5	0.000005007
+hnf_robnorm 128x256x32	false	2	0.000016928
+hnf_robnorm 128x256x32	hnf_scaled_length	1	0.000085115
+hnf_robnorm 128x256x32	elem_float	1	0.000130653
+hnf_robnorm 128x256x32	class	1	0.000001192
+hnf_robnorm 128x256x32	hnf_aux_dim	1	0.000020027
+hnf_robnorm 128x256x32	isnumeric	1	0.000000000
+hnf_robnorm 128x256x32	isscalar	1	0.000000954
+hnf_robnorm 128x256x32	isfinite	2	0.000010967
+hnf_robnorm 128x256x32	fix	1	0.000000954
+hnf_robnorm 128x256x32	binary !=	1	0.000000000
+hnf_robnorm 128x256x32	double	1	0.000004053
+hnf_robnorm 128x256x32	hnf_scaled_length_mex	1	0.006362915
+hnf_robnorm 128x256x32	all	1	0.000003815
+hnf_robnorm 128x256x32	profile	1	0.000045061
+hnf_robnorm 128x256x32	__profiler_enable__	1	0.000000000
+nf_specparam knee 96 bins	evalc	1	0.000079870
+nf_specparam knee 96 bins	anonymous@tests/benchmarks/bench_nf_native.m:0:0	1	0.000081301
+nf_specparam knee 96 bins	nf_specparam	1	0.000477791
+nf_specparam knee 96 bins	numel	55	0.000007868
+nf_specparam knee 96 bins	validateattributes	3	0.000266075
+nf_specparam knee 96 bins	nargin	139	0.000020504
+nf_specparam knee 96 bins	binary <	78	0.000012398
+nf_specparam knee 96 bins	binary >	1264	0.000073195
+nf_specparam knee 96 bins	iscellstr	9	0.000002861
+nf_specparam knee 96 bins	prefix !	530	0.000091076
+nf_specparam knee 96 bins	iscell	12	0.000000954
+nf_specparam knee 96 bins	isa	10	0.000013351
+nf_specparam knee 96 bins	isempty	438	0.000048161
+nf_specparam knee 96 bins	any	34	0.000020266
+nf_specparam knee 96 bins	false	16	0.000006914
+nf_specparam knee 96 bins	binary <=	277	0.000021219
+nf_specparam knee 96 bins	postfix ++	16	0.000000954
+nf_specparam knee 96 bins	lower	12	0.000024080
+nf_specparam knee 96 bins	isvector	3	0.000000000
+nf_specparam knee 96 bins	isreal	6	0.000000000
+nf_specparam knee 96 bins	isinteger	3	0.000000000
+nf_specparam knee 96 bins	isfinite	8	0.000005245
+nf_specparam knee 96 bins	all	6	0.000005960
+nf_specparam knee 96 bins	hnf_specparam_frequency_cache	2	0.000081301
+nf_specparam knee 96 bins	postfix .'	13	0.000003338
+nf_specparam knee 96 bins	double	14	0.000001907
+nf_specparam knee 96 bins	diff	2	0.000003815
+nf_specparam knee 96 bins	isequal	2	0.000064135
+nf_specparam knee 96 bins	binary -	1006	0.000222683
+nf_specparam knee 96 bins	binary ==	397	0.000029325
+nf_specparam knee 96 bins	class	7	0.000003338
+nf_specparam knee 96 bins	strcmp	15	0.000014305
+nf_specparam knee 96 bins	size_equal	2	0.000001192
+nf_specparam knee 96 bins	isobject	2	0.000000954
+nf_specparam knee 96 bins	ischar	33	0.000001907
+nf_specparam knee 96 bins	issparse	2	0.000001192
+nf_specparam knee 96 bins	full	2	0.000000000
+nf_specparam knee 96 bins	binary !=	256	0.000019312
+nf_specparam knee 96 bins	hnf_specparam_slope_guess	1	0.000033617
+nf_specparam knee 96 bins	end	27	0.000055313
+nf_specparam knee 96 bins	log10	2	0.000001907
+nf_specparam knee 96 bins	isinf	1	0.000000000
+nf_specparam knee 96 bins	binary /	518	0.000245810
+nf_specparam knee 96 bins	@inputParser/addRequired	2	0.000079870
+nf_specparam knee 96 bins	@inputParser/validate_name	11	0.000357151
+nf_specparam knee 96 bins	isvarname	11	0.000004768
+nf_specparam knee 96 bins	strcmpi	17	0.000027180
+nf_specparam knee 96 bins	binary +	2349	0.000255823
+nf_specparam knee 96 bins	sort	264	0.000615358
+nf_specparam knee 96 bins	struct	14	0.000025272
+nf_specparam knee 96 bins	@inputParser/addParameter	9	0.000324249
+nf_specparam knee 96 bins	is_function_handle	9	0.000000954
+nf_specparam knee 96 bins	builtin	9	0.000010014
+nf_specparam knee 96 bins	@inputParser/parse	1	0.000247002
+nf_specparam knee 96 bins	cell	1	0.000000954
+nf_specparam knee 96 bins	@inputParser/validate_arg	4	0.000061750
+nf_specparam knee 96 bins	true	10	0.000008106
+nf_specparam knee 96 bins	anonymous@phaseamplitudecoupling/nf_pac.m:0:0	2	0.000001907
+nf_specparam knee 96 bins	nargout	10	0.000006676
+nf_specparam knee 96 bins	isstruct	29	0.000006199
+nf_specparam knee 96 bins	@inputParser/is_argname	2	0.000084162
+nf_specparam knee 96 bins	isrow	6	0.000003099
+nf_specparam knee 96 bins	strncmpi	26	0.000061274
+nf_specparam knee 96 bins	sum	283	0.000128031
+nf_specparam knee 96 bins	logical	2	0.000000954
+nf_specparam knee 96 bins	find	8	0.000015020
+nf_specparam knee 96 bins	prefix ++	2	0.000000000
+nf_specparam knee 96 bins	anonymous@spectralparameterization/nf_specparam.m:0:0	3	0.000029087
+nf_specparam knee 96 bins	validatestring	3	0.000152349
+nf_specparam knee 96 bins	cellfun	9	0.000017881
+nf_specparam knee 96 bins	isnumeric	4	0.000000000
+nf_specparam knee 96 bins	isscalar	1	0.000000954
+nf_specparam knee 96 bins	binary >=	504	0.000026703
+nf_specparam knee 96 bins	fix	1	0.000000000
+nf_specparam knee 96 bins	@inputParser/add_missing	2	0.000114679
+nf_specparam knee 96 bins	fieldnames	2	0.000019312
+nf_specparam knee 96 bins	__fieldnames__	2	0.000010014
+nf_specparam knee 96 bins	size	7	0.000006199
+nf_specparam knee 96 bins	struct2cell	2	0.000003815
+nf_specparam knee 96 bins	vertcat	1	0.000005007
+nf_specparam knee 96 bins	cell2struct	2	0.000016928
+nf_specparam knee 96 bins	orderfields	1	0.000046015
+nf_specparam knee 96 bins	reshape	5	0.000008821
+nf_specparam knee 96 bins	hnf_specparam_fit	1	0.000054121
+nf_specparam knee 96 bins	hnf_specparam_fit_compact	1	0.000193834
+nf_specparam knee 96 bins	isfield	30	0.000018835
+nf_specparam knee 96 bins	hnf_robust_ap_fit	1	0.000108480
+nf_specparam knee 96 bins	hnf_simple_ap_fit	2	0.000173569
+nf_specparam knee 96 bins	hnf_simple_ap_fit>specparam_ap_search_options_local	2	0.000006676
+nf_specparam knee 96 bins	hnf_knee_loss	3	0.000297070
+nf_specparam knee 96 bins	exist	6	0.000019789
+nf_specparam knee 96 bins	hnf_mex_available	3	0.000119686
+nf_specparam knee 96 bins	which	3	0.000197411
+nf_specparam knee 96 bins	__which__	3	0.000022173
+nf_specparam knee 96 bins	undo_string_escapes	3	0.000004053
+nf_specparam knee 96 bins	evalin	3	0.000099182
+nf_specparam knee 96 bins	hnf_knee_loss_mex	484	0.001553535
+nf_specparam knee 96 bins	fminsearch	3	0.000158310
+nf_specparam knee 96 bins	fminsearch>nmsmax	3	0.014555454
+nf_specparam knee 96 bins	fminsearch>parse_options	3	0.000274897
+nf_specparam knee 96 bins	optimget	21	0.000456095
+nf_specparam knee 96 bins	__all_opts__	21	0.000084400
+nf_specparam knee 96 bins	mlock	21	0.000004768
+nf_specparam knee 96 bins	length	30	0.000008345
+nf_specparam knee 96 bins	binary *	1414	0.000283480
+nf_specparam knee 96 bins	Inf	6	0.000004053
+nf_specparam knee 96 bins	prefix -	508	0.000048399
+nf_specparam knee 96 bins	zeros	8	0.000007629
+nf_specparam knee 96 bins	eye	3	0.000002861
+nf_specparam knee 96 bins	anonymous@octave/9.4.0/m/optimization/fminsearch.m:0:0	481	0.002786636
+nf_specparam knee 96 bins	anonymous@spectralparameterization/hnf_specparam/hnf_knee_loss.m:0:0	481	0.000967979
+nf_specparam knee 96 bins	real	481	0.000051975
+nf_specparam knee 96 bins	norm	505	0.000384331
+nf_specparam knee 96 bins	max	510	0.000296354
+nf_specparam knee 96 bins	sqrt	11	0.000000954
+nf_specparam knee 96 bins	ones	257	0.000109196
+nf_specparam knee 96 bins	abs	260	0.000077248
+nf_specparam knee 96 bins	postfix '	496	0.000163555
+nf_specparam knee 96 bins	sprintf	3	0.000048876
+nf_specparam knee 96 bins	hnf_gen_aperiodic	3	0.000054359
+nf_specparam knee 96 bins	hnf_expo_function	3	0.000068188
+nf_specparam knee 96 bins	binary .*	8	0.000004053
+nf_specparam knee 96 bins	log	7	0.000002146
+nf_specparam knee 96 bins	exp	3	0.000002861
+nf_specparam knee 96 bins	log1p	3	0.000003815
+nf_specparam knee 96 bins	binary ./	10	0.000001907
+nf_specparam knee 96 bins	isnan	1	0.000000954
+nf_specparam knee 96 bins	min	1	0.000000954
+nf_specparam knee 96 bins	nnz	1	0.000000954
+nf_specparam knee 96 bins	hnf_robust_ap_fit>specparam_ap_search_options_local	1	0.000004768
+nf_specparam knee 96 bins	hnf_fit_peaks	1	0.000028133
+nf_specparam knee 96 bins	hnf_specparam_peak_model	1	0.000017166
+nf_specparam knee 96 bins	mean	3	0.000144005
+nf_specparam knee 96 bins	ndims	3	0.000000954
+nf_specparam knee 96 bins	hnf_specparam_fit_compact>specparam_rsquare_local	1	0.000045538
+nf_specparam knee 96 bins	profile	1	0.000014782
+nf_specparam knee 96 bins	__profiler_enable__	1	0.000000000
+nf_cwt sample4x384x6	evalc	1	0.000228882
+nf_cwt sample4x384x6	anonymous@tests/benchmarks/bench_nf_native.m:0:0	1	0.000064135
+nf_cwt sample4x384x6	nf_cwt	1	0.003591776
+nf_cwt sample4x384x6	narginchk	1	0.000040054
+nf_cwt sample4x384x6	nargin	229	0.000062943
+nf_cwt sample4x384x6	binary !=	25	0.000003338
+nf_cwt sample4x384x6	isnumeric	2	0.000000000
+nf_cwt sample4x384x6	prefix !	114	0.000023127
+nf_cwt sample4x384x6	isscalar	52	0.000020266
+nf_cwt sample4x384x6	binary >	55	0.000011444
+nf_cwt sample4x384x6	evalin	25	0.000679493
+nf_cwt sample4x384x6	binary <	152	0.000015020
+nf_cwt sample4x384x6	hnf_tf_input	1	0.000067472
+nf_cwt sample4x384x6	isa	29	0.000076532
+nf_cwt sample4x384x6	validateattributes	2	0.000216246
+nf_cwt sample4x384x6	iscellstr	26	0.000007868
+nf_cwt sample4x384x6	iscell	2	0.000000954
+nf_cwt sample4x384x6	isempty	51	0.000008821
+nf_cwt sample4x384x6	any	27	0.000006676
+nf_cwt sample4x384x6	false	3	0.000002146
+nf_cwt sample4x384x6	numel	177	0.000024796
+nf_cwt sample4x384x6	binary <=	9	0.000000954
+nf_cwt sample4x384x6	postfix ++	6	0.000001907
+nf_cwt sample4x384x6	lower	6	0.000015736
+nf_cwt sample4x384x6	issparse	1	0.000000000
+nf_cwt sample4x384x6	isreal	25	0.000007153
+nf_cwt sample4x384x6	isinteger	1	0.000000000
+nf_cwt sample4x384x6	isfinite	1	0.000001192
+nf_cwt sample4x384x6	all	1	0.000000954
+nf_cwt sample4x384x6	isvector	1	0.000000000
+nf_cwt sample4x384x6	ndims	50	0.000018835
+nf_cwt sample4x384x6	size	102	0.000136614
+nf_cwt sample4x384x6	isfloat	1	0.000000954
+nf_cwt sample4x384x6	exist	49	0.000142574
+nf_cwt sample4x384x6	real	24	0.000010252
+nf_cwt sample4x384x6	abs	48	0.000037432
+nf_cwt sample4x384x6	max	169	0.000180960
+nf_cwt sample4x384x6	imag	24	0.000018835
+nf_cwt sample4x384x6	realmax	24	0.000046968
+nf_cwt sample4x384x6	binary *	264	0.000079155
+nf_cwt sample4x384x6	binary /	169	0.000084162
+nf_cwt sample4x384x6	realmin	24	0.000018597
+nf_cwt sample4x384x6	single	24	0.000021696
+nf_cwt sample4x384x6	hnf_octave_amor	24	0.003807783
+nf_cwt sample4x384x6	log	24	0.000025272
+nf_cwt sample4x384x6	sqrt	48	0.000008106
+nf_cwt sample4x384x6	binary +	96	0.000006914
+nf_cwt sample4x384x6	pi	72	0.000035763
+nf_cwt sample4x384x6	log2	24	0.000038147
+nf_cwt sample4x384x6	floor	48	0.000005722
+nf_cwt sample4x384x6	binary .^	24	0.000039577
+nf_cwt sample4x384x6	binary ./	24	0.000010729
+nf_cwt sample4x384x6	postfix .'	73	0.000689030
+nf_cwt sample4x384x6	fliplr	24	0.000193119
+nf_cwt sample4x384x6	flip	49	0.001990318
+nf_cwt sample4x384x6	binary ==	175	0.000016451
+nf_cwt sample4x384x6	isindex	49	0.000017881
+nf_cwt sample4x384x6	prefix -	49	0.000004053
+nf_cwt sample4x384x6	fft	24	0.000129461
+nf_cwt sample4x384x6	zeros	49	0.002630472
+nf_cwt sample4x384x6	complex	24	0.000455141
+nf_cwt sample4x384x6	binary ^	24	0.000006914
+nf_cwt sample4x384x6	min	48	0.000034571
+nf_cwt sample4x384x6	binary -	25	0.000002146
+nf_cwt sample4x384x6	binary .*	24	0.000766993
+nf_cwt sample4x384x6	ifft	24	0.014382601
+nf_cwt sample4x384x6	flipud	25	0.000233412
+nf_cwt sample4x384x6	hnf_powphase	24	0.000472069
+nf_cwt sample4x384x6	binary >=	24	0.000002146
+nf_cwt sample4x384x6	hnf_mex_available	24	0.000480413
+nf_cwt sample4x384x6	isstruct	24	0.000010729
+nf_cwt sample4x384x6	isfield	24	0.000024796
+nf_cwt sample4x384x6	which	24	0.001292467
+nf_cwt sample4x384x6	strcmpi	24	0.000062466
+nf_cwt sample4x384x6	__which__	24	0.000156641
+nf_cwt sample4x384x6	undo_string_escapes	24	0.000025034
+nf_cwt sample4x384x6	nargout	24	0.000010729
+nf_cwt sample4x384x6	cellfun	24	0.000028372
+nf_cwt sample4x384x6	find	24	0.000040054
+nf_cwt sample4x384x6	strcmp	24	0.000019550
+nf_cwt sample4x384x6	hnf_powphase_mex	24	0.008414507
+nf_cwt sample4x384x6	hnf_tf_output	2	0.000011921
+nf_cwt sample4x384x6	profile	1	0.000021935
+nf_cwt sample4x384x6	__profiler_enable__	1	0.000000000
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	evalc	1	0.000059843
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	anonymous@tests/benchmarks/bench_nf_native.m:0:0	1	0.000021219
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	nf_onesample_TFCE	1	0.000095129
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	isstruct	24	0.000005245
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	binary ==	157	0.000031233
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	nargin	134	0.000032663
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	binary <	82	0.000015974
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	isempty	72	0.000010729
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	disp	4	0.000005007
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	prefix !	225	0.000050068
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	hnf_ept_TFCE_onesample	1	0.001364470
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	length	6	0.000000000
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	binary +	27	0.000009775
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	ischar	48	0.000004292
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	lower	2	0.000006914
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	double	128	0.000029564
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	size	99	0.000117302
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	tic	1	0.000000954
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	zeros	1	0.000000954
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	binary -	64	0.000260353
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	isinf	1	0.000036955
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	any	164	0.000119448
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	numel	33	0.000007629
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	binary >=	22	0.000017643
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	isreal	50	0.000011921
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	issparse	8	0.000000000
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	exist	46	0.000110865
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	hnf_mex_available	23	0.000467062
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	isfield	23	0.000018835
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	which	23	0.001279593
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	iscellstr	23	0.000010967
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	strcmpi	23	0.000061035
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	__which__	23	0.000155926
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	undo_string_escapes	23	0.000025272
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	evalin	23	0.000759363
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	nargout	23	0.000007629
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	cellfun	23	0.000030279
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	find	38	0.000048161
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	strcmp	28	0.000022173
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	ones	11	0.000004768
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	hnf_permuted_t_map	21	0.000192404
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	hnf_permuted_t_mex	21	0.011095524
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	squeeze	21	0.000019550
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	hnf_tfce_transformation	21	0.001762629
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	isfinite	69	0.000061989
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	binary !=	83	0.000031710
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	ismatrix	21	0.000012159
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	postfix '	21	0.000027418
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	max	63	0.000087738
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	end	26	0.000010252
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	min	29	0.000024796
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	binary >	67	0.000013590
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	binary |	42	0.000017166
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	fix	26	0.000013113
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	ndims	31	0.000010729
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	full	126	0.000022888
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	hnf_tfce_integrate	21	0.000478983
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	hnf_tfce_clusters_mex	21	0.021203041
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	fprintf	22	0.000208855
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	rand	20	0.000092983
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	binary *	55	0.000024080
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	abs	25	0.000061512
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	binary /	35	0.000010967
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	hnf_tfce_pvalues	1	0.000047922
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	isa	2	0.000002861
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	hnf_tfce_tail_mex	1	0.000020981
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	sort	1	0.000004053
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	toc	1	0.000005007
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	ind2sub	1	0.000002861
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	num2str	5	0.000498295
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	isnumeric	10	0.000003815
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	log10	5	0.000003815
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	floor	5	0.000000954
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	Inf	5	0.000005245
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	prefix -	5	0.000000954
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	isfloat	3	0.000000000
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	sprintf	10	0.000049591
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	do_string_escapes	5	0.000003099
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	columns	10	0.000001907
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	permute	5	0.000010490
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	strrep	5	0.000017881
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	sum	5	0.000006199
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	repmat	5	0.000282288
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	all	15	0.000006199
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	postfix .'	10	0.000001907
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	rows	25	0.000005007
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	reshape	10	0.000003815
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	deblank	5	0.000096798
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	isspace	10	0.000021935
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	binary &	5	0.000005007
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	ceil	15	0.000003815
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	true	5	0.000002861
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	ostrsplit	5	0.000180006
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	isscalar	10	0.000002146
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	diff	5	0.000004292
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	mat2cell	5	0.000013828
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	char	5	0.000009775
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	strtrim	5	0.000113010
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	display	1	0.000003099
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	struct	1	0.000000954
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	profile	1	0.000015736
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	false	1	0.000001192
+nf_onesample_TFCE 40x24x96 P20 (shipped kernels -> +clusters)	__profiler_enable__	1	0.000000000
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	evalc	1	0.000070095
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	anonymous@tests/benchmarks/bench_nf_native.m:0:0	1	0.000021935
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	nf_onesample_TFCE	1	0.000100613
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	isstruct	24	0.000006676
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	binary ==	157	0.000032187
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	nargin	134	0.000023365
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	binary <	82	0.000018358
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	isempty	72	0.000010967
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	disp	4	0.000005245
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	prefix !	225	0.000051737
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	hnf_ept_TFCE_onesample	1	0.001077652
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	length	6	0.000000000
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	binary +	27	0.000009298
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	ischar	48	0.000005960
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	lower	2	0.000005007
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	double	128	0.000031471
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	size	99	0.000117064
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	tic	1	0.000000000
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	zeros	1	0.000000954
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	binary -	64	0.000111341
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	isinf	1	0.000036955
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	any	164	0.000123501
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	numel	33	0.000011683
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	binary >=	22	0.000015974
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	isreal	50	0.000009775
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	issparse	8	0.000000000
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	exist	46	0.000109196
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	hnf_mex_available	23	0.000471115
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	isfield	23	0.000022173
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	which	23	0.001342297
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	iscellstr	23	0.000010252
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	strcmpi	23	0.000063896
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	__which__	23	0.000161648
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	undo_string_escapes	23	0.000025988
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	evalin	23	0.000683546
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	nargout	23	0.000006914
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	cellfun	23	0.000024796
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	find	38	0.000046968
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	strcmp	28	0.000021219
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	ones	11	0.000006199
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	hnf_permuted_t_map	21	0.000174284
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	hnf_permuted_t_mex	21	0.010375500
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	squeeze	21	0.000017881
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	hnf_tfce_transformation	21	0.001752138
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	isfinite	69	0.000057220
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	binary !=	83	0.000022173
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	ismatrix	21	0.000013590
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	postfix '	21	0.000031471
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	max	63	0.000087976
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	end	26	0.000014305
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	min	29	0.000024557
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	binary >	67	0.000012398
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	binary |	42	0.000019312
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	fix	26	0.000014782
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	ndims	31	0.000013351
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	full	126	0.000016212
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	hnf_tfce_integrate	21	0.000513077
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	hnf_tfce_clusters_mex	21	0.021174908
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	fprintf	22	0.000200510
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	rand	20	0.000087023
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	binary *	55	0.000023127
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	abs	25	0.000047207
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	binary /	35	0.000012398
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	hnf_tfce_pvalues	1	0.000050306
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	isa	2	0.000002861
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	hnf_tfce_tail_mex	1	0.000021935
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	sort	1	0.000005007
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	toc	1	0.000005007
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	ind2sub	1	0.000003099
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	num2str	5	0.000529289
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	isnumeric	10	0.000000954
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	log10	5	0.000005960
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	floor	5	0.000002146
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	Inf	5	0.000005245
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	prefix -	5	0.000000000
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	isfloat	3	0.000001192
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	sprintf	10	0.000054359
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	do_string_escapes	5	0.000004053
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	columns	10	0.000004053
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	permute	5	0.000011444
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	strrep	5	0.000025272
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	sum	5	0.000005007
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	repmat	5	0.000283718
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	all	15	0.000008821
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	postfix .'	10	0.000000000
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	rows	25	0.000008821
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	reshape	10	0.000005960
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	deblank	5	0.000098228
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	isspace	10	0.000024080
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	binary &	5	0.000003099
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	ceil	15	0.000003338
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	true	5	0.000005007
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	ostrsplit	5	0.000195980
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	isscalar	10	0.000002861
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	diff	5	0.000004053
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	mat2cell	5	0.000013828
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	char	5	0.000009298
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	strtrim	5	0.000123739
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	display	1	0.000003815
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	struct	1	0.000000954
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	profile	1	0.000015974
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	false	1	0.000000954
+nf_onesample_TFCE 40x24x96 P20 (all off -> all on)	__profiler_enable__	1	0.000000000
+hnf_tfce_integrate [64 256]	evalc	1	0.000078201
+hnf_tfce_integrate [64 256]	anonymous@tests/benchmarks/bench_nf_native.m:0:0	1	0.000015974
+hnf_tfce_integrate [64 256]	hnf_tfce_integrate	1	0.000038147
+hnf_tfce_integrate [64 256]	exist	2	0.000011206
+hnf_tfce_integrate [64 256]	binary ==	4	0.000000000
+hnf_tfce_integrate [64 256]	hnf_mex_available	1	0.000030994
+hnf_tfce_integrate [64 256]	nargin	4	0.000000000
+hnf_tfce_integrate [64 256]	isstruct	1	0.000000954
+hnf_tfce_integrate [64 256]	isfield	1	0.000003099
+hnf_tfce_integrate [64 256]	which	1	0.000152588
+hnf_tfce_integrate [64 256]	iscellstr	1	0.000000954
+hnf_tfce_integrate [64 256]	prefix !	1	0.000001192
+hnf_tfce_integrate [64 256]	strcmpi	1	0.000004053
+hnf_tfce_integrate [64 256]	any	1	0.000000000
+hnf_tfce_integrate [64 256]	__which__	1	0.000008821
+hnf_tfce_integrate [64 256]	undo_string_escapes	1	0.000002146
+hnf_tfce_integrate [64 256]	evalin	1	0.000026941
+hnf_tfce_integrate [64 256]	nargout	1	0.000000000
+hnf_tfce_integrate [64 256]	cellfun	1	0.000001907
+hnf_tfce_integrate [64 256]	find	1	0.000001907
+hnf_tfce_integrate [64 256]	strcmp	1	0.000001192
+hnf_tfce_integrate [64 256]	double	3	0.000001907
+hnf_tfce_integrate [64 256]	full	3	0.000000000
+hnf_tfce_integrate [64 256]	hnf_tfce_clusters_mex	1	0.006578922
+hnf_tfce_integrate [64 256]	profile	1	0.000018120
+hnf_tfce_integrate [64 256]	binary <	1	0.000000954
+hnf_tfce_integrate [64 256]	false	1	0.000001907
+hnf_tfce_integrate [64 256]	__profiler_enable__	1	0.000000000
+hnf_tfce_integrate [32 24 80]	evalc	1	0.000120163
+hnf_tfce_integrate [32 24 80]	anonymous@tests/benchmarks/bench_nf_native.m:0:0	1	0.000033855
+hnf_tfce_integrate [32 24 80]	hnf_tfce_integrate	1	0.000068665
+hnf_tfce_integrate [32 24 80]	exist	2	0.000014067
+hnf_tfce_integrate [32 24 80]	binary ==	4	0.000001907
+hnf_tfce_integrate [32 24 80]	hnf_mex_available	1	0.000040770
+hnf_tfce_integrate [32 24 80]	nargin	4	0.000003815
+hnf_tfce_integrate [32 24 80]	isstruct	1	0.000000000
+hnf_tfce_integrate [32 24 80]	isfield	1	0.000003099
+hnf_tfce_integrate [32 24 80]	which	1	0.000120401
+hnf_tfce_integrate [32 24 80]	iscellstr	1	0.000000954
+hnf_tfce_integrate [32 24 80]	prefix !	1	0.000000954
+hnf_tfce_integrate [32 24 80]	strcmpi	1	0.000005007
+hnf_tfce_integrate [32 24 80]	any	1	0.000000000
+hnf_tfce_integrate [32 24 80]	__which__	1	0.000015020
+hnf_tfce_integrate [32 24 80]	undo_string_escapes	1	0.000001907
+hnf_tfce_integrate [32 24 80]	evalin	1	0.000079155
+hnf_tfce_integrate [32 24 80]	nargout	1	0.000000954
+hnf_tfce_integrate [32 24 80]	cellfun	1	0.000003099
+hnf_tfce_integrate [32 24 80]	find	1	0.000003815
+hnf_tfce_integrate [32 24 80]	strcmp	1	0.000001192
+hnf_tfce_integrate [32 24 80]	double	3	0.000000954
+hnf_tfce_integrate [32 24 80]	full	3	0.000001192
+hnf_tfce_integrate [32 24 80]	hnf_tfce_clusters_mex	1	0.037687063
+hnf_tfce_integrate [32 24 80]	profile	1	0.000065088
+hnf_tfce_integrate [32 24 80]	binary <	1	0.000004053
+hnf_tfce_integrate [32 24 80]	false	1	0.000003099
+hnf_tfce_integrate [32 24 80]	__profiler_enable__	1	0.000000000

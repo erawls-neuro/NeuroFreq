@@ -1,0 +1,2 @@
+input [1 -1]; old EPT [0 0]; corrected C [1 -1]; interpreted [1 -1]
+input [-1 1]; old EPT [-1 1]; corrected C [-1 1]; interpreted [-1 1]

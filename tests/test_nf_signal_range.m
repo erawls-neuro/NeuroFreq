@@ -51,7 +51,7 @@ end
 
 % The output power surface is double even when coefficients are single.
 Fs=128;t=(0:255)/Fs;x=cos(2*pi*8*t);
-for amp=[1e-25 1e25]
+for amp=[1e-25 1e25 1e37]
     s=nf_stft(single(x*amp),Fs,1,50,1);
     assert(abs(s.power(9,1)/amp^2-1)<1e-3);
 end

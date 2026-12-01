@@ -69,7 +69,7 @@ if isfile(settings)
 end
 
 original = path;
-restore = onCleanup(@() path(original)); %#ok<NASGU>
+restore = onCleanup(@() nf_setpath(original)); %#ok<NASGU>
 if exist('OCTAVE_VERSION','builtin')
     nf_octave_packages();
 end
@@ -82,7 +82,7 @@ if nf_under(pwd, dependencyRoot) && ~any(cellfun(@(d) nf_same_file(pwd, d), prov
         'Change out of the inactive dependency folder %s before running NeuroFreq.', pwd);
 end
 scope = unique([nativeDirs,sourceDirs,providerDirs,priorDirs(:)'], 'stable');
-path(strjoin(scope, pathsep));
+nf_setpath(strjoin(scope, pathsep));
 
 if isstruct(nativePolicy)
     % Capture the actual function handle before any pipeline changes path.

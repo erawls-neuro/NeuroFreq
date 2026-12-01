@@ -31,6 +31,11 @@ if exist('OCTAVE_VERSION','builtin') && ~isempty(available_graphics_toolkits())
     assert(selection(1)==sensor);
     drawnow();
 end
+% Saturated intermediate sums and cancellation should still yield the
+% ordinary observation mean, even outside the scoped dispatcher's path.
+addpath(fullfile(root,'private'));
+assert(nf_viewer_pool([1e308 1e308 NaN],2,false)==1e308);
+assert(abs(nf_viewer_pool([1e16 1 -1e16],2,false)-1/3)<1e-15);
 % The one-sided discrete Wigner–Ville distribution conserves analytic energy
 % and places an integer-bin complex sinusoid at its known frequency.
 Fs=128; n=63; bin=9;

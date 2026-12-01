@@ -120,16 +120,8 @@ end
         set(tf,'ButtonDownFcn',@pickBin,'YScale',frequencyScale);
         title(tf,sprintf('%s, observation %d/%d',data.chanlocs(s).labels,o,count(4)),'Interpreter','none');
         xlabel(tf,'Time (ms)'); ylabel(tf,'Frequency (Hz)'); colorbar(tf);
-        if data.angular
-            % Collapse phase on the unit circle and leave cancellation undefined.
-            p = exp(1i*plane);
-            series = mean(p,1,'omitnan'); spectrum = mean(p,2,'omitnan');
-            series(abs(series)<8*eps(class(series))) = NaN;
-            spectrum(abs(spectrum)<8*eps(class(spectrum))) = NaN;
-            series = angle(series); spectrum = angle(spectrum);
-        else
-            series = mean(plane,1,'omitnan'); spectrum = mean(plane,2,'omitnan');
-        end
+        series = nf_viewer_pool(plane,1,data.angular);
+        spectrum = nf_viewer_pool(plane,2,data.angular);
         plot(time,data.t,series); xlabel(time,'Time (ms)'); ylabel(time,data.measure);
         plot(freq,data.f,spectrum); xlabel(freq,'Frequency (Hz)'); ylabel(freq,data.measure);
         scalp = data.ctf(:,fi,ti,o);

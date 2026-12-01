@@ -82,4 +82,9 @@ v = fn(ones(1,8)*1e-107,1,[1 2]);
 assert(all(v/(realmin*eps) == 540));
 v = fn(ones(1,2)*2^-1000,1,[2000 0]);
 assert(all(abs(v/2^1000-1)<2e-12));
+% For identical E and H the integrand is (extent*height)^E.
+% All sampled bases are below one in the first map; some exceed one in
+% the second. Opposing infinite logarithmic factors must not cancel to NaN.
+v = fn(ones(1,8)*.10,1,[1e308 1e308]); assert(all(v==0));
+v = fn(ones(1,8)*.14,1,[1e308 1e308]); assert(all(v==Inf));
 end

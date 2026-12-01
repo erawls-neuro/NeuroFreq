@@ -60,13 +60,16 @@ if native
     if isreal(x)
         plusInf=any(x==Inf,dim); minusInf=any(x==-Inf,dim);
         mu(plusInf)=Inf; mu(minusInf)=-Inf; mu(plusInf & minusInf)=NaN;
-    elseif any(isinf(x(:)) & ~isnan(x(:)))
-        % Preserve the independent real/imaginary components of an IEEE mean.
-        % If either component is NaN, 'omitnan' omits the entire observation.
-        z=x; z(isnan(z))=complex(NaN,NaN);
-        mu=complex(hnf_robmean(real(z),dim,nanflag),hnf_robmean(imag(z),dim,nanflag));
+        if strcmp(nanflag,'includenan'), mu(any(isnan(x),dim))=NaN; end
+    elseif any(~isfinite(x(:)))
+        % Propagate component-specific nonfinites in an IEEE complex mean.
+        % 'omitnan' excludes the whole observation if either component is NaN.
+        re=real(x); im=imag(x);
+        if strcmp(nanflag,'omitnan')
+            missing=isnan(x); re(missing)=NaN; im(missing)=NaN;
+        end
+        mu=complex(hnf_robmean(re,dim,nanflag),hnf_robmean(im,dim,nanflag));
     end
-    if strcmp(nanflag,'includenan'), mu(any(isnan(x),dim))=NaN; end
 end
 if nargout > 1
     info = struct('method',opts.method,'nonfinite',opts.nonfinite, ...

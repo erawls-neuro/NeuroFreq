@@ -42,4 +42,3 @@ fit_maps <- function(folder) {
     writeBin(as.double(beta), output, size = 8, endian = "little")
     writeBin(as.double(tstat), output, size = 8, endian = "little")
 }
-fit_maps(Sys.getenv("NEUROFREQ_LME_DIR"))

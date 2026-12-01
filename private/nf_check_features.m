@@ -4,7 +4,7 @@ function rows = nf_check_features(selectedPaths, root, eeglabRoot)
 % Temporarily expose selected providers so the MEX and classifier checks see
 % the same files that nf_run will use. No scientific computation is run.
 originalPath = path;
-restore = onCleanup(@() path(originalPath)); %#ok<NASGU>
+restore = onCleanup(@() nf_setpath(originalPath)); %#ok<NASGU>
 if nargin < 2, root = fileparts(fileparts(mfilename('fullpath'))); end
 if nargin < 3, eeglabRoot = ''; end
 octave = exist('OCTAVE_VERSION','builtin') ~= 0;

@@ -12,6 +12,7 @@ import io
 import json
 import re
 import subprocess
+import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
 from bisect import bisect_right
@@ -81,10 +82,10 @@ CATEGORIES[
     strrep fileread diary orderfields plot xlabel ylabel fclose regexpi ismissing load fopen isrow
     validatestring narginchk startsWith subplot surface strsplit int2str rmdir cla uilabel uibutton
     delete scatter3 close tempname strncmp colorbar patch uieditfield usejava scatter deblank copyfile
-    contour table display fwrite getappdata cellfun accumarray arrayfun feval eval evalc str2func"""
+    contour table display fwrite getappdata"""
 # Higher-order calls can invoke arbitrary bodies. Record them explicitly.
 CATEGORIES["higher-order API"] = (
-    "cellfun arrayfun feval eval evalc str2func bsxfun splitapply"
+    "cellfun arrayfun feval eval evalc str2func bsxfun splitapply accumarray"
 )
 API = {
     name: category for category, names in CATEGORIES.items() for name in names.split()
@@ -216,6 +217,22 @@ def classify(file, scope, kind, op, context, literal_divisor=False):
             "other call/index",
             "unresolved at static analysis",
             "Includes plotting, I/O, local/vendor functions, dynamic handles and unresolved indexing. The source line locates the use.",
+        )
+    if (
+        Path(file).suffix.lower() in C_FAMILIES
+        and op in {"~", "^", "|", "&", ">>", "<<", "^=", "|=", "&=", "<<=", ">>="}
+        and kind != "pointer"
+    ):
+        return (
+            "bitwise operator",
+            "retain primitive",
+            "Native integer bit operations use their exact width and signedness.",
+        )
+    if op in {"%", "%=", "%%", "%/%"}:
+        return (
+            "integer/remainder",
+            "retain primitive",
+            "Preserve the integral quotient or remainder and the index/wrap convention.",
         )
     if op in PREDICATES or kind == "predicate":
         return (
@@ -507,6 +524,9 @@ def matlab(source, text):
             op = ":" if token.kind == "COLON" else token.value
             key = (token.location.line, token.location.col_start + 1, op)
             if key not in records:
+                if op == "<" and re.match(r"^\s*classdef\b", source.lines[key[0] - 1]):
+                    source.add("<class declaration>", *key[:2], "binding", op)
+                    continue
                 raise RuntimeError(f"{source.file}: unaccounted source token {key}")
     if messages.errors:
         raise RuntimeError(f"{messages.errors} MATLAB parser diagnostics")
@@ -679,6 +699,16 @@ def main():
     root = args.root.resolve()
     out = args.out or root / "docs" / "arithmetic"
     out.mkdir(parents=True, exist_ok=True)
+    # Write the bundle only after every parser and position check succeeds.
+    # A new syntax error must not truncate the previous valid inventory.
+    with tempfile.TemporaryDirectory(dir=out.parent) as work:
+        stage = Path(work)
+        generate(root, stage)
+        for item in stage.iterdir():
+            item.replace(out / item.name)
+
+
+def generate(root, out):
     parsers = {
         "C": Parser(Language(tree_sitter_c.language())),
         "C++": Parser(Language(tree_sitter_cpp.language())),
@@ -742,27 +772,32 @@ def main():
                     expected = "?" if op == "?:" else op
                     if not source.lines[ln - 1][col - 1 :].startswith(expected):
                         raise RuntimeError(f"{name}:{ln}:{col} does not contain {op!r}")
-                if role in {"unary", "binary"} and op in {
-                    "+",
-                    "-",
-                    "*",
-                    ".*",
-                    "/",
-                    "./",
-                    "\\",
-                    ".\\",
-                    "^",
-                    ".^",
-                    "%",
-                    "++",
-                    "--",
-                    "+=",
-                    "-=",
-                    "*=",
-                    "/=",
-                    "%=",
-                    "**",
-                }:
+                if (
+                    role in {"unary", "binary"}
+                    and row[6] != "bitwise operator"
+                    and op
+                    in {
+                        "+",
+                        "-",
+                        "*",
+                        ".*",
+                        "/",
+                        "./",
+                        "\\",
+                        ".\\",
+                        "^",
+                        ".^",
+                        "%",
+                        "++",
+                        "--",
+                        "+=",
+                        "-=",
+                        "*=",
+                        "/=",
+                        "%=",
+                        "**",
+                    }
+                ):
                     arithmetic[op] += 1
                 if row[7] == "delegate" and not name.startswith(
                     ("tests/", "helpers/robustarithmetic/")
@@ -817,9 +852,11 @@ def main():
     summary = [
         "# Snapshot counts",
         "",
-        f"Scanned **{len(coverage)} source files** and recorded **{sum(counts.values()):,} source sites**. "
-        f"Among them, **{sum(arithmetic.values()):,}** are explicit arithmetic operators. Other sites include numerical calls, "
-        "transposes, masks, indexing, assignments, and dispatch. Counts measure source occurrences; a loop body contributes once.",
+        (
+            f"Scanned **{len(coverage)} source files** and recorded **{sum(counts.values()):,} source sites**. "
+            f"Among them, **{sum(arithmetic.values()):,}** are explicit arithmetic operators. Other sites include numerical calls, "
+            "transposes, masks, indexing, assignments, and dispatch. Counts measure source occurrences; a loop body contributes once."
+        ),
         "",
         "| Language | Files | Source sites |",
         "| --- | ---: | ---: |",

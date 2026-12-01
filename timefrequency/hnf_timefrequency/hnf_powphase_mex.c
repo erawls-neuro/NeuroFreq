@@ -25,7 +25,13 @@ void mexFunction(int nlhs,mxArray *out[],int nrhs,const mxArray *in[])
     if (mxIsSingle(a)) {
         float *phase=(float *)mxGetData(out[1]);
 #if MX_HAS_INTERLEAVED_COMPLEX
+        /* Octave 9.4 rejects the typed accessor for an interleaved complex
+         * single. Its generic data pointer has the same ABI layout. */
+#ifdef HAVE_OCTAVE
+        const mxComplexSingle *z=mxIsComplex(a)?(const mxComplexSingle *)mxGetData(a):NULL;
+#else
         const mxComplexSingle *z=mxIsComplex(a)?mxGetComplexSingles(a):NULL;
+#endif
         const float *r=z?NULL:mxGetSingles(a);
 #else
         const float *r=(const float *)mxGetData(a),*im=(const float *)mxGetImagData(a);

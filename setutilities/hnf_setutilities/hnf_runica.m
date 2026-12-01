@@ -572,7 +572,7 @@ switch lower(g.icatype)
          end
         [~, EEG.icaweights] = picard( tmpdata, 'verbose', true, options2{:});
          if pca_opt
-            EEG.icaweights = EEG.icaweights*pinv(eigvec);
+            EEG.icaweights = EEG.icaweights*hnf_ica_pinv(eigvec);
          end
      case 'pearson_ica' 
         if isempty(g.options)
@@ -626,13 +626,13 @@ end
 % -----------------------------------------
 if ~isempty(fig), try close(fig); catch, end; end
 if isempty(EEG.icaweights)
-    EEG.icaweights = pinv(EEG.icawinv);
+    EEG.icaweights = hnf_ica_pinv(EEG.icawinv);
 end
 if isempty(EEG.icasphere)
     EEG.icasphere  = eye(size(EEG.icaweights,2));
 end
 if isempty(EEG.icawinv)
-    EEG.icawinv    = pinv(EEG.icaweights*EEG.icasphere); % a priori same result as inv
+    EEG.icawinv    = hnf_ica_pinv(EEG.icaweights*EEG.icasphere); % a priori same result as inv
 end
 
 % Reorder components by variance
@@ -698,15 +698,7 @@ return;
 %We use the entire data instead of only the first 3000 points%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 function tmprank = getrank(data)
-    tmprank = rank(data);
-    covarianceMatrix = cov(data', 1);
-    [~, diagonalMatrix] = eig(covarianceMatrix);
-    tolerance = 1e-7;
-    eigenvalues = real(diag(diagonalMatrix));
-    rankValue = sum(eigenvalues > tolerance);
-    if tmprank ~= rankValue
-        tmprank = min(rankValue,tmprank);
-    end
+    tmprank = hnf_ica_rank(data,false);
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%Alternate rank calculation complete%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%    

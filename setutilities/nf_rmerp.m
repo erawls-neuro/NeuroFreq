@@ -1556,7 +1556,7 @@ relativeTolerance = max( ...
     sqrt(epsilonValue), max(size(design)) .* epsilonValue);
 tolerance = relativeTolerance .* maximumSingularValue;
 
-coefficients = pinv(design, tolerance) * outcome;
+coefficients = hnf_robpinv(design,struct('absoluteTolerance',tolerance)) * outcome;
 
 end
 

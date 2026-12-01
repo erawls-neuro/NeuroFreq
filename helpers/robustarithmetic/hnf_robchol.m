@@ -31,6 +31,26 @@ hnf_la_scalar(o.maxIterations,'maxIterations',1,100);
 if o.maxIterations~=fix(o.maxIterations), error('hnf:InvalidOption','maxIterations must be an integer.'); end
 if ~any(strcmp(o.repair,{'none','shift'})), error('hnf:InvalidOption','repair must be none or shift.'); end
 [H,scale,defect]=hnf_la_hermitian(A,o.symmetry,o.symmetryTolerance);
+% A single global normalizer can erase valid diagonal directions, e.g.
+% diag([1e300 1e-250]). Try CHOL in the original units before allowing
+% the relative-ridge procedure to interpret this as rank deficiency.
+tinyDiagonal=any(diag(A)~=0 & abs(diag(H))<realmin(class(A)));
+if tinyDiagonal && ~any(real(diag(A))>realmax(class(A))-o.shift)
+    raw=hermitian_average(A);
+    diagonal=1:n+1:n*n;
+    raw(diagonal)=raw(diagonal)+o.shift;
+    [rawFactor,rawFailure]=chol(raw,'lower');
+    if ~rawFailure && all(isfinite(rawFactor(:)))
+        L=rawFactor;
+        if nargout>1
+            info=struct('method','chol','repaired',false,'shift',o.shift,'requestedShift',o.shift, ...
+                'repairShift',0,'relativeRepairShift',0,'scale',scale,'symmetryDefect',defect, ...
+                'attempts',1,'minimumEigenvalueNormalized',[]);
+        end
+        if nargout>2, Aused=raw; end
+        return
+    end
+end
 if o.shift>scale, H=H.*(scale/o.shift); scale=cast(o.shift,'like',real(A)); end
 shiftN=cast(o.shift,'like',real(A))/scale;
 idx=1:n+1:n*n; H(idx)=H(idx)+shiftN;
@@ -70,16 +90,7 @@ function [L,info,Aused] = classic(A,shift,nout)
 validateattributes(shift,{'numeric'},{'scalar','real','finite','nonnegative'});
 if ~ismatrix(A) || size(A,1)~=size(A,2), error('hnf:Shape','Expected a square matrix.'); end
 A(~isfinite(A)) = 0;
-% Keep a well-scaled small diagonal in its original units even if a
-% different diagonal is near realmax. Average only unequal Hermitian pairs.
-idx = A~=A';
-if any(idx(:))
-    partner = A'; a=A(idx); b=partner(idx);
-    midpoint = (a+b)./2;
-    risk = ~isfinite(midpoint);
-    midpoint(risk) = a(risk)./2 + b(risk)./2;
-    A(idx) = midpoint;
-end
+A=hermitian_average(A);
 n=size(A,1); diagIdx=1:n+1:n*n;
 scale=1;
 if any(real(diag(A))>realmax(class(A))-shift)
@@ -110,5 +121,23 @@ if nout>1
     info=struct('method','chol','repaired',ridge>0,'shift',shift+ridge*scale, ...
         'requestedShift',shift,'repairShift',ridge*scale,'scale',scale,'attempts',1+(ridge>0));
 end
-if nout>2, Aused=A.*scale; end
+if nout>2
+    Aused=A.*scale;
+    if any(~isfinite(Aused(:)))
+        error('hnf:UnrepresentableOutput','Shifted covariance exceeds the output floating-point range.');
+    end
+end
+end
+
+function A=hermitian_average(A)
+% Keep a well-scaled small diagonal in its original units even if a
+% different diagonal is near realmax. Average only unequal Hermitian pairs.
+idx = A~=A';
+if any(idx(:))
+    partner = A'; a=A(idx); b=partner(idx);
+    midpoint = (a+b)./2;
+    risk = ~isfinite(midpoint);
+    midpoint(risk) = a(risk)./2 + b(risk)./2;
+    A(idx) = midpoint;
+end
 end

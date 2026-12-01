@@ -1,0 +1,368 @@
+baseline_path,line,construct,disposition
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1,matlab.apps.AppBase,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),5,matlab.ui.Figure,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),6,matlab.ui.control.Button,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),7,matlab.ui.control.Button,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),8,matlab.ui.control.Label,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),9,matlab.ui.control.Label,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),10,matlab.ui.container.Panel,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),11,matlab.ui.control.DropDown,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),12,matlab.ui.control.DropDown,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),13,matlab.ui.control.CheckBox,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),14,matlab.ui.control.EditField,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),15,matlab.ui.control.Label,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),16,matlab.ui.control.EditField,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),17,matlab.ui.control.Label,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),18,matlab.ui.control.EditField,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),19,matlab.ui.control.Label,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),20,matlab.ui.container.Panel,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),21,matlab.ui.control.EditField,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),22,matlab.ui.control.Label,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),23,matlab.ui.control.Button,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),24,matlab.ui.control.Button,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),25,matlab.ui.control.EditField,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),26,matlab.ui.control.Label,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),27,matlab.ui.control.Button,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),28,matlab.ui.control.Button,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),29,matlab.ui.control.Button,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),30,matlab.ui.control.Button,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),31,matlab.ui.control.EditField,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),32,matlab.ui.control.Label,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),33,matlab.ui.control.EditField,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),34,matlab.ui.control.Label,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),35,matlab.ui.control.DropDown,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),36,matlab.ui.control.CheckBox,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),37,matlab.ui.container.ButtonGroup,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),38,matlab.ui.control.Button,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),39,matlab.ui.control.Button,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),40,matlab.ui.control.UIAxes,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),41,matlab.ui.control.UIAxes,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),42,matlab.ui.control.UIAxes,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),43,matlab.ui.control.UIAxes,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),139,UserData,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),179,Color,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),276,UserData,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),352,Value,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),353,Value,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),361,Value,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),404,Value,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),452,ItemsData,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),453,Value,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),454,ItemsData,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),455,Value,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),465,parula,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),486,Items,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),487,ItemsData,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),488,Value,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),683,Value,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),766,uifigure,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),767,Colormap,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),768,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),769,Name,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),770,Resize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),771,HandleVisibility,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),772,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),775,uiaxes,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),776,Colormap,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),777,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),778,NextPlot,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),779,createCallbackFcn,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),779,ButtonDownFcn,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),780,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),781,PickableParts,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),782,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),785,uiaxes,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),786,Colormap,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),787,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),788,NextPlot,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),789,createCallbackFcn,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),789,ButtonDownFcn,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),790,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),791,PickableParts,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),792,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),795,uiaxes,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),796,Colormap,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),797,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),798,NextPlot,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),799,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),800,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),803,uiaxes,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),804,Colormap,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),805,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),806,NextPlot,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),807,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),808,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),811,uibuttongroup,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),812,Title,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),813,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),814,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),815,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),818,uibutton,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),819,createCallbackFcn,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),819,ButtonPushedFcn,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),820,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),821,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),822,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),823,Text,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),826,uibutton,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),827,createCallbackFcn,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),827,ButtonPushedFcn,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),828,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),829,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),830,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),831,Text,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),834,uipanel,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),835,Title,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),836,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),837,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),838,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),841,uicheckbox,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),842,createCallbackFcn,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),842,ValueChangedFcn,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),843,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),844,Text,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),845,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),846,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),847,Value,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),850,uidropdown,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),851,Items,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),852,createCallbackFcn,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),852,ValueChangedFcn,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),853,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),854,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),855,BackgroundColor,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),856,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),857,Value,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),860,uilabel,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),861,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),862,HorizontalAlignment,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),863,VerticalAlignment,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),864,WordWrap,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),865,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),866,FontWeight,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),867,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),868,Text,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),871,uieditfield,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),872,createCallbackFcn,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),872,ValueChangedFcn,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),873,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),874,HorizontalAlignment,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),875,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),876,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),877,Value,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),880,uilabel,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),881,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),882,HorizontalAlignment,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),883,VerticalAlignment,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),884,WordWrap,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),885,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),886,FontWeight,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),887,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),888,Text,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),891,uieditfield,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),892,createCallbackFcn,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),892,ValueChangedFcn,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),893,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),894,HorizontalAlignment,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),895,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),896,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),897,Value,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),900,uibutton,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),901,createCallbackFcn,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),901,ButtonPushedFcn,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),902,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),903,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),904,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),905,Text,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),908,uibutton,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),909,createCallbackFcn,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),909,ButtonPushedFcn,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),910,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),911,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),912,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),913,Text,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),916,uibutton,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),917,createCallbackFcn,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),917,ButtonPushedFcn,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),918,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),919,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),920,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),921,Text,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),924,uibutton,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),925,createCallbackFcn,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),925,ButtonPushedFcn,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),926,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),927,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),928,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),929,Text,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),932,uilabel,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),933,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),934,HorizontalAlignment,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),935,VerticalAlignment,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),936,WordWrap,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),937,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),938,FontWeight,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),939,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),940,Text,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),943,uieditfield,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),944,createCallbackFcn,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),944,ValueChangedFcn,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),945,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),946,HorizontalAlignment,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),947,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),948,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),949,Value,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),952,uibutton,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),953,createCallbackFcn,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),953,ButtonPushedFcn,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),954,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),955,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),956,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),957,Text,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),960,uibutton,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),961,createCallbackFcn,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),961,ButtonPushedFcn,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),962,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),963,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),964,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),965,Text,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),968,uilabel,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),969,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),970,HorizontalAlignment,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),971,VerticalAlignment,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),972,WordWrap,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),973,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),974,FontWeight,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),975,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),976,Text,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),979,uieditfield,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),980,createCallbackFcn,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),980,ValueChangedFcn,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),981,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),982,HorizontalAlignment,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),983,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),984,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),985,Value,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),988,uipanel,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),989,Title,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),990,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),991,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),992,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),995,uilabel,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),996,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),997,HorizontalAlignment,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),998,VerticalAlignment,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),999,WordWrap,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1000,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1001,FontWeight,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1002,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1003,Text,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1006,uieditfield,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1007,createCallbackFcn,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1007,ValueChangedFcn,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1008,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1009,HorizontalAlignment,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1010,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1011,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1012,Value,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1015,uilabel,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1016,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1017,HorizontalAlignment,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1018,VerticalAlignment,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1019,WordWrap,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1020,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1021,FontWeight,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1022,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1023,Text,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1026,uieditfield,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1027,createCallbackFcn,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1027,ValueChangedFcn,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1028,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1029,HorizontalAlignment,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1030,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1031,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1032,Value,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1035,uilabel,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1036,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1037,HorizontalAlignment,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1038,VerticalAlignment,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1039,WordWrap,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1040,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1041,FontWeight,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1042,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1043,Text,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1046,uieditfield,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1047,createCallbackFcn,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1047,ValueChangedFcn,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1048,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1049,HorizontalAlignment,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1050,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1051,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1052,Value,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1055,uicheckbox,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1056,createCallbackFcn,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1056,ValueChangedFcn,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1057,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1058,Text,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1059,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1060,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1061,Value,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1064,uidropdown,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1065,Items,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1066,createCallbackFcn,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1066,ValueChangedFcn,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1067,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1068,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1069,BackgroundColor,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1070,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1071,Value,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1074,uidropdown,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1075,Items,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1076,createCallbackFcn,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1076,ValueChangedFcn,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1077,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1078,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1079,BackgroundColor,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1080,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1081,Value,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1084,uilabel,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1085,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1086,HorizontalAlignment,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1087,VerticalAlignment,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1088,WordWrap,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1089,FontWeight,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1090,FontColor,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1091,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1092,Text,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1095,uilabel,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1096,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1097,HorizontalAlignment,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1098,VerticalAlignment,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1099,WordWrap,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1100,FontColor,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1101,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1102,Text,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1105,uibutton,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1106,createCallbackFcn,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1106,ButtonPushedFcn,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1107,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1108,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1109,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1110,Text,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1113,uibutton,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1114,createCallbackFcn,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1114,ButtonPushedFcn,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1115,Tag,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1116,FontSize,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1117,Position,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1118,Text,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1121,Visible,App Designer component properties/methods. Octave uses regular graphics handles.
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1135,registerApp,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+nf_viewerapp.mlapp/matlab/document.xml (embedded class),1138,runStartupFcn,"App Designer-only calling convention, class or default. Octave opens the same-name M-file viewer."
+demo/timefrequency/demo_EEGLAB.m,9,pop_loadset,Octave can load the embedded sample MAT file directly. External EEGLAB functions remain external.
+demo/timefrequency/demo_EEGLAB.m,10,pop_select,Demo selects EOG channels by label and updates sample channel metadata.
+demo/timefrequency/demo_EEGLAB.m,19,cwt,NeuroFreq Octave analytic Morlet bank.
+demo/timefrequency/demo_EEGLAB.m,45,topoplot,EEGLAB when present; Octave can display the observed sensor values directly.
+demo/timefrequency/demo_synthetic.m,35,cwt,NeuroFreq Octave analytic Morlet bank.
+demo/timefrequency/demo_synthetic.m,57,wvd,"Octave runs hnf_wvd (integer-lag, one time sample per input point)."
+demo/timefrequency/demo_synthetic.m,58,wvd,"Octave runs hnf_wvd (integer-lag, one time sample per input point)."

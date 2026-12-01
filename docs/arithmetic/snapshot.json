@@ -1,27 +1,53 @@
 {
-  "source_tree_sha256": "e7f28299239b0652a533fdcdf7a4b9e41fd5bd1668f0e36984705ae723b473ea",
-  "files": 295,
-  "records": 80339,
+  "source_tree_sha256": "1bf2214ae1e94739350423858cb16a671035d4b1203cf1f1ae7dc0912860defb",
+  "files": 311,
+  "records": 82594,
   "by_language": {
     "C": {
-      "files": 23,
-      "records": 4057
+      "files": 24,
+      "records": 4207
     },
     "C++": {
       "files": 1,
       "records": 154
     },
     "MATLAB": {
-      "files": 269,
-      "records": 74267
+      "files": 284,
+      "records": 76353
     },
     "MATLAB app": {
       "files": 1,
-      "records": 1762
+      "records": 1783
     },
     "R": {
       "files": 1,
-      "records": 99
+      "records": 97
     }
+  },
+  "arithmetic_operators": {
+    "-": 2028,
+    "*": 1269,
+    "+": 1175,
+    "/": 667,
+    ".*": 415,
+    "./": 332,
+    "++": 158,
+    ".^": 148,
+    "+=": 66,
+    "^": 41,
+    "\\": 15,
+    "-=": 12,
+    "%": 12,
+    "/=": 10,
+    "*=": 1
+  },
+  "runtime_arithmetic_helper_sites": {
+    "hnf_robrms (call)": 8,
+    "hnf_robmean (call)": 6,
+    "hnf_robpinv (call)": 3,
+    "hnf_robstd (call)": 2,
+    "hnf_robnorm (call)": 2,
+    "hnf_roblerp (call)": 2,
+    "hnf_robcorr (call)": 1
   }
 }

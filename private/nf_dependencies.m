@@ -8,7 +8,7 @@ scopePaths = {};
 % Temporarily hide old NF copies while searching for external providers.
 % The installer commits the root-only path after the configuration is saved.
 originalPath = path;
-restore = onCleanup(@() path(originalPath)); %#ok<NASGU>
+restore = onCleanup(@() nf_setpath(originalPath)); %#ok<NASGU>
 nf_remove_paths(fullfile(root, 'dependencies'));
 prior = nf_prior_providers(root, eeglabRoot);
 fprintf('  Checking MATLAB user folders for off-path installations.\n');
@@ -443,7 +443,7 @@ function paths = nf_install_plugin(eeglabRoot, d)
 % both entry points before asking it to write anything, then restore the
 % caller's path even if the plugin manager or the download fails.
 original = path;
-restore = onCleanup(@() path(original)); %#ok<NASGU>
+restore = onCleanup(@() nf_setpath(original)); %#ok<NASGU>
 dirs = nf_eeglab_paths(eeglabRoot);
 addpath(dirs{:}, '-begin');
 if ~nf_under(which('eeglab'), eeglabRoot) || ~nf_under(which('plugin_install'), eeglabRoot)

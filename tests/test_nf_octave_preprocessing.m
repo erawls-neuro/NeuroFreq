@@ -32,5 +32,26 @@ for gain=[1e-190,1e190]
     assert(max(abs(psd(:)-20*log10(gain)))<1e-8);
     assert(q.metrics.pca.available && abs(q.metrics.pca.candidatePreRms/gain-reference.metrics.pca.candidatePreRms)<1e-10);
 end
+% ICA reconstruction can be rectangular, and dependent components retain
+% exactly the native default rank selection.
+A=[1 2 3 4; 2 4 6 8; 0 1 0 1];
+for gain=[1e-180 1 1e180]
+    z=gain*A; expected=pinv(z); got=hnf_ica_pinv(z);
+    assert(norm((expected-got)*gain,'fro')<1e-12);
+end
+if exist('hnf_qc_window_mex','file')==3
+    raw=randn(16,256);
+    for xx={raw*1e190,raw*1e-190,raw+1e15}
+        v=xx{1}; [ref,sd,peak,rmsValue]=hnf_qc_window_mex(v);
+        car=v-hnf_robmean(v,1,'omitnan'); centered=car-median(car,2);
+        assert(max(abs(car(:)-ref(:)))<=2e-14*max(abs(car(:))));
+        expected=hnf_robstd(v,0,2,'omitnan');
+        assert(max(abs(sd-expected)./expected)<2e-14);
+        expected=max(abs(centered),[],2);
+        assert(max(abs(peak-expected)./expected)<2e-14);
+        expected=hnf_robrms(centered,2,'omitnan');
+        assert(max(abs(rmsValue-expected)./expected)<2e-14);
+    end
+end
 fprintf('PASS signed peak widths/prominence, quoted CSV, metadata/lag alignment, QC gain and covariance invariance.\n');
 end

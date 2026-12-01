@@ -40,8 +40,18 @@ void mexFunction(int nlhs, mxArray *out[], int nrhs, const mxArray *arg[])
             if (fabs(column[c])>scale) scale=fabs(column[c]);
         }
         if (scale==0) continue;
-        for (mwSize c=0; c<channels; ++c) add(column[c]/scale,&sum,&correction);
-        double mean=((sum+correction)/channels)*scale;
+        /* Match hnf_robmean's shifted origin for large baselines. Recover
+         * cancellation-dominated means with the unscaled compensated sum. */
+        const double origin = column[0];
+        for (mwSize c=0; c<channels; ++c) sum += (column[c]-origin)/scale;
+        double mean=(sum/channels)*scale+origin;
+        if (fabs(mean)<=sqrt(DBL_EPSILON)*scale) {
+            const double factor = (scale>DBL_MAX/channels) ? exp2(-ceil(log2((double)channels))) : 1;
+            sum=0;
+            for (mwSize c=0; c<channels; ++c) add(column[c]*factor,&sum,&correction);
+            mean=(sum+correction)/(channels*factor);
+        }
+        mean=fmin(scale,fmax(-scale,mean));
         for (mwSize c=0; c<channels; ++c) ref[c+t*channels]=column[c]-mean;
     }
     for (mwSize c=0; c<channels; ++c) {

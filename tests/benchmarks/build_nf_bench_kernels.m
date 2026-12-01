@@ -2,7 +2,8 @@ function build_nf_bench_kernels(root,bin)
 % Build an isolated numerical comparison, leaving normal installation alone.
 if ~exist(bin,'dir'),mkdir(bin);end
 for directory={'phaseamplitudecoupling','timefrequency'}
-    files=dir(fullfile(root,directory{1},['hnf_' directory{1}],'hnf_*_mex.c'));
+    folder=fullfile(root,directory{1},['hnf_' directory{1}]);
+    files=[dir(fullfile(folder,'hnf_*_mex.c')); dir(fullfile(folder,'hnf_*_mex.cpp'))];
     for k=1:numel(files)
         source=fullfile(files(k).folder,files(k).name);
         [~,name]=fileparts(source);

@@ -16,9 +16,10 @@ if nargin < 3, opts = struct; end
 % MATLAB-style hnf_robstd(X,weight,DIM[,nanflag]) accepts scalar weights
 % 0/1 for sample or population SD. A struct in position three retains
 % the full robust-estimator options of hnf_robstd(X,DIM,OPTS).
-native = isnumeric(opts) && nargin>=3;
+native = nargin==4 || (isnumeric(opts) && ~isempty(opts) && nargin>=3);
 if native
     w=dim; dim=opts;
+    if isempty(w), w=0; end
     if nargin<4, nanflag='includenan'; end
     if ~any(strcmp(nanflag,{'omitnan','includenan'})), error('hnf:Options','Invalid NaN flag.'); end
     opts=struct('nonfinite','omit','normalization',w,'overflow','allow');

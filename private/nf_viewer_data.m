@@ -81,13 +81,13 @@ for k = 1:numel(fields)
         indices = unique(TF.trial_condindex,'stable');
         grouped = cell(1,numel(indices));
         for c = 1:numel(indices)
-            grouped{c} = pool(map(:,:,:,TF.trial_condindex == indices(c)),4,data.angular);
+            grouped{c} = nf_viewer_pool(map(:,:,:,TF.trial_condindex == indices(c)),4,data.angular);
         end
         map = cat(4,grouped{:});
     elseif isfield(TF,'nsubjects') && ~isfield(TF,'aggtype') && ~strcmp(mode,'stat')
         nDisplayed = numel(map)/(TF.nsubjects*prod(dims));
         map = grid(map,[TF.nsubjects dims nDisplayed]);
-        map = pool(map,1,data.angular);
+        map = nf_viewer_pool(map,1,data.angular);
         map = reshape(map,[dims nDisplayed]);
     else
         map = grid(map,[dims numel(map)/prod(dims)]);
@@ -109,15 +109,4 @@ if ~isequal(actual(actual~=1),dims(dims~=1))
     error('nf_viewerapp:Map','Map of size %s is incompatible with axes %s.',mat2str(actual),mat2str(dims));
 end
 map = reshape(map,dims);
-end
-
-function result = pool(data,dim,angular)
-if angular
-    result = mean(exp(1i*data),dim,'omitnan');
-    undefined = abs(result) < 8*eps(class(result));
-    result = angle(result);
-    result(undefined) = NaN;
-else
-    result = mean(data,dim,'omitnan');
-end
 end

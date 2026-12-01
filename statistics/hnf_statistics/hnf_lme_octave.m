@@ -32,7 +32,8 @@ end
 
 function [beta,tstat] = local_fit_lme4(Y,X,subject,slopes,method,diagonal)
 % One R process per design (all voxels), with full-precision binary I/O.
-% Fixed command text and environment variables keep paths out of shell syntax.
+% Encode paths as UTF-8 byte literals for R. Shell metacharacters in a
+% filename never enter the command, and the parent environment is untouched.
 folder = tempname;
 [ok,msg] = mkdir(folder);
 if ~ok, error('NeuroFreq:LMEIO','%s',msg); end
@@ -48,12 +49,11 @@ fwrite(fid,X,'double');
 fwrite(fid,Y,'double');
 clear closeInput
 
-oldFolder = getenv('NEUROFREQ_LME_DIR');
-oldScript = getenv('NEUROFREQ_LME_SCRIPT');
-envCleanup = onCleanup(@() local_restore_env(oldFolder,oldScript)); %#ok<NASGU>
-setenv('NEUROFREQ_LME_DIR',folder);
-setenv('NEUROFREQ_LME_SCRIPT',fullfile(fileparts(mfilename('fullpath')),'hnf_lme_lme4.R'));
-[status,output] = system('Rscript --vanilla -e "source(Sys.getenv(''NEUROFREQ_LME_SCRIPT''))" 2>&1');
+script = fullfile(fileparts(mfilename('fullpath')),'hnf_lme_lme4.R');
+command = ['Rscript --vanilla -e "path <- function(x) { s <- rawToChar(as.raw(x)); ' ...
+    'Encoding(s) <- ''UTF-8''; s }; source(path(' local_path_bytes(script) ')); ' ...
+    'fit_maps(path(' local_path_bytes(folder) '))" 2>&1'];
+[status,output] = system(command);
 if status ~= 0
     error('NeuroFreq:LMEBackend',['Octave LME requires statistics fitlmematrix or Rscript with lme4. ' ...
         'R backend failed:\n%s'],output);
@@ -61,8 +61,9 @@ end
 if ~isempty(strtrim(output)), warning('NeuroFreq:LMEBackendWarning','%s',strtrim(output)); end
 fid = fopen(fullfile(folder,'fit.bin'),'rb','ieee-le');
 if fid < 0, error('NeuroFreq:LMEIO','R returned without a coefficient file.'); end
-closeOutput = onCleanup(@() fclose(fid)); %#ok<NASGU>
+closeOutput = onCleanup(@() fclose(fid));
 [both,n] = fread(fid,[size(X,2),2*size(Y,2)],'double');
+clear closeOutput
 if n ~= 2*size(X,2)*size(Y,2)
     error('NeuroFreq:LMEIO','R returned an incomplete coefficient matrix.');
 end
@@ -70,7 +71,7 @@ beta = both(:,1:size(Y,2));
 tstat = both(:,size(Y,2)+1:end);
 end
 
-function local_restore_env(folder,script)
-setenv('NEUROFREQ_LME_DIR',folder);
-setenv('NEUROFREQ_LME_SCRIPT',script);
+function literal = local_path_bytes(path)
+bytes = sprintf('%d,',unicode2native(path,'UTF-8'));
+literal = ['c(' bytes(1:end-1) ')'];
 end

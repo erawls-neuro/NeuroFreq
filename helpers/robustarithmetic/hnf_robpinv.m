@@ -22,6 +22,7 @@ if ~isstruct(opts)
 end
 if isempty(opts), opts=struct; end
 if isnumeric(opts), opts=struct('absoluteTolerance',opts); end
+exactRelative=isfield(opts,'relativeTolerance');
 hnf_la_check(A);
 threshold=1e-12; if isa(A,'single'), threshold=1e-5; end
 o=hnf_la_opts(opts,struct('absoluteTolerance',[],'relativeTolerance',min(1,max(size(A))*eps(class(A))), ...
@@ -35,33 +36,48 @@ if ~isempty(o.absoluteTolerance), hnf_la_scalar(o.absoluteTolerance,'absoluteTol
 method='svd'; rankA=0; rc=0; actualTolerance=0;
 if isempty(A)
     P=zeros(n,m,'like',A);
-elseif m==n && ~isempty(o.absoluteTolerance) && o.ridge==0 && nnz(A)==nnz(diag(A))
-    % With an absolute cutoff, tiny independent diagonal directions may
-    % matter even beside realmax. Global scaling could underflow them to
-    % zero before SVD. Invert precisely those original directions retained.
-    d=diag(A); keep=abs(d)>o.absoluteTolerance;
-    P=zeros(n,m,'like',A); i=find(keep);
-    if ~isempty(i)
-        reciprocal=hnf_robdiv(ones(size(i),'like',d),d(i),struct('overflow','allow'));
+elseif o.ridge==0 && (~isempty(o.absoluteTolerance) || o.relativeTolerance==0) && isMonomial(A)
+    % Isolated nonzero entries have singular values abs(entry), including
+    % rectangular and permuted diagonal matrices. No global scale is needed.
+    [i,j,d]=find(A);
+    cutoff=o.absoluteTolerance;
+    if isempty(cutoff), cutoff=0; end
+    keep=abs(d)>cutoff;
+    P=zeros(n,m,'like',A);
+    if any(keep)
+        reciprocal=hnf_robdiv(ones(nnz(keep),1,'like',d),d(keep),struct('overflow','allow'));
         if any(~isfinite(reciprocal(:)))
             error('hnf:UnrepresentableOutput','Pseudoinverse exceeds the output floating-point range.');
         end
-        P(sub2ind([n m],i,i))=reciprocal;
+        P(sub2ind([n m],j(keep),i(keep)))=reciprocal;
     end
-    rankA=nnz(keep); method='diagonal';
+    rankA=nnz(keep); method='monomial';
     relative=abs(d./scale);
-    if any(relative), rc=double(min(relative)/max(relative)); end
-    actualTolerance=double(o.absoluteTolerance)/double(scale);
+    if numel(relative)==min(m,n) && any(relative), rc=double(min(relative)/max(relative)); end
+    actualTolerance=double(cutoff)/double(scale);
 else
     fast=false;
-    if m>=n && o.ridge==0 && isempty(o.absoluteTolerance)
+    tinyDirections=any(A(:)~=0 & abs(An(:))<realmin(class(A)));
+    if tinyDirections && o.ridge==0
+        [P,fast,rankA]=hnf_la_extreme_fullrank(A,[],o.absoluteTolerance,o.relativeTolerance);
+        if fast
+            method='equilibrated'; rc=0;
+        elseif (isempty(o.absoluteTolerance) && o.relativeTolerance<realmin(class(A))) || ...
+                (~isempty(o.absoluteTolerance) && double(o.absoluteTolerance)/double(scale)<realmin(class(A)))
+            error('hnf:PrecisionLimit','Cannot establish the requested rank after loss of scale separation.');
+        end
+    end
+    equilibrated=fast;
+    if fast
+        % The solved pseudoinverse is already in original units.
+    elseif m>=n && ~exactRelative && o.ridge==0 && isempty(o.absoluteTolerance)
         [Q,R]=qr(An,0); rc=rcond(R);
         if rc>max(o.relativeTolerance,o.rcondThreshold)
             [P,~]=linsolve(R,Q',struct('UT',true));
             fast=all(isfinite(P(:))); method='qr'; rankA=n;
         end
         if ~fast, [U,S,V]=svd(R,'econ'); U=Q*U; end
-    elseif m<n && o.ridge==0 && isempty(o.absoluteTolerance)
+    elseif m<n && ~exactRelative && o.ridge==0 && isempty(o.absoluteTolerance)
         [Q,R]=qr(An',0); rc=rcond(R);
         if rc>max(o.relativeTolerance,o.rcondThreshold)
             [T,~]=linsolve(R,Q',struct('UT',true)); P=T';
@@ -87,11 +103,19 @@ else
             P=(V(:,keep)./s(keep)')*U(:,keep)';
         end
     end
-    P=hnf_la_rescale(P,1,scale);
+    if ~equilibrated, P=hnf_la_rescale(P,1,scale); end
 end
 if nargout>1
     info=struct('method',method,'rank',rankA,'reciprocalCondition',rc, ...
         'scale',scale,'relativeTolerance',o.relativeTolerance, ...
         'absoluteTolerance',o.absoluteTolerance,'normalizedSVDCutoff',actualTolerance,'ridge',o.ridge);
 end
+end
+
+function yes = isMonomial(A)
+% At most one nonzero per row and column. Most dense arrays exit at nnz.
+yes=false;
+if nnz(A)>min(size(A)), return; end
+[i,j]=find(A);
+yes=numel(unique(i))==numel(i) && numel(unique(j))==numel(j);
 end

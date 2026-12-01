@@ -23,5 +23,14 @@ if isa(data,'gpuArray')
 else
     floating = isfloat(data);
 end
-if ~floating, data = double(data); end
+if ~floating
+    data = double(data);
+elseif isa(data,'single')
+    % FFT butterfly sums can reach N times the input amplitude before the
+    % transform normalization. Preserve representable double power there.
+    limit = realmax('single')/(2*size(data,2));
+    if max(abs(data(:))) > limit
+        data = double(data);
+    end
+end
 end

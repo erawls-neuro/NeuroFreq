@@ -29,6 +29,10 @@ extentBound = exponents(1)*log(numel(stat));
 heightBound = exponents(2)*max(abs(logPeak),abs(logPeak-log(100)));
 useLog = extentBound + heightBound + max(abs(logPeak),abs(logPeak-log(50))) > -log(realmin);
 if useLog
+    exponentScale = max([1; exponents(:)]);
+    scaledE = exponents(1)/exponentScale;
+    scaledH = exponents(2)/exponentScale;
+    logDelta = logPeak-log(50);
     stat = stat / peak;
     enhanced(:) = -Inf;
     peak = 1;
@@ -63,7 +67,7 @@ for k = 1:50
         indices = find(active);
         if isempty(indices), continue; end
         if useLog
-            logWeight = exponents(2)*(logPeak+log(threshold)) + (logPeak-log(50));
+            scaledHeight = scaledH*(logPeak+log(threshold));
         else
             heightWeight = signValue * threshold^exponents(2) * delta;
         end
@@ -72,7 +76,7 @@ for k = 1:50
             sizes = diff(bounds);
             nodes = indices(order);
             if useLog
-                weights = repelem(exponents(1)*log(sizes)+logWeight,sizes);
+                weights = repelem((scaledE*log(sizes)+scaledHeight)*exponentScale + logDelta,sizes);
                 enhanced(nodes) = log_add(enhanced(nodes),reshape(weights,size(nodes)));
             else
                 weights = repelem(sizes.^exponents(1),sizes);
@@ -95,7 +99,8 @@ for k = 1:50
                 end
                 nodes = queue(1:tail);
                 if useLog
-                    enhanced(nodes) = log_add(enhanced(nodes),exponents(1)*log(tail)+logWeight);
+                    weight = (scaledE*log(tail)+scaledHeight)*exponentScale + logDelta;
+                    enhanced(nodes) = log_add(enhanced(nodes),weight);
                 else
                     enhanced(nodes) = enhanced(nodes) + tail^exponents(1)*heightWeight;
                 end

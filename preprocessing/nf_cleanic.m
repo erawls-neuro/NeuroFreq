@@ -890,20 +890,10 @@ end
 function [rankValue, eigenvalues, tolerance] = nf_getrank(EEG)
 data = reshape(EEG.data, EEG.nbchan, []);
 data = double(data);
-data = data - mean(data, 2);
 if any(~isfinite(data(:)))
-    error('nf_cleanic:NonfiniteTrainingData', ...
-        'ICA training data contain NaN or Inf values.');
+    error('nf_cleanic:NonfiniteTrainingData','ICA training data contain NaN or Inf values.');
 end
-tmprank = rank(data);
-covarianceMatrix = cov(data', 1);
-[~, diagonalMatrix] = eig(covarianceMatrix);
-tolerance = 1e-7;
-eigenvalues = real(diag(diagonalMatrix));
-rankValue = sum(eigenvalues > tolerance);
-if tmprank ~= rankValue
-    rankValue = min(rankValue,tmprank);
-end
+[rankValue,eigenvalues,tolerance] = hnf_ica_rank(data,true);
 end
 
 function [independentIndices, dependentIndices] = ...
@@ -921,7 +911,12 @@ if ~isnumeric(rankValue) || ~isscalar(rankValue) || ...
     error('nf_cleanic:InvalidRepairRank', ...
         'Rank repair requires an integer rank from 2 through nbchan - 1.');
 end
-[~, ~, pivot] = qr(data', 'econ', 'vector');
+if exist('OCTAVE_VERSION','builtin')
+    % Octave returns a pivot vector for the three-output economy form.
+    [~,~,pivot] = qr(data',0);
+else
+    [~,~,pivot] = qr(data','econ','vector');
+end
 independentIndices = sort(pivot(1:rankValue));
 dependentIndices = setdiff(1:EEG.nbchan, independentIndices, 'stable');
 end
@@ -1745,7 +1740,7 @@ if ~isfield(EEG, 'icachansind') || isempty(EEG.icachansind)
 end
 if ~isfield(EEG, 'icawinv') || isempty(EEG.icawinv)
     unmixing = EEG.icaweights * EEG.icasphere;
-    EEG.icawinv = pinv(unmixing);
+    EEG.icawinv = hnf_ica_pinv(unmixing);
 end
 EEG.icaact = [];
 nf_validate_decomposition(EEG);

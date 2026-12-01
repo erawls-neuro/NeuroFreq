@@ -48,7 +48,7 @@ end
 %make column of 1s for regression
 regz = [ones(size(regz,1),1), regz];
 %fit glm using pseudoinverse
-beta = pinv(regz) * D; %moore-penrose pseudo-inverse
+beta = hnf_robpinv(regz) * D; %moore-penrose pseudo-inverse
 %drop intercept
 beta = beta(2:end,:);
 end

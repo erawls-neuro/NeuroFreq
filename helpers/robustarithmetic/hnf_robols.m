@@ -23,13 +23,14 @@ function [B, reciprocalCondition, usedPseudoinverse, info] = hnf_robols(A, Y, op
 %   weighted solve (including supplied weights), not a post-fit extra update.
 % The published two-input interface uses a 1e-9 rank/QR cutoff.
 % Explicit options select the scaled, configurable solver described above.
+exactRelative=nargin>=3 && isstruct(opts) && isfield(opts,'relativeTolerance');
 if nargin < 3 || isempty(opts)
     opts = struct('relativeTolerance',1e-9,'rcondThreshold',1e-9);
     if issparse(A) || issparse(Y)
         % Octave/MATLAB use sparse QR for tall designs. Keep that route
         % without constructing a dense observation-by-predictor matrix.
         [Q,R] = qr(A,0);
-        [B,reciprocalCondition,usedPseudoinverse,info] = hnf_robols(full(R),full(Q'*Y),opts);
+        [B,reciprocalCondition,usedPseudoinverse,info] = hnf_robols(full(R),full(Q'*Y));
         return
     end
 end
@@ -82,7 +83,21 @@ scaleY = ones(1,size(Y,2),'like',real(Y));
 for j=1:size(Y,2), scaleY(j)=hnf_la_scale(Y(:,j)); end
 An = A./scaleA; Yn = Y./scaleY;
 sw = sqrt(weights);
-[Bn,reciprocalCondition,usedPseudoinverse,rankA,method] = hnf_la_ls(An.*sw,Yn.*sw,o);
+o.exactRelative=exactRelative;
+equilibrated=false;
+if ~isempty(Y) && ~isRobust && o.ridge==0 && all(weights==1) && ...
+        any(A(:)~=0 & abs(An(:))<realmin(class(A)))
+    [B,equilibrated,rankA]=hnf_la_extreme_fullrank(A,Y,[],o.relativeTolerance);
+    if ~equilibrated && o.relativeTolerance<realmin(class(A))
+        error('hnf:PrecisionLimit','Cannot establish the requested rank after loss of scale separation.');
+    end
+end
+if equilibrated
+    reciprocalCondition=0; usedPseudoinverse=rankA<size(A,2);
+    method='equilibrated';
+else
+    [Bn,reciprocalCondition,usedPseudoinverse,rankA,method] = hnf_la_ls(An.*sw,Yn.*sw,o);
+end
 iterations = zeros(1,size(Y,2)); converged = true(1,size(Y,2));
 if nargout > 3 || isRobust, finalWeights = repmat(weights,1,size(Y,2)); end
 if isRobust && ~isempty(Y)
@@ -122,8 +137,10 @@ if isRobust && ~isempty(Y)
     end
     rankA=ranks; reciprocalCondition=min(rcs); usedPseudoinverse=any(pinvs); method=methods;
 end
-B=Bn;
-for j=1:size(B,2), B(:,j)=hnf_la_rescale(Bn(:,j),scaleY(j),scaleA); end
+if ~equilibrated
+    B=Bn;
+    for j=1:size(B,2), B(:,j)=hnf_la_rescale(Bn(:,j),scaleY(j),scaleA); end
+end
 if nargout > 3
     rowsUsed=rows; rowsUsed(rows)=weights>0;
     info = struct('method',{method},'rank',rankA,'reciprocalCondition',reciprocalCondition, ...

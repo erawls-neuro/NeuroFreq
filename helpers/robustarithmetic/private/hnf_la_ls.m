@@ -8,7 +8,9 @@ end
 if m >= n && o.ridge == 0
     [Q,R] = qr(A,0);
     reciprocalCondition = rcond(R);
-    if reciprocalCondition > max(o.rcondThreshold,o.relativeTolerance)
+    % An estimated 1-norm rcond is not a spectral rank certificate. For an
+    % explicit singular-value cutoff inspect singular values on the small R.
+    if ~o.exactRelative && reciprocalCondition > max(o.rcondThreshold,o.relativeTolerance)
         [X,~] = linsolve(R,Q'*B,struct('UT',true));
         if all(isfinite(X(:)))
             usedSVD = false; rankA = n; method = 'qr'; return;

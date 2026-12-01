@@ -1,0 +1,184 @@
+file_at_29b9689	kind	Octave_9_4_baseline_check	review_sites
+demo/timefrequency/demo_EEGLAB.m	.m	Parsed successfully	5
+demo/timefrequency/demo_synthetic.m	.m	Parsed successfully	4
+fileconversion/nf_icaclean2eeglab.m	.m	Parsed successfully	10
+helpers/robustarithmetic/hnf_robchol.m	.m	Parsed successfully	0
+helpers/robustarithmetic/hnf_robdiv.m	.m	Parsed successfully	1
+helpers/robustarithmetic/hnf_robols.m	.m	Parsed successfully	0
+helpers/robustarithmetic/hnf_robpinv.m	.m	Parsed successfully	0
+nf_install.m	.m	Parsed successfully	32
+nf_run.m	.m	Parsed successfully	4
+nf_viewerapp.mlapp	MLAPP	Decoded MATLAB App Designer class; Octave cannot execute archive	107
+phaseamplitudecoupling/hnf_phaseamplitudecoupling/hnf_circ_corrcl_mex.c	MEX	Compiled using mkoctfile; guarded M-code dispatch	0
+phaseamplitudecoupling/hnf_phaseamplitudecoupling/hnf_circ_corrcl_vec.m	.m	Parsed successfully	0
+phaseamplitudecoupling/hnf_phaseamplitudecoupling/hnf_clcorr_kernel.m	.m	Parsed successfully	1
+phaseamplitudecoupling/hnf_phaseamplitudecoupling/hnf_erpac_perm_mex.c	MEX	Compiled using mkoctfile; guarded M-code dispatch	0
+phaseamplitudecoupling/hnf_phaseamplitudecoupling/hnf_fixed_spectra_mex.c	MEX	Compiled using mkoctfile; guarded M-code dispatch	0
+phaseamplitudecoupling/hnf_phaseamplitudecoupling/hnf_grid_interp_mex.c	MEX	Compiled using mkoctfile; guarded M-code dispatch	0
+phaseamplitudecoupling/hnf_phaseamplitudecoupling/hnf_mex_available.m	.m	Parsed successfully	0
+phaseamplitudecoupling/hnf_phaseamplitudecoupling/hnf_mex_load_error.m	.m	Parsed successfully	0
+phaseamplitudecoupling/hnf_phaseamplitudecoupling/hnf_mi_kernel.m	.m	Parsed successfully	1
+phaseamplitudecoupling/hnf_phaseamplitudecoupling/hnf_mi_mex.c	MEX	Compiled using mkoctfile; guarded M-code dispatch	0
+phaseamplitudecoupling/hnf_phaseamplitudecoupling/hnf_mi_vec.m	.m	Parsed successfully	0
+phaseamplitudecoupling/hnf_phaseamplitudecoupling/hnf_mvl_kernel.m	.m	Parsed successfully	1
+phaseamplitudecoupling/hnf_phaseamplitudecoupling/hnf_mvl_mex.c	MEX	Compiled using mkoctfile; guarded M-code dispatch	0
+phaseamplitudecoupling/hnf_phaseamplitudecoupling/hnf_mvl_vec.m	.m	Parsed successfully	0
+phaseamplitudecoupling/hnf_phaseamplitudecoupling/hnf_pac_permutation_z.m	.m	Parsed successfully	2
+phaseamplitudecoupling/hnf_phaseamplitudecoupling/hnf_pac_shift_scores_mex.c	MEX	Compiled using mkoctfile; guarded M-code dispatch	0
+phaseamplitudecoupling/hnf_phaseamplitudecoupling/hnf_peak_objective_mex.c	MEX	Compiled using mkoctfile; guarded M-code dispatch	0
+phaseamplitudecoupling/hnf_phaseamplitudecoupling/hnf_permuted_t_mex.c	MEX	Compiled using mkoctfile; guarded M-code dispatch	0
+phaseamplitudecoupling/hnf_phaseamplitudecoupling/hnf_prep_traces_mex.c	MEX	Compiled using mkoctfile; guarded M-code dispatch	0
+phaseamplitudecoupling/hnf_phaseamplitudecoupling/hnf_qc_percentiles_mex.c	MEX	Compiled using mkoctfile; guarded M-code dispatch	0
+phaseamplitudecoupling/hnf_phaseamplitudecoupling/hnf_rid_fold_mex.c	MEX	Compiled using mkoctfile; guarded M-code dispatch	0
+phaseamplitudecoupling/hnf_phaseamplitudecoupling/hnf_robdiv_mex.c	MEX	Compiled using mkoctfile; guarded M-code dispatch	0
+phaseamplitudecoupling/hnf_phaseamplitudecoupling/hnf_sosfiltfilt_mex.c	MEX	Compiled using mkoctfile; guarded M-code dispatch	0
+phaseamplitudecoupling/hnf_phaseamplitudecoupling/hnf_stft_mex.c	MEX	Compiled using mkoctfile; guarded M-code dispatch	0
+phaseamplitudecoupling/hnf_phaseamplitudecoupling/hnf_stockwell_window_mex.c	MEX	Compiled using mkoctfile; guarded M-code dispatch	0
+phaseamplitudecoupling/hnf_phaseamplitudecoupling/hnf_surr_timeshift_mex.c	MEX	Compiled using mkoctfile; guarded M-code dispatch	0
+phaseamplitudecoupling/hnf_phaseamplitudecoupling/hnf_surr_timeshift_vec.m	.m	Parsed successfully	1
+phaseamplitudecoupling/hnf_phaseamplitudecoupling/hnf_tfce_tail_mex.c	MEX	Compiled using mkoctfile; guarded M-code dispatch	0
+phaseamplitudecoupling/nf_erpac_cross.m	.m	Parsed successfully	0
+phaseamplitudecoupling/nf_erpac_within.m	.m	Parsed successfully	0
+phaseamplitudecoupling/nf_mipac_cross.m	.m	Parsed successfully	0
+phaseamplitudecoupling/nf_mipac_within.m	.m	Parsed successfully	0
+phaseamplitudecoupling/nf_mvlpac_cross.m	.m	Parsed successfully	0
+phaseamplitudecoupling/nf_mvlpac_within.m	.m	Parsed successfully	0
+phaseamplitudecoupling/nf_pac.m	.m	Parsed successfully	0
+preprocessing/hnf_preprocessing/hnf_ADJUST.m	.m	Parsed successfully	1
+preprocessing/hnf_preprocessing/hnf_EM.m	.m	Parsed successfully	0
+preprocessing/hnf_preprocessing/hnf_MARA_TF.m	.m	Parsed successfully	6
+preprocessing/hnf_preprocessing/hnf_beall_blink.m	.m	Parsed successfully	0
+preprocessing/hnf_preprocessing/hnf_beall_horizontal.m	.m	Parsed successfully	0
+preprocessing/hnf_preprocessing/hnf_compute_GD.m	.m	Parsed successfully	0
+preprocessing/hnf_preprocessing/hnf_compute_SAD.m	.m	Parsed successfully	0
+preprocessing/hnf_preprocessing/hnf_compute_SED.m	.m	Parsed successfully	0
+preprocessing/hnf_preprocessing/hnf_spatial_info_eyes.m	.m	Parsed successfully	1
+preprocessing/hnf_preprocessing/hnf_topo2all.m	.m	Parsed successfully	1
+preprocessing/hnf_preprocessing/hnf_trim_and_max.m	.m	Parsed successfully	0
+preprocessing/hnf_preprocessing/hnf_trim_and_mean.m	.m	Parsed successfully	0
+preprocessing/hnf_preprocessing/mat2vec.m	.m	Parsed successfully	0
+preprocessing/hnf_preprocessing/nf_adjust_core.m	.m	Parsed successfully	3
+preprocessing/hnf_preprocessing/nf_adjust_role_atlas.m	.m	Parsed successfully	0
+preprocessing/nfADJUST.m	.m	Parsed successfully	0
+preprocessing/nf_badchans.m	.m	Parsed successfully	54
+preprocessing/nf_cleanic.m	.m	Parsed successfully	72
+preprocessing/nf_correctlatencies.m	.m	Parsed successfully	3
+preprocessing/nf_eegquality.m	.m	Parsed successfully	52
+preprocessing/nf_epochbynumber.m	.m	Parsed successfully	5
+preprocessing/nf_filter.m	.m	Parsed successfully	8
+preprocessing/nf_makebehavior.m	.m	Parsed successfully	7
+preprocessing/nf_prepdata.m	.m	Parsed successfully	6
+preprocessing/nf_preprocess.m	.m	Parsed successfully	97
+preprocessing/nf_readpsychopy.m	.m	Parsed successfully	50
+preprocessing/nf_thresh.m	.m	Parsed successfully	36
+private/nf_canonical.m	.m	Parsed successfully	2
+private/nf_catalog.m	.m	Parsed successfully	32
+private/nf_check_features.m	.m	Parsed successfully	49
+private/nf_choose.m	.m	Parsed successfully	3
+private/nf_configure.m	.m	Parsed successfully	6
+private/nf_dependencies.m	.m	Parsed successfully	7
+private/nf_eeglab.m	.m	Parsed successfully	7
+private/nf_eeglab_paths.m	.m	Parsed successfully	0
+private/nf_eeglab_releases.m	.m	Parsed successfully	2
+private/nf_fetch_package.m	.m	Parsed successfully	3
+private/nf_https.m	.m	Parsed successfully	0
+private/nf_native_abi.m	.m	Parsed successfully	1
+private/nf_native_build.m	.m	Parsed successfully	18
+private/nf_native_digest.m	.m	Parsed successfully	3
+private/nf_native_inputs.m	.m	Parsed successfully	0
+private/nf_native_paths.m	.m	Parsed successfully	5
+private/nf_pick_folder.m	.m	Parsed successfully	2
+private/nf_remove_paths.m	.m	Parsed successfully	0
+private/nf_source_dirs.m	.m	Parsed successfully	0
+private/nf_under.m	.m	Parsed successfully	0
+private/nf_viewer_data.m	.m	Parsed successfully	2
+private/nf_viewer_scalp.m	.m	Parsed successfully	2
+setutilities/hnf_setutilities/hnf_eeg_epoch2continuous.m	.m	Parsed successfully	2
+setutilities/hnf_setutilities/hnf_event_grid.m	.m	Parsed successfully	0
+setutilities/hnf_setutilities/hnf_runica.m	.m	Parsed successfully	65
+setutilities/hnf_setutilities/hnf_spatial_neighbors.m	.m	Parsed successfully	0
+setutilities/hnf_setutilities/hnf_tf_grid.m	.m	Parsed successfully	0
+setutilities/hnf_setutilities/hnf_topoplot.m	.m	Parsed successfully	9
+setutilities/nf_aggregate.m	.m	Parsed successfully	19
+setutilities/nf_checkset.m	.m	Parsed successfully	2
+setutilities/nf_concat.m	.m	Parsed successfully	15
+setutilities/nf_epoch.m	.m	Parsed successfully	8
+setutilities/nf_extractpower.m	.m	Parsed successfully	12
+setutilities/nf_normbase.m	.m	Parsed successfully	16
+setutilities/nf_resample.m	.m	Parsed successfully	3
+setutilities/nf_rmerp.m	.m	Parsed successfully	47
+setutilities/nf_select.m	.m	Parsed successfully	4
+spectralparameterization/hnf_specparam/hnf_cauchy.m	.m	Parsed successfully	0
+spectralparameterization/hnf_specparam/hnf_error_expo_function.m	.m	Parsed successfully	0
+spectralparameterization/hnf_specparam/hnf_error_expo_nk_function.m	.m	Parsed successfully	0
+spectralparameterization/hnf_specparam/hnf_error_model.m	.m	Parsed successfully	0
+spectralparameterization/hnf_specparam/hnf_error_model_constr.m	.m	Parsed successfully	0
+spectralparameterization/hnf_specparam/hnf_expo_function.m	.m	Parsed successfully	0
+spectralparameterization/hnf_specparam/hnf_expo_nk_function.m	.m	Parsed successfully	0
+spectralparameterization/hnf_specparam/hnf_fit_peak_guess.m	.m	Parsed successfully	8
+spectralparameterization/hnf_specparam/hnf_fit_peaks.m	.m	Parsed successfully	0
+spectralparameterization/hnf_specparam/hnf_gaussian.m	.m	Parsed successfully	0
+spectralparameterization/hnf_specparam/hnf_gen_aperiodic.m	.m	Parsed successfully	0
+spectralparameterization/hnf_specparam/hnf_robust_ap_fit.m	.m	Parsed successfully	0
+spectralparameterization/hnf_specparam/hnf_simple_ap_fit.m	.m	Parsed successfully	0
+spectralparameterization/hnf_specparam/hnf_specparam_fit.m	.m	Parsed successfully	0
+spectralparameterization/hnf_specparam/hnf_specparam_fit_compact.m	.m	Parsed successfully	0
+spectralparameterization/hnf_specparam/hnf_specparam_fixed_ap_fit.m	.m	Parsed successfully	0
+spectralparameterization/hnf_specparam/hnf_specparam_frequency_cache.m	.m	Parsed successfully	0
+spectralparameterization/hnf_specparam/hnf_specparam_peak_model.m	.m	Parsed successfully	0
+spectralparameterization/nf_specparam.m	.m	Parsed successfully	0
+spectralparameterization/nf_tfspecparam.m	.m	Parsed successfully	22
+statistics/hnf_statistics/hnf_ept_TFCE_corr.m	.m	Parsed successfully	1
+statistics/hnf_statistics/hnf_ept_TFCE_corr_par.m	.m	Parsed successfully	0
+statistics/hnf_statistics/hnf_ept_TFCE_glm.m	.m	Parsed successfully	1
+statistics/hnf_statistics/hnf_ept_TFCE_glm_par.m	.m	Parsed successfully	0
+statistics/hnf_statistics/hnf_ept_TFCE_indsamples.m	.m	Parsed successfully	1
+statistics/hnf_statistics/hnf_ept_TFCE_indsamples_par.m	.m	Parsed successfully	3
+statistics/hnf_statistics/hnf_ept_TFCE_lme.m	.m	Parsed successfully	7
+statistics/hnf_statistics/hnf_ept_TFCE_onesample.m	.m	Parsed successfully	1
+statistics/hnf_statistics/hnf_ept_TFCE_onesample_par.m	.m	Parsed successfully	3
+statistics/hnf_statistics/hnf_lsreg_pinv.m	.m	Parsed successfully	0
+statistics/hnf_statistics/hnf_permuted_t_map.m	.m	Parsed successfully	5
+statistics/hnf_statistics/hnf_stats_check_observations.m	.m	Parsed successfully	0
+statistics/hnf_statistics/hnf_stats_layout.m	.m	Parsed successfully	0
+statistics/hnf_statistics/hnf_stats_measures.m	.m	Parsed successfully	0
+statistics/hnf_statistics/hnf_stats_trial_grid.m	.m	Parsed successfully	0
+statistics/hnf_statistics/hnf_tfce_options.m	.m	Parsed successfully	1
+statistics/hnf_statistics/hnf_tfce_pvalues.m	.m	Parsed successfully	1
+statistics/hnf_statistics/hnf_tfce_transformation.m	.m	Parsed successfully	2
+statistics/nf_corr_TFCE.m	.m	Parsed successfully	7
+statistics/nf_glm_TFCE.m	.m	Parsed successfully	8
+statistics/nf_indsamples_TFCE.m	.m	Parsed successfully	0
+statistics/nf_lme_TFCE.m	.m	Parsed successfully	20
+statistics/nf_makefactorialdesign.m	.m	Parsed successfully	24
+statistics/nf_onesample_TFCE.m	.m	Parsed successfully	0
+statistics/nf_stregress.m	.m	Parsed successfully	20
+statistics/nf_tfstats_apply.m	.m	Parsed successfully	10
+tests/test_nf_install.m	.m	Parsed successfully	3
+tests/test_nf_pac.m	.m	Parsed successfully	7
+tests/test_nf_timefrequency.m	.m	Parsed successfully	6
+tests/test_nf_viewer.m	.m	Parsed successfully	2
+timefrequency/hnf_timefrequency/hnf_binomial2.m	.m	Parsed successfully	0
+timefrequency/hnf_timefrequency/hnf_born_jordan2.m	.m	Parsed successfully	0
+timefrequency/hnf_timefrequency/hnf_lacf2.m	.m	Parsed successfully	2
+timefrequency/hnf_timefrequency/hnf_lacf2_mex.c	MEX	Compiled using mkoctfile; guarded M-code dispatch	0
+timefrequency/hnf_timefrequency/hnf_phase_at_sample.m	.m	Parsed successfully	0
+timefrequency/hnf_timefrequency/hnf_tfdshift.m	.m	Parsed successfully	0
+timefrequency/nf_cpm.m	.m	Parsed successfully	14
+timefrequency/nf_cwt.m	.m	Parsed successfully	1
+timefrequency/nf_dcwt.m	.m	Parsed successfully	1
+timefrequency/nf_demodulation.m	.m	Parsed successfully	2
+timefrequency/nf_filterhilbert.m	.m	Parsed successfully	5
+timefrequency/nf_ridbinomial.m	.m	Parsed successfully	0
+timefrequency/nf_ridbornjordan.m	.m	Parsed successfully	0
+timefrequency/nf_ridrihaczek.m	.m	Parsed successfully	2
+timefrequency/nf_stft.m	.m	Parsed successfully	2
+timefrequency/nf_stransform.m	.m	Parsed successfully	2
+timefrequency/nf_tftransform.m	.m	Parsed successfully	1
+timefrequency/private/hnf_gpu_execution.m	.m	Parsed successfully	2
+timefrequency/private/hnf_morlet_blocks.m	.m	Parsed successfully	9
+timefrequency/private/hnf_positive_floor.m	.m	Parsed successfully	0
+timefrequency/private/hnf_rid_grid.m	.m	Parsed successfully	0
+timefrequency/private/hnf_tf_input.m	.m	Parsed successfully	2
+timefrequency/private/hnf_tf_output.m	.m	Parsed successfully	0
+timefrequency/private/hnf_zero_phase.m	.m	Parsed successfully	2

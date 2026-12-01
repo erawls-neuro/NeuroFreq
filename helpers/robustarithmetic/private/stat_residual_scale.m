@@ -9,7 +9,7 @@ else
         a = bsxfun(@max,bsxfun(@min,a,cuts(2,:)),cuts(1,:));
         a(~valid) = 0;
     end
-    mu = sum(a,1)./max(count,1);
+    mu = cast(sum(a,1,'double')./max(count,1),'like',a);
     r = bsxfun(@minus,a,mu); r(~valid) = 0;
     if isempty(r)
         s = nan(1,size(a,2),'like',real(a)); return
@@ -18,7 +18,7 @@ else
     r = bsxfun(@rdivide,r,peak);
     if opts.normalization == 0, denominator = max(count-1,1);
     else, denominator = max(count,1); end
-    s = peak.*sqrt(sum(abs(r).^2,1)./denominator);
+    s = peak.*sqrt(sum(abs(r).^2,1,'double')./denominator);
 end
 s(count == 0) = NaN; mu(count == 0) = NaN;
 end

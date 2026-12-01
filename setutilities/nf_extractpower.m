@@ -322,7 +322,7 @@ end
 % Return behavior table
 % ----------------------------
 if exist('OCTAVE_VERSION','builtin') && isempty(which('struct2table'))
-    error('NeuroFreq:OctaveTables','Install the Octave tablicious package and run pkg load tablicious for the ROI table.');
+    error('NeuroFreq:OctaveTables','Load an Octave table package (pkg load tablicious or pkg load datatypes) for the ROI table.');
 end
 behTab = struct2table(TF.behavior);
 

@@ -3,7 +3,7 @@ function result = hnf_octave_readtable(filename)
 % XLS/XLSX use the first worksheet via Octave io. Delimited text supports
 % quoted delimiters, escaped quotes, CRLF and quoted embedded newlines.
 if isempty(which('table'))
-    error('NeuroFreq:OctaveTables','Install the Octave tablicious package and run pkg load tablicious.');
+    error('NeuroFreq:OctaveTables','Load an Octave table package (pkg load tablicious or pkg load datatypes).');
 end
 [~,~,ext] = fileparts(filename);
 if any(strcmpi(ext,{'.xls','.xlsx','.ods'}))

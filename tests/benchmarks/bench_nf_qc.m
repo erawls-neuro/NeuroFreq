@@ -2,11 +2,11 @@ function elapsed = bench_nf_qc(root,bin)
 % Public QC, exact fixture and per-kernel dispatch policy. Run after nf_run.
 % Supply a directory with current-runtime builds of hnf_qc_window_mex and
 % hnf_qc_percentiles_mex (or use build_nf_bench_kernels).
-orig=path; state=rng; exits=onCleanup(@() restore(orig,state)); %#ok<NASGU>
+orig=path; state=rng;
 addpath(bin,genpath(fullfile(root,'helpers')),genpath(fullfile(root,'preprocessing')), ...
     fullfile(root,'phaseamplitudecoupling','hnf_phaseamplitudecoupling'));
 assert(exist('hnf_qc_window_mex','file')==3 && exist('hnf_qc_percentiles_mex','file')==3);
-old=hnf_mex_available('scope',struct()); scope=onCleanup(@() hnf_mex_available('scope',old)); %#ok<NASGU>
+old=hnf_mex_available('scope',struct()); exits=onCleanup(@() restore(orig,state,old)); %#ok<NASGU>
 rng(21,'twister'); e.data=randn(16,512,16);e.nbchan=16;e.pnts=512;e.trials=16;
 e.srate=256;e.xmin=0;e.xmax=511/256;
 e.chanlocs=struct('labels',arrayfun(@num2str,1:16,'UniformOutput',false));
@@ -39,6 +39,6 @@ fprintf('QC seconds: M-files %.4f, percentile MEX %.4f, both MEX %.4f; fused-to-
     elapsed(1),elapsed(2),elapsed(3),elapsed(2)/elapsed(3));
 end
 
-function restore(paths,state)
-rng(state);path(paths);
+function restore(paths,state,old)
+hnf_mex_available('scope',old);rng(state);path(paths);
 end

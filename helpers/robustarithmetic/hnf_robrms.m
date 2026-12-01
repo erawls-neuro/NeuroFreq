@@ -47,7 +47,7 @@ else
     scale(scale==0) = 1;
     T = X./scale;
     % Average before restoring physical units: norm(X) may overflow when RMS fits.
-    q = sum(real(T).^2+imag(T).^2,dim)./max(count,1);
+    q = sum(real(T).^2+imag(T).^2,dim,'double')./max(count,1);
     Y = scale.*sqrt(q); Y(count==0) = NaN;
 end
 overflow = isinf(Y);

@@ -612,7 +612,7 @@ artifact.spectralAvailability = spectralAvailability;
 end
 
 function severity = nf_add_severity(severity, flag, score)
-score(~isfinite(score)) = 0;
+score(isnan(score)) = 0;
 candidate = zeros(size(score));
 candidate(flag) = score(flag);
 severity = max(severity, candidate);
@@ -800,8 +800,7 @@ if ~psd.available
     return
 end
 
-powerSum = zeros(channelCount, oneSidedCount);
-amplitudeScale = zeros(channelCount,1);
+logPowerSum = -inf(channelCount,oneSidedCount);
 validSegmentCount = zeros(channelCount, 1);
 
 for segmentIndex = 1:segmentCount
@@ -813,31 +812,23 @@ for segmentIndex = 1:segmentCount
     originalFinite = mean(isfinite(data), 2);
     data = nf_common_average(data);
     data = nf_fill_nonfinite(data);
-    % Retain a per-channel amplitude reference while averaging linear powers.
-    % Zero windows still count, but cannot overwhelm a small nonzero reference.
-    scale = max(abs(data),[],2);
-    nextScale = max(amplitudeScale,scale);
-    divisor = nextScale;
-    divisor(divisor==0) = 1;
-    powerSum = powerSum.*(amplitudeScale./divisor).^2;
-    segmentPower = nf_periodogram(data./divisor,EEG.srate,nfft);
-    amplitudeScale = nextScale;
+    % Average linear powers, maintaining a log-sum independently at each
+    % frequency. A loud window at one frequency cannot erase a quiet one
+    % at a different frequency merely through the choice of a common scale.
+    [scaled,scale] = nf_scaled_rows(data);
+    segmentPower = nf_periodogram(scaled,EEG.srate,nfft);
     validChannels = originalFinite > 0;
-    powerSum(validChannels, :) = powerSum(validChannels, :) + segmentPower(validChannels, :);
-    validSegmentCount(validChannels) = validSegmentCount(validChannels) + 1;
+    incoming = log(segmentPower(validChannels,:))+2*log(scale(validChannels));
+    previous = logPowerSum(validChannels,:);
+    top = max(previous,incoming);
+    supported = isfinite(top);
+    top(supported) = top(supported)+log1p(exp(-abs(previous(supported)-incoming(supported))));
+    logPowerSum(validChannels,:) = top;
+    validSegmentCount(validChannels) = validSegmentCount(validChannels)+1;
 end
 
-meanPower = nan(size(powerSum));
-for channelIndex = 1:channelCount
-    if validSegmentCount(channelIndex) > 0
-        meanPower(channelIndex, :) = powerSum(channelIndex, :) ./ ...
-            validSegmentCount(channelIndex);
-    end
-end
-
-selectedPower = meanPower(:,frequencyMask);
-channelDb = 10*log10(selectedPower)+20*log10(amplitudeScale);
-channelDb(selectedPower==0) = 10*log10(realmin);
+channelDb = (10/log(10))*(logPowerSum(:,frequencyMask)-log(max(validSegmentCount,1)));
+channelDb(channelDb==-Inf) = 10*log10(realmin);
 channelDb(validSegmentCount == 0,:) = NaN;
 psd.frequencies = frequencies(frequencyMask);
 psd.channelDb = channelDb;
@@ -931,14 +922,8 @@ end
 
 % Independent positive stage scales preserve eigenvectors and fractions.
 % Reapply the recorded scales after projection into the preclean basis.
-preScale = max(abs(preData(:)));
-postScale = max(abs(postData(:)));
-if preScale==0, preScale=1; end
-if postScale==0, postScale=1; end
-preData = nf_common_average(preData/preScale);
-postData = nf_common_average(postData/postScale);
-preData = preData - mean(preData, 2);
-postData = postData - mean(postData, 2);
+[preData,preScale] = nf_scaled_pca_data(preData);
+[postData,postScale] = nf_scaled_pca_data(postData);
 preCovariance = (preData * preData') ./ (size(preData, 2) - 1);
 postCovariance = (postData * postData') ./ (size(postData, 2) - 1);
 preCovariance = (preCovariance + preCovariance') ./ 2;
@@ -1025,6 +1010,26 @@ pca.candidatePostScaledMap = candidate .* pca.candidatePostRms;
 pca.frontality = frontality;
 pca.selectionScore = selectionScore;
 pca.frontalWeights = frontalWeights;
+end
+
+function [data,scale] = nf_scaled_pca_data(data)
+% First remove the common offset in the original units. Scaling by a
+% large DC baseline before differencing would lose electrode contrasts.
+% Near realmax, scale first to keep opposite-sign differences representable.
+initialScale = 1;
+if max(abs(data(:)))>realmax/4
+    initialScale = max(abs(data(:)));
+    data = data./initialScale;
+end
+data = nf_common_average(data);
+if initialScale==1
+    scale = max(abs(data(:)));
+    if scale==0, scale=1; end
+    data = data/scale;
+else
+    scale = initialScale;
+end
+data = data-mean(data,2);
 end
 
 function impact = nf_ica_spatial_impact(icaModel, report, maxSamples)
@@ -2903,6 +2908,12 @@ grid(axisHandle, 'on');
 end
 
 function available = nf_topography_available(locations)
+% EEGLAB's nontriangular 3-D patches cannot be printed by gnuplot.
+% Use the indexed channel charts on that toolkit; Qt retains scalp maps.
+if exist('OCTAVE_VERSION','builtin') && strcmp(graphics_toolkit(),'gnuplot')
+    available = false;
+    return
+end
 available = exist('topoplot', 'file') == 2;
 if ~available
     return
