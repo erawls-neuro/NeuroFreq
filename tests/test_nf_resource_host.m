@@ -50,6 +50,9 @@ assert(m.totalBytes==16384*1024 && m.cgroupLimitBytes==400000);
 assert(m.cgroupHeadroomBytes==100000 && m.availableBytes==100000);
 write(mount,'memory.current','1100000');
 [~,m] = nf_resource_host(fixture); assert(m.availableBytes==0);
+% A mid-session allocation change must also be seen by the dispatch fast path.
+[cachedCpu,liveMemory]=nf_resource_host(fixture,struct('host',h,'cpu',c));
+assert(liveMemory.availableBytes==0 && isequaln(cachedCpu,c));
 % v1 mounts with independent memberships and a hierarchical memory limit.
 cm = fullfile(fixture,'cpu'); mm = fullfile(fixture,'memory');
 mkdir(fullfile(cm,'task')); mkdir(fullfile(mm,'job'));

@@ -1,6 +1,6 @@
 # NeuroFreq
 
-**Development branch — UNTESTED for production use.** This branch contains the new installer, per-machine initialization, and experimental native GPU execution. The supported release remains on `main`. See the [development guide and validation status](docs/deployment/README.md).
+**Development branch — UNTESTED for production use.** This branch contains the new installer, per-machine initialization, and experimental vendor-library GPU execution for dense matrix multiplication. The supported release remains on `main`. See the [development guide and validation status](docs/deployment/README.md).
 NeuroFreq is an open-source MATLAB and GNU Octave toolbox for flexible time-frequency analysis of human brain electrophysiological fields recorded using EEG, MEG, and ECoG.
 
 <img src="./nf_logo.png" width="200" height="200">
@@ -40,7 +40,7 @@ The development installer tracks the `development` branch when checking GitHub. 
 
 Installation selects EEGLAB and the redistributable dependency catalog, audits conflicting paths, and calls `nf_init`. Initialization verifies NF source files, prepares the user sandbox, builds eligible NF MEX kernels, and opens the per-machine compute profile. After `s = nf_init();`, `s.resources.settingsFile` identifies the editable settings script. `nf_verify_release()` lists local changes. User edits belong in the directory returned by `nf_sandbox()`.
 
-The profile includes hardware, timings by operation, and local Slurm node and GRES fragments. The compute policy supplies a CPU reference switch independently of `'arithmetic','robust'` and `'arithmetic','standard'`. Native GPU execution is experimental. Device eligibility and validation coverage are documented in the development guide.
+The profile includes hardware, timings by operation, and local Slurm node and GRES fragments. The compute policy supplies a CPU reference switch independently of `'arithmetic','robust'` and `'arithmetic','standard'`. A single C++ MEX gateway can call cuBLAS, rocBLAS, Metal Performance Shaders and CLBlast. Each provider must pass calibration on the local machine. See the [vendor-library design and migration notes](docs/deployment/vendor-libraries.md).
 
 Only the top-level NeuroFreq folder needs to stay on the MATLAB path. To run one function with the dependencies you selected, or to run an existing analysis function that contains ordinary `nf_*` calls, use:
 

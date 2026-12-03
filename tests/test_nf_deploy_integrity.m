@@ -7,6 +7,8 @@ function test_nf_deploy_integrity()
 api=fileparts(fileparts(mfilename('fullpath')));
 original=path; guard=onCleanup(@() path(original)); %#ok<NASGU>
 addpath(api,fullfile(api,'tools'),fullfile(api,'private'));
+[watch,block]=nf_deploy_entry('native/vendor/nf_clblast.cpp'); assert(watch && ~block);
+[watch,block]=nf_deploy_entry('native/vendor/unknown.m'); assert(watch && block);
 folder=tempname; mkdir(folder); clean=onCleanup(@() rmdir(folder,'s')); %#ok<NASGU>
 mkdir(fullfile(folder,'core')); mkdir(fullfile(folder,'dependencies')); mkdir(fullfile(folder,'sandbox'));
 write(fullfile(folder,'core','nf_demo.m'),uint8('1234'));

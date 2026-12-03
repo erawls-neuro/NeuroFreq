@@ -1,17 +1,18 @@
-function [guard,progress]=nf_resource_first_use(folder,artifacts,maxIdle)
+function [guard,progress]=nf_resource_first_use(folder,artifacts,maxIdle,refresh)
 % NF_RESOURCE_FIRST_USE  Serialize profile creation with a progress-aware lock.
 % Atomic mkdir claims one host profile. Each calibration step appends a byte
 % to the owner's unique file, visible to waiters even on filesystems with
 % coarse modification times. Wait as long as progress continues. If activity
 % stops, report the path after maxIdle seconds and leave the owner untouched.
-% maxIdle defaults to 300 s, longer than any single bounded worker command.
-% Return an empty guard when the full snapshot already exists. The progress
+% maxIdle defaults to 300 s between completed calibration steps. Return an
+% empty guard for an existing snapshot unless refresh requests a new fit. The progress
 % callback never captures the guard and cannot release another writer's lock.
 if nargin<3, maxIdle=300; end
+if nargin<4, refresh=false; end
 lock=fullfile(folder,'first-use.lock');
 guard=[]; progress=@() []; lastSize=NaN; idle=tic;
 while true
-    if all(cellfun(@isfile,artifacts)), return; end
+    if ~refresh && all(cellfun(@isfile,artifacts)), return; end
     [ok,msg]=mkdir(lock);
     if ok && isempty(msg)
         marker=[tempname(lock) '.pulse'];
@@ -25,7 +26,7 @@ while true
         return
     end
     if ~isfolder(lock)
-        if all(cellfun(@isfile,artifacts)), return; end
+        if ~refresh && all(cellfun(@isfile,artifacts)), return; end
         if ok, continue; end
         error('NeuroFreq:ResourceStorage','Cannot acquire %s: %s',lock,msg);
     end

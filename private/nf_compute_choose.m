@@ -1,64 +1,45 @@
-function [selected,worker,reason]=nf_compute_choose(config,job)
-% NF_COMPUTE_CHOOSE  Find a measured external provider for one dense host job.
-% Across eligible backends, compare end-to-end worker timings with host CPU
-% timings for the same precision, layout family and operation. Interpolate
-% only inside the measured range. A configured preference can opt in to a
-% slower/unmeasured size, after its kernel has passed a matching fixture.
-% Recheck allocation visibility, host identity, worker/driver fingerprints,
-% and current memory budgets immediately before invoking an external device.
-selected=[]; worker=''; reason='No matching end-to-end calibration.';
+function [selected,gateway,budget,reason]=nf_compute_choose(config,job)
+% NF_COMPUTE_CHOOSE  Rank qualified BLAS providers using observed in-memory times.
+% Candidate timing includes synchronous result return and routing probes. A
+% preferred ID limits eligible providers; all providers must beat CPU at
+% comparable tested sizes. Recheck current ABI, visibility and memory at use.
+selected=[]; gateway=[]; budget=NaN; reason='No comparable vendor-MEX calibration.';
 cal=config.calibration; p=config.policy;
-if ~p.useAccelerators || isempty(cal.dispatch) || isempty(cal.workerKey) || ~strcmp(cal.worker,p.worker), return; end
-rows=cal.dispatch;
-valid=strcmp({rows.operation},job.operation) & strcmp({rows.precision},job.precision) & ...
-    strcmp({rows.family},job.family) & [rows.complex]==job.complex;
-rows=rows(valid);
-if isempty(rows), return; end
-ids=unique({rows.id}); scores=inf(size(ids));
-for i=1:numel(ids)
-    id=ids{i};
-    if any(strcmp(id,p.disabledDevices)) || (~isempty(p.preferredDevice) && ~strcmp(id,p.preferredDevice)), continue; end
-    hit=rows(strcmp({rows.id},id));
-    if any(~[hit.correct]), continue; end
-    [sizes,idx]=unique([hit.work]); gpu=[hit(idx).seconds]; cpu=[hit(idx).cpuSeconds];
-    if any(~isfinite([cpu gpu])) || any([cpu gpu]<=0), continue; end
-    if ~isempty(p.preferredDevice)
-        scores(i)=min(gpu);
-    elseif numel(sizes)==1 && job.work==sizes(1)
-        if gpu<cpu, scores(i)=gpu; end
-    elseif numel(sizes)>1 && job.work>=sizes(1) && job.work<=sizes(end)
-        estimate=interp1(sizes,gpu,job.work);
-        if estimate<interp1(sizes,cpu,job.work), scores(i)=estimate; end
-    end
+if ~p.useAccelerators || ~p.allowNonBitwiseGemm || ~isequal(nf_resource_value(cal,'schemaVersion',0),2) || ...
+        isempty(nf_resource_value(cal,'dispatch',[])) || isempty(nf_resource_value(cal,'gatewayKey','')), return; end
+prior=nf_resource_value(config.inventory,'providers',struct([])); scores=inf(size(prior));
+for k=1:numel(prior)
+    g=prior(k);
+    if nf_compute_device_matches(g,p.disabledDevices) || ...
+            (~isempty(p.preferredDevice) && ~nf_compute_device_matches(g,p.preferredDevice)), continue; end
+    [seconds,hostSeconds]=nf_compute_estimate(cal.dispatch,g.id,job.precision,job.dims);
+    if seconds<hostSeconds, scores(k)=seconds; end
 end
-if ~any(isfinite(scores)), reason='No measured end-to-end advantage or matching preference.'; return; end
-[host.cpu,host.memory,host.host]=nf_resource_host();
+if ~any(isfinite(scores)), reason='No qualified provider beats CPU at a comparable measured shape.'; return; end
+[gateway,key]=nf_vendor_gateway('current');
+if isempty(gateway) || ~strcmp(cal.gatewayKey,key), reason='Vendor gateway changed; recalibrate the profile.'; return; end
+[host,live]=nf_compute_live(config.liveInventory,gateway,p);
 if ~nf_compute_environment_matches(config.inventory,host,cal)
     reason='Host, interpreter, BLAS or thread allocation changed.'; return
 end
-[devices,~,~,~,worker]=nf_resource_gpus('probe',p);
-if isempty(devices) || isempty(worker) || ~strcmp(nf_resource_worker_key(worker),cal.workerKey)
-    reason='Worker or visible allocation changed.'; return
-end
-[~,priority]=sort(scores);
-reason='Current device identity, capabilities or memory budget could not qualify.';
-for i=priority
-    if ~isfinite(scores(i)), break; end
-    matches=find(strcmp(ids{i},{devices.id}));
-    if numel(matches)~=1, continue; end
-    g=devices(matches);
-    if ~g.usable || ~nf_compute_same_gpu(config.inventory,g) || ~any(strcmp(job.operation,g.executionOps)), continue; end
-    if strcmp(job.operation,'gemm') && strcmp(job.precision,'double') && ~(g.fp64Known && g.fp64), continue; end
-    % Live free host memory already excludes the caller's existing inputs.
-    % Allow for staging/output in interpreter and worker, complex packing,
-    % and shared/unclassified physical GPU memory on unified devices.
-    hostPeak=2*job.deviceBytes + job.complex*min(job.largestBytes,4*2^20);
-    if ~strcmpi(g.memoryDomain,'device'), hostPeak=hostPeak+job.deviceBytes; end
-    capacity=nf_resource_gpu_capacity(g,host.memory.availableBytes,job.deviceBytes,hostPeak,job.largestBytes,p.memoryFraction);
-    if ~strcmp(capacity.status,'fits'), continue; end
-    selected=g;
-    if ~isempty(p.preferredDevice), reason='User-preferred qualified external provider.';
-    else, reason='Fastest qualified end-to-end estimate for this layout and size.'; end
+reason='Current provider, library, precision or resource budget did not qualify.';
+[~,order]=sort(scores);
+for k=order(:)'
+    if ~isfinite(scores(k)), break; end
+    pos=find(strcmp(prior(k).id,{live.id})); if numel(pos)~=1, continue; end
+    g=live(pos);
+    if ~g.usable || ~any(strcmp(g.executionOps,'gemm')) || ~nf_compute_same_gpu(config.inventory,g) || ...
+            (strcmp(job.precision,'double') && ~(g.fp64Known && g.fp64)), continue; end
+    % The MEX reads the caller's input buffers. The output mxArray consumes
+    % new host RAM. Shared or unclassified devices also consume host RAM for
+    % their own buffers. The adapter enforces a ceiling on its device work.
+    hostPeak=job.outputBytes;
+    if nf_compute_host_staging(g), hostPeak=hostPeak+job.deviceBytes; end
+    cap=nf_resource_gpu_capacity(g,host.memory.availableBytes,job.deviceBytes,hostPeak,job.largestBytes,p.memoryFraction);
+    if ~strcmp(cap.status,'fits'), continue; end
+    budget=cap.deviceBudgetBytes;
+    if nf_compute_host_staging(g), budget=min(budget,cap.hostBudgetBytes-job.outputBytes); end
+    selected=g; reason='Fastest eligible vendor library for this measured precision and shape.';
     return
 end
 end

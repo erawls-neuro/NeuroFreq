@@ -1,12 +1,15 @@
-function [cpu, memory, host] = nf_resource_host(procRoot)
+function [cpu, memory, host] = nf_resource_host(procRoot,session)
 % Discover OS-visible hardware and separately estimate this process's budget.
 % NaN or an empty string/list means unknown. Headroom is a changing ceiling,
 % shared with other work in the same OS, cgroup, or scheduler allocation.
 % An optional procfs mount allows Linux parsers to inspect captured fixtures.
+% session optionally supplies CPU topology from the current machine's active
+% NF session. Affinity, available memory and scheduler limits are read anew.
 %
 % CPU topology describes observed hardware. Affinity, scheduler and memory limits can
 % reduce what the current process can actually use.
-if nargin==0, procRoot = '/proc'; end
+if nargin<1 || isempty(procRoot), procRoot = '/proc'; end
+if nargin<2, session=[]; end
 cpu = struct('model','','sockets',NaN,'coresPerSocket',NaN, ...
     'coreCountsBySocket',[],'threadsPerCore',NaN,'physicalCores',NaN, ...
     'logicalThreads',NaN,'availableThreads',NaN,'affinityThreads',NaN, ...
@@ -29,13 +32,26 @@ elseif ismac
     host.name = run({'uname','-n'}); host.arch = run({'uname','-m'});
     [cpu,memory,reasons] = mac_hardware(cpu,memory);
 elseif isunix
-    host.os = run({'uname','-s'});
+    % A process cannot migrate between machines during an NF call. On the
+    % dispatch path, reuse only static topology from the current initialized
+    % session. The process's current affinity, limits and memory may change.
+    static={'model','sockets','coresPerSocket','coreCountsBySocket','threadsPerCore', ...
+        'physicalCores','logicalThreads','clockMHz','maxClockMHz','isa'};
+    reuse=isstruct(session) && isfield(session,'host') && isfield(session,'cpu') && ...
+        strcmp(nf_resource_value(session.host,'os',''),'Linux') && ...
+        isfield(session.host,'arch') && all(isfield(session.cpu,static));
+    if reuse, host.os='Linux'; else, host.os=run({'uname','-s'}); end
     host.name = strtrim(readtext(fullfile(procRoot,'sys/kernel/hostname')));
     if isempty(host.name), host.name = run({'uname','-n'}); end
-    host.arch = run({'uname','-m'});
+    if reuse, host.arch=session.host.arch; else, host.arch=run({'uname','-m'}); end
     if strcmp(host.os,'Linux') || exist(fullfile(procRoot,'cpuinfo'),'file')
         host.os = 'Linux';
-        [cpu,memory,reasons] = linux_hardware(cpu,memory,procRoot);
+        if reuse
+            for i=1:numel(static), cpu.(static{i})=session.cpu.(static{i}); end
+        else
+            cpu=linux_topology(cpu,procRoot);
+        end
+        [cpu,memory,reasons] = linux_budget(cpu,memory,procRoot);
     end
 end
 if isempty(host.arch), host.arch = computer; end
@@ -86,9 +102,9 @@ else
 end
 end
 
-function [cpu,mem,reasons] = linux_hardware(cpu,mem,procRoot)
-% Parse Linux CPU, memory, affinity and process-limit data from the supplied proc tree
-% and report incomplete observations.
+function cpu=linux_topology(cpu,procRoot)
+% Count distinct physical sockets, cores and logical CPUs from Linux cpuinfo,
+% with lscpu as a topology fallback. ISA intersection describes all cores.
 info = readtext(fullfile(procRoot,'cpuinfo'));
 records = regexp(strtrim(info),'\r?\n\s*\n','split');
 online = []; sockets = []; cores = []; commonFlags = {}; nFlags = 0;
@@ -133,6 +149,11 @@ if ~isempty(online) && all(isfinite([sockets cores]))
     [~,~,coreIndex] = unique([sockets(:) cores(:)],'rows');
     cpu.threadsPerCore = uniform(accumarray(coreIndex,1));
 end
+end
+
+function [cpu,mem,reasons]=linux_budget(cpu,mem,procRoot)
+% Read affinity, CPU quota, process address limits and live RAM from procfs
+% and applicable cgroups. Recompute these for both inventory and dispatch.
 status = readtext(fullfile(procRoot,'self/status'));
 [~,cpu.affinityList] = cpu_list(line_field(status,'Cpus_allowed_list'));
 cpu.affinityThreads = cpu_list(cpu.affinityList);

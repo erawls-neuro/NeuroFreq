@@ -92,6 +92,7 @@ try
     watch.files = cellfun(toFile,files,'UniformOutput',false);
     watch.paths = cellfun(@(f) f.toPath(),watch.files,'UniformOutput',false);
     watch.folders = cellfun(toFile,folders,'UniformOutput',false);
+    watch.hasVendor = strcmp({targets(first).name},'hnf_vendor_gpu_mex');
     watch.binFolders = cellfun(@(b) toFile(fileparts(b)),binaries,'UniformOutput',false);
     stamp = content_stamp(watch);
 catch
@@ -111,7 +112,9 @@ try
     headerNames = cell(size(watch.folders));
     for k = 1:numel(watch.folders)
         entries = cellstr(watch.folders{k}.list());
-        matches = ~cellfun('isempty',regexpi(entries,'\.(h|hpp|cuh)$','once'));
+        pattern='\.(h|hpp|cuh)$';
+        if watch.hasVendor(k), pattern='(\.(h|hpp|cuh)$|^nf_.*\.(cpp|mm)$)'; end
+        matches = ~cellfun('isempty',regexpi(entries,pattern,'once'));
         headerNames{k} = sort(entries(matches));
     end
     locations = cell(size(watch.files));

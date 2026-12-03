@@ -16,7 +16,7 @@ if ~isfile(fullfile(releaseRoot,'nf_init.m'))
 end
 originalPath=path;
 originalDirectory=pwd;
-vars={'NF_RESOURCE_CONFIG_HOME','NF_RESOURCE_GPU_WORKER','NF_SANDBOX_HOME','NF_QA_MIRROR'};
+vars={'NF_RESOURCE_CONFIG_HOME','NF_SANDBOX_HOME','NF_QA_MIRROR'};
 oldEnv=cellfun(@getenv,vars,'UniformOutput',false);
 work=tempname;
 mkdir(work);
@@ -27,7 +27,6 @@ mkdir(root);
 % third-party dependency cache, quarantine, or prior user sandbox.
 copyDistribution(releaseRoot,root);
 setenv('NF_RESOURCE_CONFIG_HOME',fullfile(work,'user-config'));
-setenv('NF_RESOURCE_GPU_WORKER',fullfile(work,'missing-optional-worker'));
 setenv('NF_SANDBOX_HOME',fullfile(work,'sandbox'));
 cd(work);
 clear nf_init nf_resources nf_sandbox nf_run nf_install

@@ -4,16 +4,15 @@ function [out,route]=nf_compute(op,varargin)
 %   B = nf_compute('ipermute',A,order)
 %   C = nf_compute('mtimes',A,B)
 %   [B,route] = nf_compute(...) returns id, backend, and reason for this call.
-%   route = nf_compute('plan','permute',A,order) checks this production job
+%   route = nf_compute('plan','mtimes',A,B) checks this production job
 %   against the current profile and live budgets without running a kernel.
 %
-% Ordinary inputs, errors, dimensions and CPU arithmetic follow the original
-% interpreter operation. Dense real/complex single or double permutations use a
-% qualified byte-moving kernel. Dense real single/double matrix products use
-% the CPU reference unless allowNonBitwiseGemm explicitly permits a different
-% summation order. This setting is independent of robust vs standard arithmetic.
-% Unsupported signatures and unsuccessful device execution use the original
-% inputs on CPU. NF consumes no simulation RNG values to plan or execute jobs.
+% PERMUTE and IPERMUTE use the interpreter's exact array layout operations.
+% Host-to-host, dense, real, matching single or double products may use a
+% calibrated vendor BLAS MEX if allowNonBitwiseGemm permits different rounding.
+% This decision is independent of robust/standard arithmetic. GPU-resident
+% MATLAB inputs are gathered for the same NF policy and host-output contract.
+% Device failures retry the original operands on CPU. No random draws are used.
 %
 % NF_INIT or NF_RESOURCES establishes the active profile. Low-level calls
 % before initialization run on CPU. NF_COMPUTE('enabled') reads the master
@@ -40,43 +39,41 @@ end
 a=varargin{1}; b=varargin{2};
 cfg=nf_resources('active');
 enabled=scope_depth(0)==0 && ~isempty(cfg) && cfg.policy.useAccelerators;
+% NF owns host results. Explicit MATLAB GPU storage can only enter the
+% host-based adapter after gathering; planning a resident input is conservative.
+resident=isa(a,'gpuArray') || isa(b,'gpuArray');
+if ~plan
+    if isa(a,'gpuArray'), a=gather(a); end
+    if isa(b,'gpuArray'), b=gather(b); end
+end
 if ~enabled
-    % Explicitly resident legacy GPU arrays must honor the CPU reference
-    % switch. Gathering transfers their existing bytes back to host memory.
-    if ~plan && isa(a,'gpuArray'), a=gather(a); end
-    if ~plan && isa(b,'gpuArray'), b=gather(b); end
     route.reason='CPU reference selected or no initialized profile.';
-elseif isa(a,'gpuArray') || isa(b,'gpuArray')
-    % Keep MATLAB's explicitly resident arrays on their originating backend.
-    % External-worker qualification governs host inputs only.
-    route=struct('id','gpuArray','backend','matlab-gpuArray','reason','Explicitly resident input.');
-elseif isfield(cfg.calibration,'dispatch') && ~isempty(cfg.calibration.dispatch)
-    % Most pipeline calls are ineligible (small, sparse, mixed class, or a
-    % workload with no timing). Reject these before probing the OS/driver.
+elseif ~strcmp(op,'mtimes')
+    route.reason='The interpreter supplies the exact array permutation.';
+elseif ~cfg.policy.allowNonBitwiseGemm
+    route.reason='CPU-reference GEMM rounding selected in the machine policy.';
+elseif resident
+    route.reason='Explicitly resident inputs use the gathered CPU reference.';
+else
     job=nf_compute_job(op,a,b);
-    if ~isempty(job) && (~strcmp(job.operation,'gemm') || cfg.policy.allowNonBitwiseGemm)
+    if ~isempty(job)
         try
-            [device,worker,why]=nf_compute_choose(cfg,job);
-            route.reason=why;
+            [device,gateway,budget,route.reason]=nf_compute_choose(cfg,job);
             if ~isempty(device)
-                if strcmp(job.operation,'gemm') && (~all(isfinite(a(:))) || ~all(isfinite(b(:))))
-                    route.reason='Nonfinite matrix products use the CPU reference.';
+                if ~all(isfinite(a(:))) || ~all(isfinite(b(:)))
+                    route.reason='Nonfinite inputs use the CPU reference.';
                 elseif plan
-                    route=struct('id',device.id,'backend',device.backend,'reason',why);
+                    route.id=device.id; route.backend=device.backend;
                 else
-                    result=nf_compute_execute(worker,device.id,job,a,b);
-                    if ~strcmp(job.operation,'gemm') || all(isfinite(result(:)))
-                        out=result;
-                        route=struct('id',device.id,'backend',device.backend,'reason',why);
-                        return
+                    result=gateway('gemm',device.id,a,b,budget);
+                    if isa(result,class(a)) && isreal(result) && isequal(size(result),job.dims(1:2)) && all(isfinite(result(:)))
+                        out=result; route.id=device.id; route.backend=device.backend; return
                     end
-                    route.reason='Device product overflowed; using the CPU reference.';
+                    route.reason='Vendor result was nonfinite or malformed; using the CPU reference.';
                 end
             end
         catch problem
-            % Worker startup/IO/allocations can fail after the live check.
-            % Never consume a partial output. Run the original expression.
-            route.reason=['CPU retry after accelerator failure: ' problem.message];
+            route.reason=['CPU retry after vendor GEMM failure: ' problem.message];
         end
     end
 end

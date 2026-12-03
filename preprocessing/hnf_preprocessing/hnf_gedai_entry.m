@@ -1,12 +1,12 @@
-function [entry, guard, route] = hnf_gedai_entry(useAccelerators)
-% HNF_GEDAI_ENTRY  Select the installed GEDAI entry point or its CPU branch.
-% [entry,guard,route] = hnf_gedai_entry(useAccelerators) returns a callable
+function [entry, guard, route] = hnf_gedai_entry()
+% HNF_GEDAI_ENTRY  Select the installed GEDAI CPU algorithm.
+% [entry,guard,route] = hnf_gedai_entry() returns a callable
 % with GEDAI's original signature. Keep guard alive through the entire call.
 % In GEDAI v1.7, "parallel" controls CPU workers. The high-pass wavelet
 % stage separately tries gpuArray whenever gpuDeviceCount is positive.
 %
-% With accelerators enabled, GEDAI controls its own devices. When the GPU
-% count is zero, its original entry already uses CPU. Otherwise a temporary
+% The NF BLAS gateway cannot govern GEDAI's independent device choice. A
+% zero visible-device count allows the original CPU entry. Otherwise a temporary
 % copy of the audited v1.7 entry selects its existing CPU code. Its two
 % recursive calls must enter the same CPU copy. Its WHICH('GEDAI') lookup
 % still points to the installed package's lead field and auxiliary methods.
@@ -18,7 +18,6 @@ function [entry, guard, route] = hnf_gedai_entry(useAccelerators)
 entry = @GEDAI;
 guard = [];
 route = 'installed provider';
-if useAccelerators, return; end
 if ~isempty(which('gpuDeviceCount'))
     try
         count = gpuDeviceCount();

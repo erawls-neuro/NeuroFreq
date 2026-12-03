@@ -1,12 +1,10 @@
 function test_nf_compute()
 % TEST_NF_COMPUTE  Check CPU reference semantics and scoped public policy.
-% Runs on CPU-only installations, using an isolated temporary profile with
-% the optional worker explicitly unavailable. Tests legacy settings/snapshots
-% without replacing an existing user's profile or running a GPU calibration.
-old=getenv('NF_RESOURCE_GPU_WORKER'); cache=tempname;
+% Use an isolated profile to exercise migration of legacy settings and a
+% legacy snapshot, including explicit CPU-only recalibration.
+cache=tempname;
 mkdir(cache);
-cleanup=onCleanup(@() finish(old,cache)); %#ok<NASGU>
-setenv('NF_RESOURCE_GPU_WORKER',fullfile(cache,'missing-worker'));
+cleanup=onCleanup(@() finish(cache)); %#ok<NASGU>
 clear nf_resources
 assert(~nf_compute('enabled'));
 a=reshape(single(1:24),[2 3 4]); order=[3 1 2]; expected=permute(a,order);
@@ -47,6 +45,12 @@ fid=fopen(cfg.settingsFile,'a'); fprintf(fid,'policy.useAccelerators=false;\n');
 nf_resources('ConfigDir',cache);
 assert(~nf_compute('enabled'));
 [out,r]=nf_compute('permute',a,order); assert(isequal(out,expected) && strcmp(r.backend,'cpu'));
+settings=fileread(cfg.settingsFile); admin=sprintf('# administrator-selected scheduler text\n');
+fid=fopen(cfg.slurmFile,'w'); fprintf(fid,'%s',admin); fclose(fid);
+new=nf_resources('recalibrate');
+assert(strcmp(new.directory,cache) && new.calibration.schemaVersion==2);
+assert(strcmp(fileread(new.settingsFile),settings) && strcmp(fileread(new.slurmFile),admin));
+assert(~new.policy.useAccelerators && ~isfield(new.policy,'worker'));
 end
 
 function scope_error()
@@ -55,9 +59,8 @@ guard=nf_compute('cpuScope'); %#ok<NASGU>
 error('NF:test:Scope','Intentional unwinding fixture.');
 end
 
-function finish(old,cache)
+function finish(cache)
 % Drop the isolated profile and restore the environment for subsequent suites.
 clear nf_resources
-setenv('NF_RESOURCE_GPU_WORKER',old);
 if isfolder(cache), rmdir(cache,'s'); end
 end

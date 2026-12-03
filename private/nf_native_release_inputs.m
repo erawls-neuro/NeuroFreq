@@ -9,7 +9,11 @@ relative=strrep(relative,'\','/');
 [relativeFolder,name,ext]=fileparts(relative);
 prefix=[relativeFolder '/'];
 candidates=manifest.paths(strncmp(manifest.paths,prefix,numel(prefix)));
-headers=regexpi(candidates,'/[^/]+\.(h|hpp|cuh)$','once');
+pattern='/[^/]+\.(h|hpp|cuh)$';
+if strcmp(name,'hnf_vendor_gpu_mex')
+    pattern='(/[^/]+\.(h|hpp|cuh)$|/nf_[^/]+\.(cpp|mm)$)';
+end
+headers=regexpi(candidates,pattern,'once');
 siblings=cellfun(@(p) ~any(p(numel(prefix)+1:end)=='/'),candidates);
 expected=[{relative}; sort(candidates(~cellfun('isempty',headers) & siblings))];
 inputs=nf_native_inputs(fullfile(folder,[name ext]));

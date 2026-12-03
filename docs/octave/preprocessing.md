@@ -52,7 +52,7 @@ Review covered all 43 shipped M-files in these folders, including source bundled
 
 **Provider identity.** The installer and initializer handle ownership, release integrity and path collisions. Preprocessing reports the provider and the resolved entry point. Older digest and version fields may be empty. Existing paths use canonicalize_file_name on Octave.
 
-**CPU reference for external stages.** A disabled accelerator policy forces the ASR GPU argument off. GEDAI 1.7 autonomously chooses a GPU for its high-pass wavelet stage. With visible devices, NF selects the existing CPU branch in a temporary copy of a recognized v1.7 source (installer ZIP or tagged Git source). Auxiliary code and data come from the installed distribution. A locally modified entry can use the upstream CPU path in a session that reports zero GPUs. When accelerators are enabled, GEDAI makes its own device and precision decisions.
+**CPU reference for external stages.** NF forces the ASR provider onto its CPU path. GEDAI 1.7 autonomously chooses a GPU for its high-pass wavelet stage. With visible devices, NF selects the existing CPU branch in a temporary copy of a recognized v1.7 source (installer ZIP or tagged Git source). Auxiliary code and data come from the installed distribution. A locally modified entry can use the upstream CPU path in a session that reports zero GPUs. The CPU selection also applies in an accelerator-enabled NF profile.
 
 **Diary, error records and optional desktop functions.** Octave diary() reports state and target. Caught exceptions retain the original message. File dialogs require desktop graphics; explicit paths work headlessly. Octave accepts parfor and executes serially.
 

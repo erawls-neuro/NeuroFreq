@@ -1,18 +1,10 @@
 function cal = nf_resource_calibrate(inventory,policy,progress)
-% NF_RESOURCE_CALIBRATE  Time CPU fixtures and qualify external GPU kernels.
-% cal.dispatch stores production CLI execution and CPU reference times for
-% comparable operations, including startup, file I/O and device discovery.
-% cal.measurements stores the older warm benchmark timings described below.
-% Seconds are warm, host-input-to-host-output wall times. Context construction,
-% fixture preparation, buffer setup and validation are outside the timed region.
-% A passing fixture checks this calculation only. It does not qualify an NF
-% algorithm, alternate accumulator precision, or a floating-point implementation.
-%
-% Store measured seconds, operation, precision, shape and correctness alongside device
-% identity. NF can use a measurement for selection only when the corresponding
-% operation and current environment still qualify.
-% The initializer supplies an optional heartbeat between bounded worker calls
-% so other processes can wait for a healthy multi-GPU first use.
+% NF_RESOURCE_CALIBRATE  Benchmark reference CPU workloads and vendor MEX GEMMs.
+% cal.measurements describes the CPU copy, GEMM and FFT fixtures. cal.dispatch
+% stores separate vendor-specific real GEMM timings, shape, precision and
+% forward-error comparisons. These are host-input to host-output costs. A
+% passing calibration qualifies this provider for comparable finite products.
+% NF does not change the caller's random stream.
 if nargin < 2, policy = struct(); end
 if nargin < 3, progress=@() []; end
 if ~isstruct(inventory) || ~isscalar(inventory) || ~isstruct(policy) || ~isscalar(policy)
@@ -23,19 +15,19 @@ if ~iscellstr(disabled), error('NF:resource:DisabledDevices','disabledDevices mu
 template = struct('id','','operation','','precision','','n',0,'shape',[],'complex',false,'dimension',[], ...
     'seconds',NaN, ...
     'correct',false,'scope','host-to-host','repetitions',5,'byteCopy',false,'message','');
-cal = struct('schemaVersion',1,'runtime',version,'architecture',computer, ...
+cal = struct('schemaVersion',2,'runtime',version,'architecture',computer, ...
     'measurements',repmat(template,0,1),'notes',{{}}, ...
-    'timing','Warm median, five synchronous calls after one warmup. Setup and validation excluded.', ...
+    'timing','CPU fixtures: median of five after warmup. Vendor comparisons: median of three after warmup, host to host, including dispatch probes and finite checks.', ...
     'qualification','Fixture correctness only; no scientific bitwise qualification.');
 try, cal.blas = version('-blas'); catch, cal.blas = ''; end
 cal.fftContext = nf_resource_fft_context();
-cal.worker = ''; cal.workerKey = ''; cal.dispatch=struct([]);
+cal.gatewayKey=''; cal.dispatch=struct([]);
+cal.routingSeconds=struct('liveChecks',NaN,'rankSingle',NaN,'rankDouble',NaN);
 if ~isfield(policy,'memoryFraction'), policy.memoryFraction=.8; end
-if isfield(policy,'worker'), cal.worker = policy.worker; end
+policy.disabledDevices=disabled;
 cal.threadEnvironment = {getenv('OMP_NUM_THREADS'),getenv('OPENBLAS_NUM_THREADS'),getenv('MKL_NUM_THREADS')};
 types = {'single','double'};
-gpuOperations = {'copy','gemm'};    % The external worker supplies these fixtures only.
-operations = [gpuOperations {'fft'}];
+operations={'copy','gemm','fft'};
 if ~any(strcmp(disabled,'cpu'))
     for oi = 1:numel(operations)
         op = operations{oi};
@@ -68,46 +60,43 @@ if ~any(strcmp(disabled,'cpu'))
         end
     end
 end
-if isfield(policy,'useAccelerators') && ~policy.useAccelerators, return; end
+if ~nf_resource_value(policy,'useAccelerators',true), return; end
 try
-    [devices,rows,notes,~,workerPath] = nf_resource_gpus('bench',policy,progress);
-    cal.workerKey = nf_resource_worker_key(workerPath);
-    if ischar(notes), notes = {notes}; end
-    if iscell(notes), cal.notes = [cal.notes(:); notes(:)]'; end
-    if ~isempty(cal.workerKey)
-        [cal.dispatch,dispatchNotes]=nf_compute_calibrate(devices,workerPath,policy,progress);
-        cal.notes=[cal.notes(:);dispatchNotes(:)]';
+    probe=tic;
+    [gateway,cal.gatewayKey]=nf_vendor_gateway('current');
+    providers=nf_resource_value(inventory,'providers',struct([]));
+    if isempty(gateway) || isempty(providers), return; end
+    [host,live]=nf_compute_live(inventory,gateway,policy);
+    if ~nf_compute_environment_matches(inventory,host,cal)
+        cal.notes{end+1}='Host or thread allocation changed before vendor qualification.';
+        return
     end
-    fields = fieldnames(template);
-    for i = 1:numel(rows)
-        row = rows(i);
-        if ~all(isfield(row,{'id','operation','precision','n','seconds','correct','scope','repetitions'}))
-            cal.notes{end+1} = 'Skipped a GPU measurement with incomplete timing or precision metadata.';
-            continue
+    valid=arrayfun(@(g) nf_compute_same_gpu(inventory,g),live);
+    elapsed=toc(probe); cal.routingSeconds.liveChecks=elapsed;
+    refresh=@() nf_compute_live(inventory,gateway,policy);
+    [cal.dispatch,notes]=nf_compute_calibrate(live(valid),gateway,policy,progress,elapsed,host.memory.availableBytes,refresh);
+    cal.notes=[cal.notes(:);notes(:)]';
+    if ~isempty(cal.dispatch)
+        for kind={'single','double'}
+            ix=find([cal.dispatch.correct] & strcmp({cal.dispatch.precision},kind{1}));
+            if isempty(ix), continue; end
+            % Time the production score lookup across all provider IDs using
+            % this profile's actual fixtures. Use the median of three shapes.
+            samples=ix(round(linspace(1,numel(ix),3))); times=zeros(1,3);
+            for j=1:3
+                t=tic;
+                for a=1:numel(providers)
+                    nf_compute_estimate(cal.dispatch,providers(a).id,kind{1},cal.dispatch(samples(j)).dims);
+                end
+                times(j)=toc(t);
+            end
+            cost=median(times);
+            if strcmp(kind{1},'single'), cal.routingSeconds.rankSingle=cost; else, cal.routingSeconds.rankDouble=cost; end
+            for j=ix, cal.dispatch(j).seconds=cal.dispatch(j).seconds+cost; end
         end
-        if any(strcmp(disabled,row.id)) || isempty(devices) || ~any(strcmp({devices.id},row.id))
-            continue
-        end
-        if ~any(strcmp(row.operation,gpuOperations)) || ~any(strcmp(row.precision,types)) || ...
-                ~strcmp(row.scope,'host-to-host') || row.repetitions~=5
-            cal.notes{end+1} = 'Skipped a GPU measurement outside the comparable benchmark contract.';
-            continue
-        end
-        item = template;
-        for k = 1:numel(fields)
-            if isfield(row,fields{k}), item.(fields{k}) = row.(fields{k}); end
-        end
-        [item.shape,item.complex,item.dimension] = fixture_shape(item.operation,item.n);
-        if ~isnumeric(item.seconds) || ~isscalar(item.seconds) || ~isfinite(item.seconds) || item.seconds<=0
-            item.seconds = NaN; item.correct = false;
-        end
-        if ~item.correct
-            cal.notes{end+1} = sprintf('GPU %s %s %s %d: %s',item.id,item.operation,item.precision,item.n,item.message);
-        end
-        cal.measurements(end+1,1) = item;
     end
 catch err
-    cal.notes{end+1} = ['GPU calibration: ' err.message];
+    cal.notes{end+1}=['Vendor GEMM calibration: ' err.message];
 end
 end
 

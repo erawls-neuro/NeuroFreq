@@ -66,17 +66,14 @@ function model = nf_cpm(coefficients, varargin)
 %       can still have negative finite-sample estimates.
 %
 % ExecutionEnvironment
-%       'auto' (default) follows the input. 'gpu' also accepts ordinary
-%       arrays, sends each block to the GPU, and returns ordinary maps.
-%       If no GPU is available, host input uses the CPU. A gpuArray input
-%       retains GPU maps when the device policy permits it. Summary counts and
-%       estimator metadata are always available on the host.
+%       'auto' (default) and legacy 'gpu' allow the machine policy to route
+%       supported operations. CPM uses reductions of complex coefficients
+%       and returns host maps. 'cpu' pins nested operations to the CPU.
 %
 % MaxBlockLocations
 %       Optional positive integer limiting independent coefficient locations
 %       processed together. A block retains every trial for each location.
-%       GPU execution always uses a memory-based cap. On the CPU the default
-%       evaluates the full array, as in previous versions.
+%       The default evaluates the full host array.
 %
 % Verbosity
 %       'auto' (default), 'verbose', or 'silent'. Auto reports scientific
@@ -113,6 +110,7 @@ if nargin < 1
         'A complex coefficient array is required.');
 end
 
+if isa(coefficients,'gpuArray'), coefficients = gather(coefficients); end
 options = local_parse_inputs(coefficients, varargin{:});
 trialDimension = options.TrialDimension;
 nTrials = size(coefficients, trialDimension);
@@ -132,26 +130,16 @@ hnf_report('nf_cpm', ...
 if strcmpi(options.ExecutionEnvironment,'cpu')
     cpuGuard = nf_compute('cpuScope'); %#ok<NASGU>
 end
-resident = isa(coefficients, 'gpuArray');
-[useGPU, device, unavailable] = hnf_gpu_execution(coefficients,options.ExecutionEnvironment);
-if ~isempty(unavailable)
-    hnf_issue_warning(options.Verbosity, 'nf_cpm:GPUUnavailable', ...
-        'GPU unavailable; evaluating CPM on the CPU. %s', unavailable);
-end
-if resident && ~useGPU
-    coefficients = gather(coefficients);
-    resident = false;
-end
-precision = local_precision(coefficients);
+precision = class(coefficients);
 
 inputSize = size(coefficients);
 outputSize = inputSize;
 outputSize(trialDimension) = [];
 if isscalar(outputSize), outputSize = [outputSize, 1]; end
 
-if useGPU || ~isempty(options.MaxBlockLocations)
+if ~isempty(options.MaxBlockLocations)
     model = local_tiled(coefficients, options, outputSize, nTrials, ...
-        precision, device, useGPU, resident);
+        precision);
 else
     if any(isinf(coefficients(:)))
         error('nf_cpm:InfiniteCoefficients','Infinite coefficients are not supported.');
@@ -161,9 +149,8 @@ else
     model = local_kernel(nf_compute('permute',coefficients,order), options, ...
         outputSize, nTrials, precision);
 end
-if useGPU, model.executionEnvironment = 'gpu';
-else, model.executionEnvironment = 'cpu'; end
-model.validity.summary = local_summary(model, nTrials, resident);
+model.executionEnvironment = 'cpu';
+model.validity.summary = local_summary(model, nTrials);
 local_warnings(model.validity.summary, options);
 hnf_report('nf_cpm',options.Verbosity,'verbose','Completed CPM estimation.');
 end
@@ -399,39 +386,12 @@ end
 
 
 function model = local_tiled(coefficients, options, outputSize, nTrials, ...
-    precision, device, useGPU, resident)
-% The timing-critical array reductions take place on the device. A host
-% caller receives results in three bulk copies per block (floats, counts,
-% masks); a resident caller retains all scientific maps on the device.
-%
-% Each tile contains every trial at the selected output locations.
-% MaxBlockLocations and the available device budget limit tile width.
-% Scatter the completed moment, count and validity maps into the original
-% spatial/TF order.
+    precision)
+% Every tile retains all trials for its coefficient locations. MaxBlockLocations
+% bounds temporary arrays. Scatter completed estimates into their original
+% spatial/TF order while preserving the data class of each output field.
 nLocations = prod(outputSize);
-blockSize = nLocations;
-if useGPU
-    % Budget for the input, rotated/normalized complex temporaries, masks,
-    % reductions and (for an internal trial axis) the linear-index matrix.
-    % Leave headroom for persistent result maps, CUDA and other operations.
-    bytes = 4 + 4*strcmp(precision,'double');
-    scratchPerLocation = 20*bytes*nTrials + 512;
-    freeBytes = double(device.AvailableMemory);
-    if resident
-        % The result retains 16 real maps, two double counts, seven masks
-        % and transient storage for population-wide validity summaries.
-        freeBytes = freeBytes - nLocations*(16*bytes + 2*8 + 7 + 8);
-    end
-    budget = min(192*1024^2, .20*freeBytes);
-    if budget < scratchPerLocation
-        error('nf_cpm:GPUBlockTooLarge', ...
-            'Insufficient free GPU memory for CPM output and one complete trial ensemble.');
-    end
-    blockSize = min(blockSize, floor(budget/scratchPerLocation));
-end
-if ~isempty(options.MaxBlockLocations)
-    blockSize = min(blockSize,options.MaxBlockLocations);
-end
+blockSize = min(nLocations, options.MaxBlockLocations);
 dim = options.TrialDimension;
 shape = size(coefficients);
 before = prod(shape(1:dim-1));
@@ -449,48 +409,27 @@ for first = 1:blockSize:nLocations
         indices = bsxfun(@plus,base,before*(0:nTrials-1));
         tile = reshape(coefficients(indices),numel(rows),nTrials);
     end
-    if useGPU
-        % Sparse two-dimensional inputs can still represent an ensemble.
-        % MATLAB's device elementwise kernels work on this bounded dense tile.
-        if issparse(tile), tile = full(tile); end
-        if ~resident, tile = gpuArray(tile); end
-    end
-    % One scalar check at the end avoids synchronizing a resident input
-    % after each block. The kernel masks nonfinite values before reductions.
+    % Preserve the whole-array error for any infinite coefficient.
     hasInfinity = hasInfinity | any(isinf(tile(:)));
     block = local_kernel(tile,options,[numel(rows) 1],nTrials,precision);
     if first == 1
         model = block;
-        [sections,fields,kinds] = local_map_layout(block);
+        [sections,fields] = local_map_layout(block);
     end
-    for k = 1:numel(kinds)
-        key = kinds{k};
-        columns = cell(1,numel(key));
-        for c = 1:numel(key)
-            i = key(c);
-            if isempty(sections{i}), columns{c} = block.(fields{i});
-            else, columns{c} = block.(sections{i}).(fields{i}); end
-        end
-        if useGPU && ~resident
-            packed = gather(cat(2,columns{:}));
-            for c = 1:numel(columns), columns{c} = packed(:,c); end
-        end
-        for c = 1:numel(key)
-            i = key(c);
-            section = sections{i};
-            field = fields{i};
-            if isempty(section)
-                if first == 1, model.(field) = zeros(outputSize,'like',columns{c}); end
-                model.(field)(rows) = columns{c};
-            else
-                if first == 1, model.(section).(field) = zeros(outputSize,'like',columns{c}); end
-                model.(section).(field)(rows) = columns{c};
-            end
+    for i = 1:numel(fields)
+        section = sections{i}; field = fields{i};
+        if isempty(section)
+            value = block.(field);
+            if first == 1, model.(field) = zeros(outputSize,'like',value); end
+            model.(field)(rows) = value;
+        else
+            value = block.(section).(field);
+            if first == 1, model.(section).(field) = zeros(outputSize,'like',value); end
+            model.(section).(field)(rows) = value;
         end
     end
-    clear block tile packed columns;
+    clear block tile;
 end
-if useGPU, hasInfinity = gather(hasInfinity); end
 if hasInfinity
     error('nf_cpm:InfiniteCoefficients','Infinite coefficients are not supported.');
 end
@@ -501,16 +440,14 @@ model.outputSize = outputSize;
 end
 
 
-function [sections,fields,kinds] = local_map_layout(block)
+function [sections,fields] = local_map_layout(block)
 % Discover map fields once, excluding scalar estimator metadata. Keep
 % counts double and masks logical, independently of coefficient precision.
 %
-% Return parallel lists of section names, field names and indices grouped by
-% storage class. The two component powerMean aliases are filled from second
-% moments after packing.
+% Return section and field names in the published output order. The two
+% component powerMean aliases are filled from the assembled second moments.
 sections = {''};
 fields = {'leakageRatio'};
-types = {local_precision(block.leakageRatio)};
 for name = {'total','phaseLocked','nonPhaseLocked','raw','validity'}
     section = name{1};
     list = fieldnames(block.(section));
@@ -519,27 +456,13 @@ for name = {'total','phaseLocked','nonPhaseLocked','raw','validity'}
         if strcmp(field,'powerMean') && ~strcmp(section,'total'), continue; end
         sections{end+1} = section; %#ok<AGROW>
         fields{end+1} = field; %#ok<AGROW>
-        types{end+1} = local_precision(block.(section).(field)); %#ok<AGROW>
     end
 end
-names = unique(types);
-kinds = cell(size(names));
-for j = 1:numel(names), kinds{j} = find(strcmp(types,names{j})); end
 end
 
 
-function type = local_precision(x)
-% Return the scalar storage-class name of a host array or the underlying
-% element class of a gpuArray. Tile allocation uses this to preserve logical
-% masks and numeric map precision.
-if isa(x,'gpuArray'), type = classUnderlying(x); else, type = class(x); end
-end
-
-
-function summary = local_summary(model, nTrials, resident)
-% Reduce each validity condition over locations to a count. For resident
-% arrays gather the short vector of counts and return a host structure
-% suitable for reporting.
+function summary = local_summary(model, nTrials)
+% Count each location-wise validity flag over the original host maps.
 v = model.validity;
 counts = [sum(~v.sufficientTrials(:)), ...
     sum(v.sufficientTrials(:) & v.validTrialCount(:)<nTrials), ...
@@ -550,7 +473,6 @@ counts = [sum(~v.sufficientTrials(:)), ...
     sum(v.nonsingular(:) & ~v.nonPhaseLockedSecondMoment(:)), ...
     sum(v.phaseLockedSecondMoment(:) & ~v.phaseLockedAmplitudeVariance(:)), ...
     sum(v.nonPhaseLockedSecondMoment(:) & ~v.nonPhaseLockedAmplitudeVariance(:))];
-if resident, counts = gather(counts); end
 names = {'insufficientTrialLocations','incompleteTrialLocations', ...
     'undefinedPhaseLocations','singularLocations','undefinedNonPhaseLockedMeanLocations', ...
     'invalidPhaseLockedSecondMoments','invalidNonPhaseLockedSecondMoments', ...
@@ -681,15 +603,8 @@ end
 
 
 function valid = local_valid_coefficients(value)
-% InputParser predicate for a nonempty floating coefficient array. Query
-% classUnderlying for device input so validation can run without
-% transferring a trial map.
-
-if isa(value,'gpuArray')
-    valid = any(strcmp(classUnderlying(value),{'single','double'})) && ~isempty(value);
-else
-    valid = isnumeric(value) && isfloat(value) && ~isempty(value);
-end
+% Validate the host coefficient array after any boundary transfer.
+valid = isnumeric(value) && isfloat(value) && ~isempty(value);
 
 end
 

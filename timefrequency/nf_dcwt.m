@@ -32,14 +32,14 @@ function tfRes = nf_dcwt(data, Fs, varargin)
 % 4) cycles in wavelet, can be constant (3) or changing with frequency
 %       [3,8] for example, defaults to [3 8]
 % 5) verbose: print verbose output? 0 or 1, defaults to 0
-% 6) executionEnvironment: 'auto' follows the input, 'gpu' also accepts
-%    host input, and 'cpu' returns host maps. Power and phase from a host
-%    input stay on the host. Device input retains GPU maps when GPU execution is enabled.
+% 6) executionEnvironment: 'auto', 'cpu', or the legacy 'gpu' preference.
+%    The vendor BLAS gateway handles dense products. This FFT-based Morlet
+%    transform runs on the CPU and returns host arrays for all preferences.
+%    MATLAB gpuArray input is gathered once at the transform boundary.
 %
 % The linear convolution zero-pads each epoch on both sides. freqs is
 % returned in the supplied order. Power is squared magnitude and phase is in
-% radians. A CPU-only machine policy takes precedence over
-% executionEnvironment.
+% radians.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 
@@ -47,14 +47,13 @@ function tfRes = nf_dcwt(data, Fs, varargin)
 [freqs, cycles, verbose, executionEnvironment] = args{:};
 narginchk(2,Inf);
 if inputCount < 6 || isempty(executionEnvironment), executionEnvironment = 'auto'; end
+if ~(ischar(executionEnvironment) || (isstring(executionEnvironment) && isscalar(executionEnvironment))) || ...
+        ~any(strcmpi(executionEnvironment,{'auto','cpu','gpu'}))
+    error('NeuroFreq:InvalidExecutionEnvironment','Use auto, cpu or gpu.');
+end
 if strcmpi(executionEnvironment,'cpu')
     cpuGuard = nf_compute('cpuScope'); %#ok<NASGU>
 end
-[useGPU, device, unavailable] = hnf_gpu_execution(data,executionEnvironment);
-if ~isempty(unavailable)
-    warning('nf_dcwt:GPUUnavailable','GPU unavailable; evaluating Morlet transform on CPU. %s',unavailable);
-end
-if isa(data,'gpuArray') && ~useGPU, data = gather(data); end
 data = hnf_tf_input(data, Fs);
 if inputCount < 3 || isempty(freqs), freqs = 1:floor(Fs/2); end
 if inputCount < 4 || isempty(cycles), cycles = [3 8]; end
@@ -76,33 +75,23 @@ end
 half = ceil(Fs*max(cycles./freqs));
 lag = (-half:half)/Fs;
 nfft = 2^nextpow2(nTimes+2*half);
-if useGPU
-    freeBytes = double(device.AvailableMemory);
-    if isa(data,'gpuArray')
-        % The API returns two double maps with the input's device residency.
-        freeBytes = freeBytes - 16*nChan*numel(freqs)*nTimes*nTrls;
-    end
-    budget = min(192*1024^2,.20*freeBytes);
-    [power,phase] = hnf_morlet_blocks(data,freqs,cycles,lag,half,nfft,budget,true);
-else
-    X = fft(data, nfft, 2);
-    power = zeros(nChan,numel(freqs),nTimes,nTrls);
-    phase = power;
-    for k = 1:numel(freqs)
-        sigma = cycles(k)/(2*pi*freqs(k));
-        wavelet = exp(2i*pi*freqs(k)*lag) .* exp(-0.5*(lag/sigma).^2);
-        H = fft(wavelet,nfft);
-        % Unit peak gain is a real scaling; dividing by a complex FFT bin
-        % would rotate every estimated phase by an arbitrary constant.
-        H = H/max(abs(H));
-        coefficients = ifft(bsxfun(@times,X,H), [], 2);
-        coefficients = coefficients(:,half+(1:nTimes),:);
-        [p,a] = hnf_powphase(coefficients);
-        power(:,k,:,:) = reshape(p,nChan,1,nTimes,nTrls);
-        phase(:,k,:,:) = reshape(a,nChan,1,nTimes,nTrls);
-    end
+X = fft(data, nfft, 2);
+power = zeros(nChan,numel(freqs),nTimes,nTrls);
+phase = power;
+for k = 1:numel(freqs)
+    sigma = cycles(k)/(2*pi*freqs(k));
+    wavelet = exp(2i*pi*freqs(k)*lag) .* exp(-0.5*(lag/sigma).^2);
+    H = fft(wavelet,nfft);
+    % Unit peak gain is a real scaling; dividing by a complex FFT bin
+    % would rotate every estimated phase by an arbitrary constant.
+    H = H/max(abs(H));
+    coefficients = ifft(bsxfun(@times,X,H), [], 2);
+    coefficients = coefficients(:,half+(1:nTimes),:);
+    [p,a] = hnf_powphase(coefficients);
+    power(:,k,:,:) = reshape(p,nChan,1,nTimes,nTrls);
+    phase(:,k,:,:) = reshape(a,nChan,1,nTimes,nTrls);
 end
-if useGPU, tfRes.executionEnvironment = 'gpu'; else, tfRes.executionEnvironment = 'cpu'; end
+tfRes.executionEnvironment = 'cpu';
 tfRes.power = hnf_tf_output(power);
 tfRes.phase = hnf_tf_output(phase);
 tfRes.freqs = freqs;

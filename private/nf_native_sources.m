@@ -1,11 +1,10 @@
 function records = nf_native_sources(root)
-% Translation units owned by the NF MEX dispatcher. Vendor-specific builds
-% and the standalone resource-calibration executable have separate ABIs.
+% NF MEX entry points for CPU numerical kernels and the shared vendor GPU gateway.
 %
 % The returned relative source names define the build targets NF owns and can repair
 % during initialization.
 folders = {fullfile('phaseamplitudecoupling','hnf_phaseamplitudecoupling'), ...
-    fullfile('timefrequency','hnf_timefrequency')};
+    fullfile('timefrequency','hnf_timefrequency'),fullfile('native','vendor')};
 records = struct('name',{},'source',{});
 for k=1:numel(folders)
     entries = dir(fullfile(root,folders{k},'hnf_*_mex.*'));

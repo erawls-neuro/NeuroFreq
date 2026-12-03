@@ -23,8 +23,9 @@ function [tfRes, p] = nf_tftransform(EEG, varargin)
 % INPUT:
 % ------
 % 1) EEG - an eeglab structure, required
-% For wavelet/dcwt, pass 'ExecutionEnvironment','gpu' to process EEG.data
-% in GPU FFT batches. With accelerators enabled, 'auto' follows input residency.
+% ExecutionEnvironment='cpu' keeps nested products on the CPU. 'auto' and
+% the legacy 'gpu' preference allow the active machine policy to route
+% eligible products. Transforms return host arrays.
 %
 % EEG.times is in milliseconds. TF.times is in seconds, including the epoch
 % offset. TF.freqs is in Hz. The result preserves method-specific phase
@@ -71,8 +72,7 @@ defaultVerbose = [];
 
 %INPUTS
 addRequired(p, 'EEG');
-% The Morlet path supports device-resident FFT batches. Other methods can
-% explicitly select CPU when the input data are already on a device.
+% The policy decides whether an eligible product can use a vendor library.
 addParameter(p, 'ExecutionEnvironment', 'auto', @(x) any(strcmpi(x,{'auto','cpu','gpu'})));
 addParameter(p, 'method', defaultMethod, @(x) any(strcmpi(x, expectedMethods)));
 addParameter(p, 'freqs', defaultFreqs, validMonotonicVector);
@@ -124,14 +124,7 @@ environment = p.Results.ExecutionEnvironment;
 if strcmpi(environment,'cpu')
     cpuGuard = nf_compute('cpuScope'); %#ok<NASGU>
 end
-if ~any(strcmp(method,{'wavelet','dcwt'}))
-    if strcmpi(environment,'gpu') && nf_compute('enabled')
-        error('nf_tftransform:UnsupportedGPU', ...
-            'Explicit MATLAB GPU execution is available for the wavelet/dcwt method.');
-    elseif isa(data,'gpuArray') && (strcmpi(environment,'cpu') || ~nf_compute('enabled'))
-        data = gather(data);
-    end
-end
+if isa(data,'gpuArray'), data = gather(data); end
 switch method
     case 'stft'
         tfRes = nf_stft(data, Fs, ...

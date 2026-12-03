@@ -143,6 +143,9 @@ sourceHash = nf_native_digest(inputs,'NF source v1');
 if ~isempty(manifest)
     check_release(fileparts(source),fullfile(folder,filename),manifest);
 end
+if strcmp(filename,'hnf_vendor_gpu_mex.cpp')
+    tool=[tool '|NF vendor MEX build v1, C++11, SDK-free dynamic loading'];
+end
 key = nf_native_digest({},strjoin({abi,tool,sourceHash},'|'));
 [~,name,ext] = fileparts(source);
 profileBuild = ~strcmp(cache,fullfile(root,'dependencies','_nf_local','native'));
@@ -247,13 +250,46 @@ function compile_in(stage,filename,ext)
 % extension.
 original=pwd; restore=onCleanup(@() cd(original)); %#ok<NASGU>
 cd(stage);
-if exist('OCTAVE_VERSION','builtin')
+if strcmp(filename,'hnf_vendor_gpu_mex.cpp')
+    compile_vendor(stage,filename);
+elseif exist('OCTAVE_VERSION','builtin')
     [message,status] = mkoctfile('--mex','-O',filename);
     if status~=0, error('NeuroFreq:NativeBuild','mkoctfile failed. %s',message); end
 elseif strcmp(ext,'.cu')
     mexcuda('-O','-R2018a',filename);
 else
     mex('-O','-R2018a',filename);
+end
+end
+
+function compile_vendor(stage,filename)
+% The adapter math libraries are loaded by the compiled extension at runtime.
+% Darwin's single Objective-C++ bridge uses the host SDK; its Metal/MPS symbols
+% are resolved at runtime. Compile the object separately because MATLAB and
+% Octave drivers differ in how they classify .mm inputs.
+sources={filename,'nf_cuda_hip.cpp','nf_clblast.cpp'};
+if ismac
+    arch='x86_64'; machine=lower(computer('arch'));
+    if contains(machine,'aarch64') || contains(machine,'arm64') || contains(machine,'maca64'), arch='arm64'; end
+    object=fullfile(stage,'nf_mps.o');
+    [status,msg]=nf_resource_command({'/usr/bin/xcrun','--sdk','macosx','clang++', ...
+        '-arch',arch,'-std=c++11','-O2','-fPIC','-fobjc-arc','-fobjc-exceptions', ...
+        '-c',fullfile(stage,'nf_mps.mm'),'-o',object},120,131072,32*1024^2);
+    if status~=0, error('NeuroFreq:NativeBuild','Apple SDK compilation failed. %s',msg); end
+    sources{end+1}=object;
+end
+if exist('OCTAVE_VERSION','builtin')
+    flags={'-std=c++11'};
+    if ismac, flags=[flags {'-Wl,-framework,Foundation'}];
+    elseif isunix, flags=[flags {'-ldl'}]; end
+    [msg,status]=mkoctfile('--mex','-O',sources{:},flags{:},'-o','hnf_vendor_gpu_mex');
+    if status~=0, error('NeuroFreq:NativeBuild','Vendor MEX compilation failed. %s',msg); end
+else
+    flags={};
+    if isunix, flags={'CXXFLAGS=$CXXFLAGS -std=c++11'}; end
+    if ismac, flags=[flags {'LDFLAGS=$LDFLAGS -framework Foundation'}];
+    elseif isunix, flags=[flags {'-ldl'}]; end
+    mex('-O','-R2018a',flags{:},sources{:},'-output','hnf_vendor_gpu_mex');
 end
 end
 

@@ -36,8 +36,8 @@ products = {
         'Constrained peak fitting and one of the MARA fit options'
     'Curve Fitting Toolbox', 'Curve_Fitting_Toolbox', {'fit','fitoptions','fittype'}, ...
         'Alternative MARA fitter when lsqcurvefit is unavailable'
-    'Parallel Computing Toolbox', 'Distrib_Computing_Toolbox', {'gpuDeviceCount','parpool'}, ...
-        'Parallel estimation, MATLAB GPU arrays and the GPU path in GEDAI v1.7'
+    'Parallel Computing Toolbox', 'Distrib_Computing_Toolbox', {'parpool'}, ...
+        'MATLAB parallel estimation and permutation workers'
     };
 if octave
     % Probe the entry points that Octave implementations actually use.

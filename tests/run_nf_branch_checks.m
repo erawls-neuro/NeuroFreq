@@ -17,7 +17,7 @@ for k=1:numel(cases)
     target=str2func(name);
     % Installation and resource fixtures establish their own root, path and
     % profile. Numerical tests enter through the same scope as a user pipeline.
-    if ~isempty(regexp(name,'^test_nf_(resource|deploy|install|provider|dependency|compute_worker)','once'))
+    if ~isempty(regexp(name,'^test_nf_(resource|deploy|install|provider|dependency|compute_vendor)','once'))
         target();
     elseif strcmp(name,'test_nf_statistics_modes') && ~exist('OCTAVE_VERSION','builtin')
         nf_run(target,true);

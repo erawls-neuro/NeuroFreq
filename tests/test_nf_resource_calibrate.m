@@ -1,10 +1,10 @@
 function test_nf_resource_calibrate()
-% Check real CPU timings without building a worker, allocating large jobs,
+% Check real CPU timings without activating vendor libraries, allocating large jobs,
 % or consuming the scientific analysis RNG. Hardware is tested independently.
 %
 % Check measurement records and correctness flags, RNG preservation, and behavior when
 % the supplied inventory cannot support a CPU case.
-policy = struct('worker',tempname,'disabledDevices',{{}},'memoryFraction',0.8);
+policy = struct('useAccelerators',false,'disabledDevices',{{}},'memoryFraction',0.8);
 before = rng;
 c = nf_resource_calibrate(struct(),policy);
 after = rng;

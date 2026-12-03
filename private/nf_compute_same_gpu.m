@@ -1,19 +1,14 @@
-function same = nf_compute_same_gpu(inv,gpu)
-% Match the actual device, driver and execution provider against the profile.
-same = false; previous = nf_resource_value(inv,'gpus',struct([]));
-if strcmpi(nf_resource_value(gpu,'backend',''),'opencl') && (strncmp(gpu.id,'opencl-model-',13) || ...
-        (isempty(nf_resource_value(gpu,'uuid','')) && isempty(nf_resource_value(gpu,'pciBusId',''))))
-    return
+function same=nf_compute_same_gpu(inventory,gpu)
+% NF_COMPUTE_SAME_GPU  Reuse a score only for the same library, driver and device.
+% Provider IDs are vendor-qualified. Two libraries on one physical GPU retain
+% separate timings. Legacy CLI profiles have no vendor provider records.
+same=false;
+providers=nf_resource_value(inventory,'providers',struct([]));
+if isempty(providers) || isempty(nf_resource_value(gpu,'library','')) || isempty(nf_resource_value(gpu,'driver','')), return; end
+i=find(strcmp(gpu.id,{providers.id})); if numel(i)~=1, return; end
+fields={'backend','library','driver','name','vendor','architecture','platform','uuid','pciBusId','idSource'};
+for k=1:numel(fields)
+    if ~isequal(nf_resource_value(providers(i),fields{k},''),nf_resource_value(gpu,fields{k},'')), return; end
 end
-if strcmpi(nf_resource_value(gpu,'backend',''),'metal') && (~strcmp(nf_resource_value(gpu,'idSource',''),'registry-id') || ...
-        isempty(regexp(gpu.id,'^metal-registry-[0-9a-fA-F]+$','once'))), return; end
-if isempty(previous), return; end
-hit = find(strcmp({previous.id},gpu.id));
-if numel(hit)~=1, return; end
-previous = previous(hit);
-keys = {'backend','name','platform','driver','architecture','vendor','uuid','pciBusId'};
-for i=1:numel(keys)
-    if ~isequal(nf_resource_value(previous,keys{i},''),nf_resource_value(gpu,keys{i},'')), return; end
-end
-same = true;
+same=true;
 end

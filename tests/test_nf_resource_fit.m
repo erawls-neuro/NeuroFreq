@@ -66,6 +66,13 @@ r=nf_resource_fit(cfg,'cpu',1,'uint8','LiveInventory',inv); assert(strcmp(r.stat
 cfg.policy.useAccelerators=true; z.gpus.uuid='device-uuid'; cfg.policy.disabledDevices={'DEVICE-UUID'};
 r=nf_resource_fit(cfg,g.id,1,'uint8','LiveInventory',z); assert(strcmp(r.status,'disabled'));
 cfg.policy.disabledDevices={g.id}; r=nf_resource_fit(cfg,g.id,1,'uint8','LiveInventory',inv); assert(strcmp(r.status,'disabled'));
+% A physical device and its two BLAS providers have independent memory ceilings.
+z=inv; z.gpus.id='physical-board'; route=g;route.physicalId=z.gpus.id;route.backend='mps';
+route.id='mps-registry-board';route.freeBytes=NaN;route.recommendedAvailableBytes=2000;
+z.providers=route; cfg.policy.disabledDevices={};
+r=nf_resource_fit(cfg,route.id,100,'uint8','LiveInventory',z); assert(strcmp(r.status,'fits') && isnan(r.availableBytes));
+cfg.policy.disabledDevices={route.physicalId};
+r=nf_resource_fit(cfg,route.id,100,'uint8','LiveInventory',z); assert(strcmp(r.status,'disabled'));
 invalid(@() f('cpu',[-1 1],'single'));
 invalid(@() f('cpu',[1.5 2],'single'));
 invalid(@() f('cpu',NaN,'single'));

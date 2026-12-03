@@ -10,7 +10,7 @@ test_nf_arithmetic_primitives_modes	completed	completed	Available assertions ret
 test_nf_arithmetic_scope	completed	completed	Available assertions returned successfully.
 test_nf_compensated_sum	completed	completed	Available assertions returned successfully.
 test_nf_compute	completed	completed	Available assertions returned successfully.
-test_nf_compute_worker	gated	gated	Explicit worker/device invocation exercised separately on PoCL CPU with simulated identity and memory.
+test_nf_compute_vendor	completed	completed	Default precision and shape qualification fixtures. Genuine CLBlast/PoCL CPU dispatch is separately qualified in a disposable MEX build.
 test_nf_dependency_collisions	completed	completed	Available assertions returned successfully.
 test_nf_deploy_addon_mex	completed	completed	Available assertions returned successfully.
 test_nf_deploy_integrity	completed	completed	Available assertions returned successfully.

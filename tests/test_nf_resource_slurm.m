@@ -29,6 +29,10 @@ x=n; x.gpus=[a a a]; x.gpus(2).uuid=''; x.gpus(2).id='matlab-1';
 x.gpus(3).uuid=u2; x.gpus(3).pciBusId='0000:14:00.0'; x.gpus(3).slurmType='a100'; x.gpus(3).name='NVIDIA A100-SXM4-40GB';
 [s,g,d]=nf_resource_slurm(x,'AutoDetect','nvml');
 assert(d.ready && has(s,'gpu:p4:1') && has(s,'gpu:a100:1') && has(g,'NodeName=lab01 AutoDetect=nvml'));
+% Two software providers for each board must never double the physical GRES.
+multi=x;multi.providers=[a a a a];
+[s2,g2,d2]=nf_resource_slurm(multi,'AutoDetect','nvml');
+assert(d2.ready && strcmp(s,s2) && strcmp(g,g2));
 % Unrestricted hardware inventory can suggest typed counts before Slurm is installed.
 draft=x; [draft.gpus.slurmType]=deal('');
 [s,g,d]=nf_resource_slurm(draft);

@@ -2,13 +2,20 @@
 % Master switch. Set false to run NF on the CPU for reference or debugging.
 % True allows kernels whose precision, device, memory and timing qualify.
 policy.useAccelerators = true;
-% GPU GEMM can change floating-point rounding versus the interpreter's BLAS.
+% Vendor GPU GEMM can change floating-point rounding versus the interpreter's BLAS.
 % Leave false for exact CPU-reference matrix products in either arithmetic mode.
 policy.allowNonBitwiseGemm = false;
-% Optional: an observed execution-provider ID (see c.liveInventory.gpus.id).
-% A preference allows a slower measured provider, including at unmeasured
-% sizes. Device identity, successful calibration and memory still required.
+% Optional: an observed provider or physical device ID.
+% The preference narrows selection to qualified faster providers at a comparable
+% measured shape. Use the vendor-qualified ID in config.liveInventory.providers.
 policy.preferredDevice = '';
+% Add exact real matrix product shapes for your workload. Each row [M N K]
+% asks NF to test (M-by-K)*(K-by-N) in single and supported double precision.
+% For example, [64 8192 64; 2048 2048 2048] adds a wide and a square job.
+% Repeated CPU and vendor timings can take substantial cluster time. NF skips
+% shapes that exceed currently known memory headroom. Apply edits by running
+% nf_resources('recalibrate') within the intended scheduler allocation.
+policy.extraGemmShapes = zeros(0,3);
 %
 % NF created this copy for this user, machine, interpreter and runtime version.
 % Edit this file here. Upgrading the toolbox does not replace your copy.
@@ -26,19 +33,12 @@ policy.memoryFraction = 0.80;
 % Empty means use evidence from every measured and currently eligible backend.
 policy.disabledDevices = {};
 %
-% An empty setting discovers the independent OpenCL/Metal compute worker.
-% To use a site build, set NF_RESOURCE_GPU_WORKER before first initialization,
-% or set this to an absolute executable path. Installing a different worker
-% does not cause an automatic benchmark during an existing profile's startup.
-policy.worker = getenv('NF_RESOURCE_GPU_WORKER');
-%
-% Machine data and timings are generated in the adjacent resource-profile.mat.
-% At the prompt use c = nf_resources('current'); c.liveInventory; c.rankings;
-% c.inventory records the machine and allocation observed during calibration.
-% c.calibration.dispatch stores external permutation/GEMM correctness and time
-% including disk transfers, launch, and discovery. Each row matches a precision,
-% real/complex layout, shape family and tested size. Older profiles remain on
-% the CPU for these kernels until you create a new profile explicitly.
+% c.inventory lists distinct physical GPUs; c.inventory.providers lists
+% runnable vendor libraries. Timings in c.calibration.dispatch include the
+% transfer, computation and fully synchronized result readback for real GEMM.
+% Existing CLI timings are ineligible. Explicitly rebuild measurements with
+% c = nf_resources('recalibrate'); NF preserves this file and the scheduler
+% fragments. Normal startup retains your measurements unchanged.
 % c.slurmFile and c.gresFile point to the node and GPU declaration fragments
 % from that original inventory. Inside a limited allocation they contain
 % diagnostic comments. NF preserves administrator edits on later starts.

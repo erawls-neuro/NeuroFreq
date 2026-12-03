@@ -19,6 +19,10 @@ for i=1:numel(managed)
     changed=false;
     for j=1:numel(fields)
         f=fields{j}; a=d.(f); b=os.(f);
+        % A model label can tighten a shared-memory allowance. A device-only
+        % memory classification requires hardware identity, as it could
+        % otherwise reduce the host memory reserved for a computation.
+        if strcmp(f,'memoryDomain') && ~strcmp(b,'shared'), continue; end
         if ischar(a) && (isempty(a) || strcmp(a,'unknown')) && ~isempty(b) && ~strcmp(b,'unknown')
             d.(f)=b; changed=true;
         elseif isnumeric(a) && isnan(a) && isfinite(b)
@@ -35,15 +39,8 @@ end
 function k=model_key(d)
 % Normalize vendor and model spelling for descriptive matching. Return an empty key
 % when either identity component is unavailable.
-v=lower(strtrim(d.vendor)); m=lower(strtrim(d.name)); k='';
-if isempty(m) || isempty(v), return, end
-labels={'nvidia','intel','apple','amd'};
-if ~isempty(strfind(v,'advanced micro devices')) || ~isempty(strfind(v,'ati technologies')), v='amd'; end
-vendor='';
-for i=1:numel(labels)
-    if ~isempty(strfind(v,labels{i})), vendor=labels{i}; break, end
-end
-if isempty(vendor), return, end
+m=lower(strtrim(d.name)); vendor=nf_resource_gpu_vendor(d.vendor); k='';
+if isempty(m) || isempty(vendor), return, end
 m=regexprep(m,'\((?:r|tm)\)',''); m=regexprep(m,'\s+',' ');
 k=[vendor '|' strtrim(m)];
 end

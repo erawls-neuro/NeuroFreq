@@ -81,7 +81,7 @@ if any(strcmp(id,disabled))
 end
 if isempty(r)
     [~,r.memory]=nf_resource_host();
-    if ~strcmp(id,'cpu'), r.gpus=nf_resource_gpus('probe',config.policy); end
+    if ~strcmp(id,'cpu'), [r.gpus,~,~,~,~,~,r.providers]=nf_resource_gpus('probe',config.policy); end
 end
 if strcmp(id,'cpu')
     result.availableBytes=r.memory.availableBytes; result.totalBytes=r.memory.totalBytes;
@@ -96,17 +96,20 @@ if strcmp(id,'cpu')
     end
     return
 end
-idx=[]; if ~isempty(r.gpus), idx=find(strcmp({r.gpus.id},id)); end
+% A physical card and its vendor-library routes may report different ceilings.
+% Use the caller's exact endpoint when supplied, including its API buffer limit.
+devices=nf_resource_value(r,'providers',struct([]));
+if isempty(devices) || ~any(strcmp({devices.id},id)), devices=r.gpus; end
+idx=[]; if ~isempty(devices), idx=find(strcmp({devices.id},id)); end
 if numel(idx)~=1
-    result.status='not-visible'; result.reason='Device ID is absent or ambiguous in this scope.'; return
+    result.status='not-visible'; result.reason='Device or provider ID is absent or ambiguous in this scope.'; return
 end
-g=r.gpus(idx);
-uuid=nf_resource_value(g,'uuid',''); rocr=nf_resource_value(g,'rocrUuid','');
-if (~isempty(uuid) && any(strcmpi(uuid,disabled))) || (~isempty(rocr) && any(strcmpi(rocr,disabled)))
+g=devices(idx);
+if nf_compute_device_matches(g,disabled)
     result.status='disabled'; result.reason='Device disabled in the local policy.'; return
 end
 hostPeak=[];
-if ~strcmpi(nf_resource_value(g,'memoryDomain','unknown'),'device'), hostPeak=peak; end
+if nf_compute_host_staging(g), hostPeak=peak; end
 host=nf_resource_value(r,'memory',struct());
 cap=nf_resource_gpu_capacity(g,nf_resource_value(host,'availableBytes',NaN),peak,hostPeak,largest,fraction);
 result.availableBytes=cap.freeBytes;

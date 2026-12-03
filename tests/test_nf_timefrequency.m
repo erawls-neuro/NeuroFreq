@@ -19,9 +19,6 @@ scope = nf_compute('cpuScope');
 assert(~nf_compute('enabled'));
 sample = cos((0:63)*pi/8);
 reference = nf_dcwt(sample,64,4,3,false,'cpu');
-priorWarning = warning('query','nf_dcwt:GPUUnavailable');
-warningGuard = onCleanup(@() warning(priorWarning)); %#ok<NASGU>
-warning('off','nf_dcwt:GPUUnavailable');
 requested = nf_dcwt(sample,64,4,3,false,'gpu');
 assert(strcmp(requested.executionEnvironment,'cpu') && isequaln(reference,requested));
 coeff = complex(reshape(sample,16,4),reshape(fliplr(sample),16,4));
@@ -32,7 +29,20 @@ eegInput = eeg(sample,64);
 host = nf_tftransform(eegInput,'method','stft','ExecutionEnvironment','cpu');
 requested = nf_tftransform(eegInput,'method','stft','ExecutionEnvironment','gpu');
 assert(isequaln(host,requested));
-clear scope warningGuard
+clear scope
+% These legacy preferences also use the host FFT and complex reductions
+% without a local CPU guard. Tiling preserves each ensemble of trials.
+requested = nf_dcwt(sample,64,4,3,false,'gpu');
+assert(isequaln(reference,requested));
+tiled = nf_cpm(coeff,'ExecutionEnvironment','gpu','MaxBlockLocations',3,'Verbosity','silent');
+whole = nf_cpm(coeff,'ExecutionEnvironment','cpu','Verbosity','silent');
+assert(isequaln(tiled,whole));
+try
+    nf_dcwt(sample,64,4,3,false,'g');
+    error('NF:MissingError','An abbreviated execution preference was accepted.');
+catch err
+    assert(strcmp(err.identifier,'NeuroFreq:InvalidExecutionEnvironment'));
+end
 
 % All three linear methods must act independently on each trial. An impulse
 % at the last sample of trial 1 must never appear in a silent trial 2.

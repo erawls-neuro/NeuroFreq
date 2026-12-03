@@ -107,10 +107,9 @@ function TF = nf_normbase(TF, varargin)
 %       Recorded in TF.cpm.estimator.method and TF.normbase.cpm.estimatorMethod.
 %
 % CPMExecutionEnvironment
-%       'auto' (default), 'cpu', or 'gpu'. With ordinary TF arrays, 'gpu'
-%       copies coefficient blocks to a supported GPU during CPM estimation.
-%       Other preprocessing and baseline operations keep their existing paths.
-%       TF.cpm.executionEnvironmentByCondition records the actual backend.
+%       'auto' (default), 'cpu', or legacy 'gpu'. CPM uses the CPU
+%       reduction kernel. TF.cpm.executionEnvironmentByCondition records
+%       the estimator backend used for each condition.
 %
 % Verbosity
 %       'auto' (default), 'verbose', or 'silent'. Auto reports warnings and
@@ -593,11 +592,6 @@ if isCPM == true
         conditions, ...
         trialCounts, ...
         options);
-    if strcmp(options.CPMExecutionEnvironment,'gpu') && ...
-            any(strcmp(TF.cpm.executionEnvironmentByCondition,'cpu'))
-        hnf_issue_warning(options.Verbosity,'nf_normbase:GPUUnavailable', ...
-            'A requested GPU was unavailable. CPM used the CPU for the affected conditions.');
-    end
     local_report_cpm_validity( ...
         TF.cpm, ...
         options.Verbosity);

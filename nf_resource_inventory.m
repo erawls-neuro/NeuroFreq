@@ -6,6 +6,9 @@ function [inventory, slurmText, gresText, details] = nf_resource_inventory(polic
 % detail.ready indicates suitability for whole-node export. Measurements
 % taken inside a restricted allocation do not describe a complete node.
 %
+% inventory.gpus describes physical hardware for node/GRES export. A card can
+% have several eligible math libraries, recorded separately in inventory.providers.
+% Each provider ID identifies an execution route and has its own calibration.
 % The CPU and GPU records describe the current process environment. Request additional
 % outputs for candidate slurm.conf and gres.conf fragments and the diagnostics that
 % accompany them.
@@ -14,7 +17,7 @@ if nargin < 1
     policy = nf_resource_defaults(fullfile(folder,'native-cache'));
 end
 [cpu,memory,host] = nf_resource_host();
-[gpus,~,notes,complete,workerPath,restricted] = nf_resource_gpus('probe',policy);
+[gpus,~,notes,complete,gatewayKey,restricted,providers] = nf_resource_gpus('probe',policy);
 if restricted
     % Jobs managed outside Slurm and device-only masks can leave the entire
     % CPU visible. Their GRES view still cannot describe the physical node.
@@ -27,9 +30,9 @@ if ~ispc && host.inventoryComplete && ~host.inAllocation
     [status,output] = nf_resource_command({'slurmd','-C'},5,65536);
     if status == 0, host.slurmdOutput = output; end
 end
-inventory = struct('schemaVersion',1,'capturedAt',datestr(now,30), ...
+inventory = struct('schemaVersion',2,'capturedAt',datestr(now,30), ...
     'host',host,'cpu',cpu,'memory',memory,'gpus',{gpus}, ...
-    'gpuInventoryComplete',logical(complete),'workerPath',workerPath,'notes',{notes});
+    'providers',{providers},'gpuInventoryComplete',logical(complete),'gatewayKey',gatewayKey,'notes',{notes});
 if nargout > 1
     [slurmText,gresText,details] = nf_resource_slurm(inventory);
 end

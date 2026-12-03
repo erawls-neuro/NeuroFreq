@@ -1,4 +1,4 @@
-function [report,dirs,allowed] = nf_deploy_native(root,profileDir,installed,blocked,retry,requireRelease)
+function [report,dirs,allowed] = nf_deploy_native(root,profileDir,installed,blocked,retry,requireRelease,wanted)
 % Verify and repair the NF-owned MEX kernels before nf_run builds its path.
 % New binaries and repair state live in the user's machine/runtime profile.
 % Existing installation receipts remain usable in a read-only checkout.
@@ -21,10 +21,15 @@ catalog=nf_native_sources(root);
 % integrity scan, even though dir() can no longer enumerate their sources.
 for k=1:numel(blocked)
     relative=strrep(blocked{k},'\','/');
-    parts=regexp(relative,'^(phaseamplitudecoupling/hnf_phaseamplitudecoupling|timefrequency/hnf_timefrequency)/(hnf_[A-Za-z0-9_]+_mex)\.(c|cpp|cu)$','tokens','once');
+    parts=regexp(relative,'^(phaseamplitudecoupling/hnf_phaseamplitudecoupling|timefrequency/hnf_timefrequency|native/vendor)/(hnf_[A-Za-z0-9_]+_mex)\.(c|cpp|cu)$','tokens','once');
     if ~isempty(parts) && ~any(strcmp({catalog.source},strrep(relative,'/',filesep)))
         catalog(end+1)=struct('name',parts{2},'source',strrep(relative,'/',filesep)); %#ok<AGROW>
     end
+end
+if nargin>=7
+    % Resource-only initialization admits the gateway independently of the CPU
+    % kernels. The same lock and receipts are reused by a later full nf_init.
+    catalog=catalog(ismember({catalog.name},wanted));
 end
 targets=struct('name',{catalog.name},'source',{catalog.source},'status',repmat({''},size(catalog)), ...
     'detail',repmat({''},size(catalog)));

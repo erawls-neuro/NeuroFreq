@@ -1,8 +1,8 @@
 # Historical installer review
 
-These results belong to the pre-integration review packet. The development branch has since changed. Use the [current audit](audit.md) for branch results.
+These results describe the historical installer review packet. For the current branch and its in-process vendor BLAS gateway, see the [development audit](audit.md), [provider coverage](vendor-libraries.md), and [machine profile guide](compute-routing.md).
 
-Tested December 3, 2026 on Linux x86-64 with GNU Octave 9.4.0 and 11.3.0. The staged release manifest contains 509 files. The deployable code uses MATLAB-compatible functions and the bundled C++ OpenCL calibrator. No Python runtime is required by these functions.
+Tested December 3, 2026 on Linux x86-64 with GNU Octave 9.4.0 and 11.3.0. That staged release contained 509 files and used a standalone C++ OpenCL calibrator. The measurements below apply to that revision.
 
 | Area | Evidence |
 |---|---|
@@ -14,7 +14,7 @@ Tested December 3, 2026 on Linux x86-64 with GNU Octave 9.4.0 and 11.3.0. The st
 | Vendor native inventory | An independently compiled vendor-style test MEX was discovered on both runtimes, then explicitly smoke-tested to return 42. Tests detected a foreign extension, missing vendor assets, and selected scopes. Ordinary initialization reports vendor artifacts without executing them. |
 | Shared installation | Two independent interpreter processes using different temporary directories attempted to configure the same depot. The second process reported the active owner and obtained the lock after release. Both Octave versions passed. The shared filesystem must support file locking and atomic renames. |
 | Measurement persistence | New CPU profiles hold 18 measured signatures. Upgrading a previous 12-row profile preserved the original measurement bytes and created the missing Slurm fragments. Two first-use processes shared the same calibration. |
-| OpenCL | The production worker reported zero physical GPU devices on the test host. A CPU-device test build exercised the same OpenCL kernels under a real PoCL runtime and passed all 12 copy and GEMM cases. The AMD and NVIDIA synthetic native-driver tests cover allocation identity and restrict which device receives an execution context. |
+| Retired OpenCL worker | The test host reported zero physical GPUs. A CPU-device test build passed all 12 copy and GEMM cases under PoCL. Synthetic AMD and NVIDIA drivers checked allocation identity and restricted context creation. Current CLBlast and other vendor adapters require their own qualification. |
 | Slurm | When the container only had a restricted view, the per-node files carried diagnostic comments. The earlier resource validation exercised Slurm 24.11.5 node discovery and offline CPU GRES validation. The exporter has fixture coverage for mixed models, manual mappings, topology overrides and incomplete scans. |
 
 On Octave 9.4, the installer also completed on a writable staging copy that was then made read-only. A second process verified it could not create a file in the release, created a fresh user profile and both Slurm fragments, built all 25 NF kernels in its user cache and executed a native sum that returned 6.

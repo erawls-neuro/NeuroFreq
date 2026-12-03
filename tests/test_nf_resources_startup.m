@@ -11,10 +11,10 @@ addpath(root,'-begin');
 assert(strcmp(which('nf_resources'),fullfile(root,'nf_resources.m')));
 fixture = tempname; mkdir(fixture);
 cleanup = onCleanup(@() rmdir(fixture,'s')); %#ok<NASGU>
-vars = {'NF_RESOURCE_CONFIG_HOME','NF_RESOURCE_STARTUP_TEST_MARK','NF_RESOURCE_GPU_WORKER'};
+vars = {'NF_RESOURCE_CONFIG_HOME','NF_RESOURCE_STARTUP_TEST_MARK'};
 saved = cellfun(@getenv,vars,'UniformOutput',false);
 restoreEnv = onCleanup(@() reset_env(vars,saved)); %#ok<NASGU>
-setenv(vars{1},fixture); setenv(vars{2},''); setenv(vars{3},'');
+setenv(vars{1},fixture); setenv(vars{2},'');
 fullExport = isfile(fullfile(root,'private','nf_source_dirs.m'));
 if fullExport
     % The target itself never calls the resource initializer. Discovering the
@@ -147,7 +147,7 @@ assert(fwrite(f,b,'uint8')==numel(b));
 end
 
 function reset_env(keys,values)
-% Restore the previous resource-profile and worker environment values after the
+% Restore the previous resource-profile and startup environment values after the
 % startup fixture.
 for i=1:numel(keys), setenv(keys{i},values{i}); end
 end

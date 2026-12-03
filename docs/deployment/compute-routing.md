@@ -1,41 +1,46 @@
 # Running NF with a machine profile
 
-Run `nf_init` at the start of the interpreter session. `nf_run` also initializes the active profile. An uninitialized direct function call uses the CPU reference. To see the editable startup script and the measurements used for dispatch, run
+Run `nf_init` at the start of a session. `nf_run` also initializes the active profile. Direct scientific calls use host arithmetic until a profile is active. Inspect the editable policy, physical boards, callable library/device endpoints and timing evidence:
 
 ```matlab
 c = nf_resources('current');
 disp(c.settingsFile)
+disp(c.vendorGatewayStatus)
 disp(c.liveInventory.gpus)
+disp(c.liveInventory.providers)
 disp(c.calibration.dispatch)
 ```
 
-The master switch near the top of `nf_local_config.m` is `policy.useAccelerators`. Set it to `false` for a CPU reference run, then reinitialize. With the switch enabled, external routing depends on measured numerical agreement, timings and current resources. A caller can also create a temporary CPU scope with `guard = nf_compute('cpuScope')`. Clearing the guard restores the surrounding policy.
+Set `policy.useAccelerators = false` near the top of `nf_local_config.m` and reinitialize to pin NF to CPU. A caller can temporarily force CPU with `guard = nf_compute('cpuScope')`. Clear the guard to restore the surrounding policy. The scientific choice `'arithmetic','robust'` or `'arithmetic','standard'` is independent of execution hardware.
 
-## Which operations can move
+## Eligible operations
 
-| Operation on host arrays | External worker | Numerical contract |
-|---|---|---|
-| `permute` and `ipermute` of real or complex single/double arrays | OpenCL or Metal, through rank 16 | Moves the complete bytes of each element. No reordering of arithmetic or precision conversion. |
-| Dense real `single` matrix product | OpenCL or Metal | Requires the separate `policy.allowNonBitwiseGemm = true` opt-in. Different summation order can change floating-point results. |
-| Dense real `double` matrix product | OpenCL on an FP64-capable device | Same opt-in. The worker uses FP64 operands and accumulation. |
-| Other operations and unsupported signatures | Original interpreter path | Uses the operation's existing arithmetic and provider behavior. |
+The vendor MEX accepts dense, real, nonempty, same-class `single` or `double` matrix products. Metal Performance Shaders accepts `single` only. cuBLAS, rocBLAS and CLBlast require evidence of FP64 support to use DGEMM. Set `policy.allowNonBitwiseGemm = true` and reinitialize to allow floating-point rounding differences from the CPU's BLAS. NF requests ordinary FP32/FP64 precision. The calibration can detect substantial loss of precision; it cannot establish bitwise identity or application-level scientific agreement for every input.
 
-The `'arithmetic','robust'` or `'arithmetic','standard'` choice remains independent of both switches. For host inputs, identity permutations, scalar products, sparse or mixed-class inputs use their existing implementations. A failed worker invocation discards its partial output. NF retries the original operation on the original host inputs. MATLAB routines accepting explicitly resident `gpuArray` inputs can retain their legacy backend when the master switch is enabled.
+Exact axis rearrangements, FFTs, complex products, scalar operations and sparse inputs continue to use the original host operations. Legacy MATLAB `gpuArray` inputs to NF's transform and compute entry points are gathered to host memory. The `ExecutionEnvironment` argument on the CPM and Morlet paths still accepts `'gpu'`; their reductions and FFTs currently execute on CPU. NF also selects the CPU path for managed third-party ASR and GEDAI calls. No MATLAB GPU toolbox is required to use a vendor GEMM.
 
 ## Inspecting a decision
 
 ```matlab
-A = ones(64,64,16,'single');
-decision = nf_compute('plan','permute',A,[2 1 3]);
-[B,actual] = nf_compute('permute',A,[2 1 3]);
+A = single(ones(256,256));
+B = single(eye(256));
+decision = nf_compute('plan','mtimes',A,B);
+[C,actual] = nf_compute('mtimes',A,B);
 disp(decision)
 disp(actual)
 ```
 
-The planning call uses the current live allocation for eligible jobs. The execution call repeats that check and reports the provider that completed the job. `nf_resource_select` separately reports estimates from the older warm benchmark fixtures.
+The planning call checks current eligibility. The execution call checks again and reports the provider actually used. An unsupported signature, insufficient headroom, stale library fingerprint, or controlled runtime error uses the original host calculation. An in-process native crash is outside this error-handling boundary.
 
-On profile creation, NF compares complete external calls against CPU references for contiguous-block and strided permutations and square and rectangular matrix products. The device timing includes temporary file I/O, startup, host/device transfers, return to MATLAB or Octave and an estimate of the live-probe cost. Each row stores the original shape and precision. Automatic selection compares timings within the measured range for the same operation, layout family, complexity and precision. Shapes within a family can perform differently. The portable kernel ABI limits each individual input or output buffer to 4 GiB minus one byte. Published timings depend on current system load.
+At first use the profile compares complete synchronous vendor calls with host reference calculations at several square and rectangular shapes, including wide products and long dot products. A mantissa probe detects reduced input precision. Signed, non-dyadic fixtures check both elementwise error and the relative norm of the residual against CPU. Timings include data transfers and return to the interpreter. Selection includes the observed cost of checking the verified gateway, reading live resource limits and scoring providers. Inspect `c.calibration.routingSeconds` for these overheads. Calibration samples describe that machine, interpreter, installed libraries and allocation under the load at measurement. `policy.preferredDevice` can narrow the choice to a supported ID. It still requires qualifying measurements and a predicted improvement over CPU. Use `policy.disabledDevices` to exclude a provider or an identified board.
 
-To explicitly select a measured device, set `policy.preferredDevice` to its reported execution-provider ID and reinitialize. This can select slower or unmeasured sizes. It still requires a successful matching fixture, unchanged worker/driver/host settings, sufficient current memory and permission to use the device in this allocation. With no verifiable device headroom, NF falls back to CPU. For Metal, the driver can provide a recommended working-set allowance. NF also checks the operating system's available host memory and the maximum single device allocation. An allocation can fail between inspection and execution.
+For larger or differently shaped jobs, add the exact dimensions to the editable settings file. For instance, `policy.extraGemmShapes = [64 8192 64; 2048 2048 2048];` adds two benchmarks. Each row is `[M N K]` for `(M-by-K)*(K-by-N)`. NF checks current headroom before allocating a fixture, then compares repeated CPU and vendor GEMMs in each supported precision. Large jobs can materially increase calibration time. Each added shape qualifies its own dimensions.
 
-Existing profiles retain their settings and original snapshot. A profile created before production calibration has no external execution evidence. To create a fresh profile without overwriting the original, call `nf_resources('ConfigDir',absoluteNewDirectory)`. To use an explicit profile for later `nf_run` calls in this session, select it with `nf_init('ConfigDir',absoluteNewDirectory)`. An explicit `nf_init()` selects the default profile again. The first initialization benchmarks resources visible in that allocation. Later starts reuse their results.
+Use `nf_resources('recalibrate')` to replace stale measurements for the active profile, or specify `'ConfigDir',absoluteDirectory`. Existing editable policy survives recalibration. A profile with only historical standalone-worker timings supplies no vendor-MEX execution evidence. When calibrating under Slurm, use the intended task, GPU visibility and thread allocation. Use a separate profile directory for materially different allocations:
+
+```matlab
+r = nf_init('ConfigDir',absoluteDirectory);
+nf_resources('recalibrate','ConfigDir',absoluteDirectory);
+```
+
+Physical GPU records support scheduler inventory. Each callable provider has a separate record for the local ranker, even if multiple libraries refer to the same board. Unverified identities, live memory limits or incomplete visibility can prevent routing or generation of a whole-node GRES entry. See the [native interface](../../native/README.md) and [deployment guide](README.md) for the supported providers and cluster setup.

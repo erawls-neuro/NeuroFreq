@@ -22,15 +22,14 @@ write(fullfile(directory,'GEDAI.m'), ...
 addpath(directory,'-begin');
 global nfGedaiTestCount nfGedaiTestAttempts nfGedaiTestBandInput
 nfGedaiTestCount=1;
-[f,guard] = hnf_gedai_entry(true); assert(isempty(guard) && f()==1);
 try
-    hnf_gedai_entry(false);
+    hnf_gedai_entry();
     error('NF:MissingFailure','An unrecognized GPU-aware implementation ran.');
 catch problem
     assert(strcmp(problem.identifier,'nf_preprocess:GEDAICPUVersion'));
 end
 nfGedaiTestCount=0;
-[f,guard] = hnf_gedai_entry(false); assert(isempty(guard) && f()==1);
+[f,guard] = hnf_gedai_entry(); assert(isempty(guard) && f()==1);
 if isempty(gedaiSource)
     fprintf('PASS GEDAI policy. Release-dependent wavelet dispatch skipped (no GEDAI v1.7 supplied).\n');
     return
@@ -47,12 +46,12 @@ write(fullfile(aux,'GEDAI_per_band.m'), ...
 rehash;
 e.data = reshape(sin(1:512),2,256); e.chanlocs=struct('labels',{'A','B'},'type',{'MEG','MEG'});
 e.nbchan=2; e.trials=1; e.pnts=256; e.srate=64; e.etc=struct();
-for k=1:3
+for k=1:2
     % Start with the upstream CPU reference, then report a device with CPU
-    % enforced, then allow the installed provider to attempt its GPU branch.
+    % enforced. Both cases must use the same vendor CPU wavelet calculation.
     nfGedaiTestCount = double(k>1);
     nfGedaiTestAttempts=0; nfGedaiTestBandInput=[];
-    [f,guard]=hnf_gedai_entry(k==3);
+    [f,guard]=hnf_gedai_entry();
     derived=functions(f);
     try
         f(e,'auto',12,1,eye(2),false,false,Inf,Inf,'meg',Inf);
@@ -63,7 +62,7 @@ for k=1:3
     assert(~isempty(nfGedaiTestBandInput));
     if k==1, reference=nfGedaiTestBandInput; end
     assert(isequal(reference,nfGedaiTestBandInput));
-    assert((nfGedaiTestAttempts>0)==(k==3));
+    assert(nfGedaiTestAttempts==0);
     clear f guard
     if k==2, assert(~isfile(derived.file)); end
 end

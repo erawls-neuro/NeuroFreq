@@ -2240,7 +2240,7 @@ workingDirectory = pwd;
 randomState = rng;
 environmentCleanup = onCleanup(@() nf_restore_matlab_environment( ...
     warningState, pathState, workingDirectory, randomState));
-[gedai, cpuGuard, contract.computeRoute] = hnf_gedai_entry(nf_compute('enabled'));
+[gedai, cpuGuard, contract.computeRoute] = hnf_gedai_entry();
 [EEG, artifacts, sensai, sensaiByBand, thresholdByBand, meanEnova, ...
     enovaByEpoch, command, enovaByBand, enovaByChannel] = ...
     gedai(EEG, gedaiArguments{:});
@@ -2274,8 +2274,9 @@ function [EEG, info] = nf_run_asr(EEG, supplied)
 % and RMS difference in microvolts.
 configuration = nf_resolve_asr_options(supplied);
 contract = nf_vendor_function_contract('clean_asr');
-% clean_asr exposes a GPU flag. The machine policy has final authority.
-configuration.useGPU = configuration.useGPU && nf_compute('enabled');
+% clean_asr manages its own MATLAB GPU context. Keep that vendor stage on
+% its supported CPU algorithm while NF chooses vendor BLAS for NF-owned work.
+configuration.useGPU = false;
 if isfield(EEG, 'icaweights') && ~isempty(EEG.icaweights)
     error('nf_preprocess:StaleICAForASR', ...
         ['ASR changes the channel data. Remove any existing ICA ' ...

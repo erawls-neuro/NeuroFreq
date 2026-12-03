@@ -80,6 +80,8 @@ try
     prefix = ['NodeName=' alias];
     if ~strcmp(alias,name), prefix = [prefix ' NodeHostname=' name]; end
     line = sprintf('%s %s RealMemory=%d',prefix,topo,ram);
+    % GPU library candidates live in inventory.providers. Slurm counts the
+    % boards in inventory.gpus, including when two libraries can use one board.
     gpu = field(inventory,'gpus',struct([]));
     complete = isequal(field(inventory,'gpuInventoryComplete',false),true);
     if o.CpuOnly
