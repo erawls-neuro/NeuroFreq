@@ -1,4 +1,7 @@
 function y = stat_location_restore(mu, scale, origin)
+% Restore a bounded location from scaled deviations plus the slice origin.
+% Handle overflow of an intermediate term while preserving undefined
+% locations.
 % Convex-location estimates must remain inside [-scale,+scale].
 y = bsxfun(@plus,bsxfun(@times,mu,scale),origin);
 bad = ~isfinite(y);

@@ -15,21 +15,24 @@ function tfRes = nf_stransform(data, Fs, varargin)
 %
 % OUTPUT
 % ------
-% tfRes: structure with fields
-%   1) power
-%   2) phase
-%   3) frequencies
-%   4) times
-%   5) sampling rate
-%   6) window
+% tfRes.power uses sensor x frequency x time x trial order. NF omits the
+% sensor axis when there is only one sensor. freqs is in Hz, times is in
+% seconds from the start of the record, and Fs is the output time-grid rate.
+% nsensor and ntrls retain channel and trial counts.
+% phase has the same axes as power and is in radians. See phaseReference
+% for the convention used by this transform.
 %
 % INPUT
 % -----
-% 1) data: 1D(time), 2D(channelXtime) or 3D(channelXtimesample) (REQUIRED)
+% 1) data: 1D(time), 2D(channelXtime) or 3D(channel x time x trial) (REQUIRED)
 % 2) Fs: sampling rate of signal, in Hz (REQUIRED)
 % 3) factor: Gaussian windowing factor. Usually 1, 3 for high resolution.
 % 4) verbose: print verbose output? 0 or 1, defaults to 0
 %
+% The complex Stockwell coefficient uses an epoch-start carrier.
+% phaseReferenceSeconds records the time-dependent offset for instantaneous
+% phase conversion. The frequency grid includes DC and reaches Nyquist only
+% for even input length.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 
@@ -112,6 +115,10 @@ function stockTF = stransf_optimized(data, factor)
 %   stockTF: matrix of size (fix(n/2)+1) x n
 %            row 1    : DC (mean)
 %            rows 2.. : positive-frequency S-transform slices
+%
+% Index the shifted spectrum cyclically at each frequency and form one
+% inverse FFT per window. The DC row is constant at the arithmetic mean of
+% the epoch.
 data = data(:).';
 n = length(data);
 % FFT and wrap to length 2n as in original code
@@ -138,14 +145,13 @@ halfN = fix(n / 2);
 % The native window packer makes one contiguous time column per frequency,
 % allowing a batch of independent inverse FFTs. Reuse Gaussian weights for
 % equal-length epochs with the same factor, capped at 4 MiB per work block.
-if isa(factor,'double') && exist('hnf_stockwell_window_mex','file')==3 && ...
-        exist('hnf_mex_available','file')==2 && hnf_mex_available('hnf_stockwell_window_mex')
+if isa(factor,'double') && hnf_mex_available('hnf_stockwell_window_mex')
     persistent cachedWeights cachedFactor
     blockSize = max(1,floor((4*1024^2)/(8*n)));
     if halfN <= blockSize
         if ~isequal(size(cachedWeights),[n halfN]) || ~isequal(cachedFactor,factor)
             scales = baseConst./((1:halfN).^2);
-            cachedWeights = exp(idx1(:)*scales) + exp(idx2(:)*scales);
+            cachedWeights = exp(nf_compute('mtimes',idx1(:),scales)) + exp(nf_compute('mtimes',idx2(:),scales));
             cachedFactor = factor;
         end
     end
@@ -156,7 +162,7 @@ if isa(factor,'double') && exist('hnf_stockwell_window_mex','file')==3 && ...
             weights = cachedWeights;
         else
             scales = baseConst./(bins.^2);
-            weights = exp(idx1(:)*scales) + exp(idx2(:)*scales);
+            weights = exp(nf_compute('mtimes',idx1(:),scales)) + exp(nf_compute('mtimes',idx2(:),scales));
         end
         try
             block = hnf_stockwell_window_mex(vector_fft,weights,double(first));

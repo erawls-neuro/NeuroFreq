@@ -11,9 +11,9 @@ function PAC = nf_erpac_within(phas, pow, varargin)
 %
 % USAGE
 % -----
-%   PAC = nf_erpac(phas, pow)
-%   PAC = nf_erpac(phas, pow, nperm)
-%   PAC = nf_erpac(phas, pow, nperm, use_mex)
+%   PAC = nf_erpac_within(phas, pow)
+%   PAC = nf_erpac_within(phas, pow, nperm)
+%   PAC = nf_erpac_within(phas, pow, nperm, use_mex)
 %
 % OUTPUT:
 %   PAC  - ERPAC or zERPAC values with size:
@@ -29,6 +29,9 @@ function PAC = nf_erpac_within(phas, pow, varargin)
 %   use_mex - optional logical (default = true)
 %             If true and circ_corrcl_mex is available, MEX is used.
 %
+% The sample axis of the correlation is trials. Output time remains aligned
+% with the input EEG. Raw rho is dimensionless. Surrogate z-scores use the
+% caller's random stream.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 
@@ -52,32 +55,8 @@ end
 if ~isscalar(use_mex) || (~islogical(use_mex) && ~ismember(use_mex, [0 1]))
     error('nf_erpac_within: use_mex must be a logical scalar');
 end
-if isempty(phas) || ndims(phas) > 4 || ~isreal(phas)
-    error('nf_erpac_within: phas must be real-valued angles in radians');
-end
-if isempty(pow) || ndims(pow) > 4 || ~isreal(pow)
-    error('nf_erpac_within: pow must be real-valued');
-end
-
-% Dimension checks
-nChan1  = size(phas, 1);
-nChan2  = size(pow, 1);
-loF     = size(phas, 2);
-hiF     = size(pow, 2);
-nTimes1 = size(phas, 3);
-nTimes2 = size(pow, 3);
-nTrial1 = size(phas, 4);
-nTrial2 = size(pow, 4);
-
-if nChan1 ~= nChan2 || nTimes1 ~= nTimes2 || nTrial1 ~= nTrial2
-    error('nf_erpac_within: dimension mismatch - channels/times/trials must match for phase and power');
-end
-
-% checks done - you passed!
-
-nChan  = nChan1;
-nTimes = nTimes1;
-nTrial = nTrial1;
+[channels,~,loF,hiF,nTimes,nTrial] = hnf_pac_grid(phas,pow,[],[],true);
+nChan = numel(channels);
 
 % Preallocate output: chan x loF x hiF x time
 PAC = zeros(nChan, loF, hiF, nTimes);
@@ -92,7 +71,7 @@ for ch = 1:nChan
     % Power for this channel, all hiF at once
     % pow(ch, :, :, :) : 1 x hiF x time x trials
     % After permute/reshape: [nTrial x nTimes x hiF]
-    pow_ch = permute(pow(ch, :, :, :), [4, 3, 2, 1]);
+    pow_ch = nf_compute('permute',pow(ch, :, :, :), [4, 3, 2, 1]);
     pow_ch = reshape(pow_ch, [nTrial, nTimes, hiF]);
     
     for f1 = 1:loF
@@ -100,7 +79,7 @@ for ch = 1:nChan
         % Phase for this channel and low frequency
         % phas(ch, f1, :, :) → [1 x 1 x nTimes x nTrial]
         % After permute/reshape: [nTrial x nTimes]
-        phase_cf = permute(phas(ch, f1, :, :), [4, 3, 2, 1]);
+        phase_cf = nf_compute('permute',phas(ch, f1, :, :), [4, 3, 2, 1]);
         phase_cf = reshape(phase_cf, [nTrial, nTimes]);
         
         % Replicate phase across hiF dimension to match power
@@ -117,7 +96,7 @@ for ch = 1:nChan
             obsPAC = hnf_pac_permutation_z(phase_cf, pow_ch, obsPAC, ...
                 nperm, 'erpac', 0, use_mex, false);
         end
-        PAC(ch, f1, :, :) = permute(obsPAC, [2, 1]);
+        PAC(ch, f1, :, :) = nf_compute('permute',obsPAC, [2, 1]);
     end
     
     % Update progress bar
@@ -129,13 +108,3 @@ end
 fprintf(1, '\n');
 
 end
-
-
-
-
-
-
-
-
-
-

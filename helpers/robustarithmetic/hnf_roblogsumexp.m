@@ -1,6 +1,9 @@
 function [y, info] = hnf_roblogsumexp(x, varargin)
 % HNF_ROBLOGSUMEXP  Stable log(sum(exp(X),DIM)) for real logits.
 %   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Standard arithmetic evaluates log(sum(exp(x),dim)). A finite result in
+%   natural log units can coexist with exponential overflow in that
+%   expression.
 %   Options: nanPolicy='propagate' (default)|'omit',
 %   inputPolicy='propagate' (default)|'fill'|'error', fillValue=0.
 %   Maximum subtraction avoids exponential overflow. +Inf yields +Inf,

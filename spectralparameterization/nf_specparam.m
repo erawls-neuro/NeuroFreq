@@ -41,6 +41,11 @@ function parm_spec = nf_specparam(spec, freqs, varargin)
 % (2011). Brainstorm: A user-friendly application for MEG/EEG analysis.
 % Computational Intelligence and Neuroscience, 2011, 879716.
 % https://doi.org/10.1155/2011/879716
+%
+% The returned structure includes aperiodicParms, peakParms, modelFit,
+% aPeriodicFit, PeriodicFit, MAE, and RSquare (squared Pearson correlation
+% across bins). Peak parameters are [center Hz, height in log10 power, width
+% Hz].
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 

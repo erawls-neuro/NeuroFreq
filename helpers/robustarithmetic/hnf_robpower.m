@@ -1,6 +1,8 @@
 function [y, info] = hnf_robpower(x, varargin)
 % HNF_ROBPOWER  Magnitude squared, or its logarithm, with safe scaling.
 %   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Standard arithmetic forms abs(x).^2 before any requested logarithm.
+%   Robust logarithmic outputs operate on scaled components directly.
 %   Y = HNF_ROBPOWER(X) computes |X|^2, NOT arbitrary elementwise X.^P.
 %   Options: output='linear' (default)|'log'|'log10'|'db',
 %   floorValue=0 (absolute power floor), overflow='error'|'saturate'|'allow'

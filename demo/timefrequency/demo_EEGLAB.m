@@ -1,12 +1,17 @@
 function demo_EEGLAB(varargin)
 % DEMO_EEGLAB  Compare power and phase consistency on the bundled EEG epochs.
 % Run nf_install, then call this demo with its own folder on the MATLAB path.
+%
+% Run through the NF path scope so selected EEGLAB and transform providers resolve for
+% the duration of the demonstration.
 dataFile = fullfile(fileparts(mfilename('fullpath')), 'eeglab_sample.set');
 % Append 'arithmetic','standard' to run the complete example with conventional arithmetic.
 nf_run(@compareEEG,dataFile,varargin{:});
 end
 
 function compareEEG(dataFile,varargin)
+% Load the bundled epochs, run the selected time-frequency methods, and plot power and
+% available intertrial phase consistency on matched axes.
 [~,~,guard] = hnf_arithmetic_arguments(varargin,1,0); %#ok<ASGLU>
 if exist('OCTAVE_VERSION','builtin') && (isempty(which('pop_loadset')) || isempty(which('pop_select')))
     % This particular sample .set embeds its numeric data as MAT variables.
@@ -52,6 +57,9 @@ end
 
 function drawPair(fig,index,TF,measure,pz,band,label)
 % Select the destination without forcing a hidden figure onto the desktop.
+%
+% Use the requested frequency band for the scalp summary and draw the selected Pz
+% electrode's time-frequency map alongside it.
 set(groot,'CurrentFigure',fig);
 topo = reshape(hnf_robmean(hnf_robmean(measure(:,band,:),2,'includenan'),3,'includenan'),1,[]);
 subplot(3,9,3*index-2);

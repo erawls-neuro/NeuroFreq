@@ -1,4 +1,6 @@
 # NeuroFreq
+
+**Development branch — UNTESTED for production use.** This branch contains the new installer, per-machine initialization, and experimental native GPU execution. The supported release remains on `main`. See the [development guide and validation status](docs/deployment/README.md).
 NeuroFreq is an open-source MATLAB and GNU Octave toolbox for flexible time-frequency analysis of human brain electrophysiological fields recorded using EEG, MEG, and ECoG.
 
 <img src="./nf_logo.png" width="200" height="200">
@@ -34,11 +36,11 @@ Open the NeuroFreq folder in the MATLAB desktop and run:
 report = nf_install;
 ```
 
-The installer compares the files in this folder with the latest commit on NeuroFreq's GitHub default branch. If you approve an update, it verifies the download first and moves the entire old folder to a sibling named `NeuroFreq_deprecated` (numbered if necessary). Your edits, data, downloaded dependencies, and any Git history stay in that backup. The replacement is a source distribution downloaded from GitHub. If you maintain a development checkout, choose **Keep this copy** to continue working in it.
+The development installer tracks the `development` branch when checking GitHub. An approved update saves the previous tree in a sibling backup. To use the local release manifest and existing dependencies on an offline cluster, run `nf_install('Repository','local','Dependencies','existing','SavePath',false)`.
 
-The Command Window shows which features use each package, which copy was found, and where any download went. You can point to an existing installation, keep a dependency copy with NeuroFreq, or skip a feature you do not use. For an older EEGLAB release, you can keep it, launch its updater, or install an NF-only release. Packages managed by the installer live in `dependencies/_nf_local/`. A network failure or skipped package appears in the report so you can rerun setup later.
+Installation selects EEGLAB and the redistributable dependency catalog, audits conflicting paths, and calls `nf_init`. Initialization verifies NF source files, prepares the user sandbox, builds eligible NF MEX kernels, and opens the per-machine compute profile. After `s = nf_init();`, `s.resources.settingsFile` identifies the editable settings script. `nf_verify_release()` lists local changes. User edits belong in the directory returned by `nf_sandbox()`.
 
-By default the installer builds NeuroFreq's optional MEX kernels with your selected compiler. It reuses matching builds on later runs and reports each result in `report.native`. When a kernel cannot be built, the corresponding function uses its MATLAB implementation. Run `nf_install('Native','off')` to select MATLAB implementations throughout `nf_run`. GPU-array processing uses MATLAB's Parallel Computing Toolbox independently of these CPU builds.
+The profile includes hardware, timings by operation, and local Slurm node and GRES fragments. The compute policy supplies a CPU reference switch independently of `'arithmetic','robust'` and `'arithmetic','standard'`. Native GPU execution is experimental. Device eligibility and validation coverage are documented in the development guide.
 
 Only the top-level NeuroFreq folder needs to stay on the MATLAB path. To run one function with the dependencies you selected, or to run an existing analysis function that contains ordinary `nf_*` calls, use:
 

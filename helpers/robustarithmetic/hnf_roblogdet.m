@@ -1,6 +1,9 @@
 function [logAbsDet, phase, info] = hnf_roblogdet(A, varargin)
 % HNF_ROBLOGDET  Stable log(abs(det(A))) and signed/complex determinant phase.
 %   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Standard arithmetic forms the determinant and then takes
+%   log(abs(det)). Its log may be infinite when an intermediate
+%   determinant exceeds the floating-point range.
 %   [LOGABSDET,PHASE,INFO]=hnf_roblogdet(A,OPTS) avoids forming det(A).
 %   Options: structure='general' (LU) or 'positive' (Cholesky, no repair);
 %   relativeTolerance=0 (exact zero-pivot criterion); ridge=0 (relative to

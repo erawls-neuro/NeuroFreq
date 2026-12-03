@@ -2,6 +2,9 @@ function result = nf_viewer_pool(x,dim,angular,varargin)
 % Average on the linear scale or on the unit circle. The normal path stays
 % cheap for interactive redraws. Recompute overflow or cancellation-prone
 % slices with the classical compensated mean, preserving NaN omission.
+%
+% dim selects the reduction axis. Angular inputs and outputs use radians; near-zero
+% mean phasors have undefined direction and produce NaN.
 [~,robust] = nf_viewer_options(varargin,0);
 if angular, x = exp(1i*x); end
 result = mean(x,dim,'omitnan');

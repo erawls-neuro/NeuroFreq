@@ -1,4 +1,7 @@
 function x = elem_input(x, o, id)
+% Apply the operation's nonfinite-input policy before computing. Propagate
+% the original values, raise an error or replace the affected elements with
+% a value representable in the input class.
 if strcmp(o.inputPolicy,'propagate'), return; end
 bad = ~isfinite(x);
 if ~any(bad(:)), return; end

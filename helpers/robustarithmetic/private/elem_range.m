@@ -1,4 +1,7 @@
 function y = elem_range(y, finiteSource, nonzeroSource, o, id)
+% Apply overflow and underflow policy only on the supplied finite-source and
+% nonzero-source masks. Preserve exceptional values due to the input or to
+% domain handling.
 % Internal: policies affect finite-source overflow, never a missing value.
 if ~strcmp(o.overflow,'allow')
     over = finiteSource & isinf(y);

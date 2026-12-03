@@ -11,6 +11,9 @@ function records = nf_catalog()
 % The plugin records below it follow nf_filter, nf_badchans, nf_cleanic,
 % nf_thresh and nf_preprocess, including methods outside the default preset.
 % EEGLAB's manager name is separate from a plugin's MATLAB function name.
+%
+% Each record ties the exposed directories and entry-point probes to the features that
+% consume them. Required data files travel with the same provider as its code.
 gh = 'https://codeload.github.com/';
 sccn = 'https://sccn.ucsd.edu/eeglab/plugins/';
 records = entry('ept_tfce', 'EPT-TFCE', '', ...
@@ -107,6 +110,8 @@ records(end).pluginVersion = '1.7';
 end
 
 function record = entry(key, name, plugin, url, features, probes, paths, requiredFiles)
+% Construct a catalog record with the listed probes, public paths and required files.
+% A nonempty plugin identifier selects the EEGLAB plugin installation workflow.
 record = struct('key',key, 'name',name, 'kind','bundle', 'plugin',plugin, ...
     'url',url, 'features',features, 'probes',{probes}, 'paths',{paths}, ...
     'requiredFiles',{requiredFiles}, 'pluginVersion','', 'folder','');

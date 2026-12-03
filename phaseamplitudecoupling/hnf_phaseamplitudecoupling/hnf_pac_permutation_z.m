@@ -4,6 +4,10 @@ function z = hnf_pac_permutation_z(phase, weights, observed, nperm, metric, nbin
 % of phase repeat for every high frequency and amplitude channel in weights.
 % Keep the established per-draw calls and order. A single large randi call
 % can consume a different number of random values on some MATLAB runtimes.
+%
+% observed fixes the output shape. Within-channel estimates use the sample
+% SD of stored draws. Cross-channel estimates update the mean and variance
+% online. A null SD near roundoff gives NaN under robust arithmetic.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 if ~isempty(varargin)
@@ -98,6 +102,10 @@ end
 function scores = explicitScores(phase,weights,indices,metric,nbin,useMex)
 % A checkout can have only the earlier, single-permutation MEX kernels.
 % Keep using those when installed; otherwise use the MATLAB reference.
+%
+% indices contains the pre-generated shifts or trial orders for this batch.
+% Return draw-by-series scores. All fallback kernels reuse those indices,
+% preserving the caller's random stream.
 [n,series] = size(weights);
 count = size(indices,2);
 scores = zeros(count,series);

@@ -1,5 +1,9 @@
 function err = hnf_error_expo_function(params, xs, ys, varargin)
 % HNF_ERROR_EXPO_FUNCTION  Return the squared residual loss for a knee aperiodic model.
+%
+% params is [offset,knee,exponent], xs is in Hz, ys is observed log10 power.
+% An optional natural-log frequency cache avoids repeating log(xs) during
+% optimization. The returned loss is a scalar SSE.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 

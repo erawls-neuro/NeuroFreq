@@ -1,6 +1,9 @@
 function test_nf_octave_preprocessing()
 % Run after nf_run. Table tests need tablicious or datatypes; graphs need a toolkit.
 % Test the source contracts behind the Octave specializations, without test shims.
+%
+% Check peak width and prominence, CSV quoting, channel metadata and lag alignment,
+% and gain invariance in QC fixtures.
 assert(exist('OCTAVE_VERSION','builtin')~=0);
 [p,x,w,h]=hnf_mara_peaks([-2 1 1 -1 2 -2],1:6);
 assert(isequal(p,[1 2]) && isequal(x,[2 5]) && isequal(h,[2 4]));

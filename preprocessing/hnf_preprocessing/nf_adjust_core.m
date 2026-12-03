@@ -9,6 +9,10 @@ function [rejected, classification] = nf_adjust_core(EEG, profile, varargin)
 %
 % SPDX-License-Identifier: GPL-2.0-or-later
 % Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+%
+% Return final rejected IC indices and the classification evidence from raw rules,
+% spatial rescue and periodic rescue. A missing or unusable feature can make a class
+% unavailable for the given montage or recording.
 
 [varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
 profile = nf_profile_local(profile);
@@ -37,9 +41,10 @@ mapZScoreValid = isfinite(mapStandardDeviation) & ...
     mapStandardDeviation > 0;
 mapsZ = nan(size(maps));
 if any(mapZScoreValid)
-    mapsZ(mapZScoreValid, :) = ...
-        (zInput(mapZScoreValid, :) - mapMean(mapZScoreValid)) ./ ...
-        mapStandardDeviation(mapZScoreValid);
+    % Octave 9 retains a diagonal representation for some ICA mixing maps.
+    % Explicit row expansion also supports that representation in standard mode.
+    centeredMaps = bsxfun(@minus,zInput(mapZScoreValid,:),mapMean(mapZScoreValid));
+    mapsZ(mapZScoreValid,:) = bsxfun(@rdivide,centeredMaps,mapStandardDeviation(mapZScoreValid));
 end
 activations = decomposition.activations .* mapScale;
 needKurtosis = strcmp(profile, 'adult');
@@ -56,6 +61,8 @@ else
         nf_developmental_decisions_local(features, geometry);
 end
 
+% A component can trigger several classes. Retain the original union so the
+% report can distinguish a rescued candidate from an unflagged component.
 rawCandidateMask = rawByClass.horizontalEyeMovement | ...
     rawByClass.verticalEyeMovement | ...
     rawByClass.blink | ...
@@ -106,6 +113,8 @@ classification = nf_result_local( ...
 end
 
 function profile = nf_profile_local(profile)
+% Select the classifier profile that determines which artifact rules and rescue tests
+% are evaluated.
 
 if ~(ischar(profile) || ...
         (isstring(profile) && isscalar(profile)))
@@ -121,6 +130,8 @@ end
 end
 
 function options = nf_options_local(profile, varargin)
+% Resolve profile-specific thresholds and rescue options before inspecting the
+% component maps.
 
 if strcmp(profile, 'adult')
     defaultEpochLength = 5;
@@ -176,6 +187,8 @@ end
 end
 
 function args = nf_option_arguments_local(args)
+% Convert structured classifier options into the name/value sequence consumed by the
+% parser.
 
 if numel(args) ~= 1 || ~isstruct(args{1})
     return
@@ -196,29 +209,35 @@ end
 end
 
 function valid = nf_positive_scalar_local(value)
+% Validate a strictly positive classifier setting.
 
 valid = isnumeric(value) && isreal(value) && isscalar(value) && ...
     isfinite(value) && value > 0;
 end
 
 function valid = nf_logical_scalar_local(value)
+% Validate a scalar flag used by the classifier.
 
 valid = (islogical(value) || isnumeric(value)) && isscalar(value) && ...
     isfinite(value) && ismember(value, [0 1]);
 end
 
 function valid = nf_increasing_pair_local(value)
+% Validate the ascending endpoints of a frequency or width interval.
 
 valid = isnumeric(value) && isreal(value) && numel(value) == 2 && ...
     all(isfinite(value)) && value(1) >= 0 && value(2) > value(1);
 end
 
 function valid = nf_chanlocs_or_empty_local(value)
+% Accept optional EEG electrode locations for matching the ICA montage.
 
 valid = isempty(value) || isstruct(value);
 end
 
 function decomposition = nf_decomposition_local(EEG)
+% Obtain components by multiplying ICA weights, sphere and channel-ordered data. The
+% output has components in rows and flattened samples in columns.
 
 required = {'data', 'srate', 'chanlocs', 'icaweights', 'icasphere', ...
     'icawinv', 'icachansind'};
@@ -300,7 +319,7 @@ end
 
 data = reshape( ...
     double(EEG.data(icaChannels, :, :)), nMapChannels, []);
-activations = (weights * sphere) * data;
+activations = nf_compute('mtimes', weights * sphere, data);
 if size(activations, 1) ~= nComponents || ...
         size(activations, 2) ~= size(data, 2) || ...
         any(~isfinite(activations(:)))
@@ -317,6 +336,8 @@ decomposition.sampleCount = size(activations, 2);
 end
 
 function geometry = nf_geometry_local(EEG, icaChannels, referenceChanlocs)
+% Match ICA channel labels to the reference montage, resolve spatial roles, and build
+% the electrode neighborhood used for spatial features.
 
 mapChanlocs = EEG.chanlocs(icaChannels);
 if isempty(referenceChanlocs)
@@ -455,6 +476,8 @@ end
 
 function [roleUnit, spatialUnit, valid] = ...
     nf_location_units_local(chanlocs)
+% Compute role directions and spatial unit coordinates separately, marking which
+% electrodes have usable geometry.
 
 nChannels = numel(chanlocs);
 xyz = nan(nChannels, 3);
@@ -504,6 +527,8 @@ end
 
 function [coordinate, direction, available] = ...
     nf_one_location_local(chanloc)
+% Extract a usable Cartesian coordinate and direction from one electrode's available
+% representations.
 
 coordinate = [NaN NaN NaN];
 direction = [NaN NaN NaN];
@@ -561,6 +586,8 @@ available = all(isfinite(coordinate)) && ...
 end
 
 function [center,identified] = nf_sphere_center_local(xyz)
+% Estimate the center of the supplied XYZ electrode coordinates and report whether it
+% was identifiable.
 
 center = [0 0 0];
 identified = false;
@@ -583,6 +610,7 @@ end
 end
 
 function labels = nf_labels_local(chanlocs)
+% Return electrode labels in their original montage order for matching ICA columns.
 
 labels = repmat({''}, numel(chanlocs), 1);
 for index = 1:numel(chanlocs)
@@ -598,6 +626,7 @@ end
 end
 
 function nf_validate_unique_labels_local(labels, labelType)
+% Reject ambiguous labels before transferring electrode roles between montages.
 
 nonempty = ~cellfun(@isempty, labels);
 lowerLabels = cellfun(@lower,labels(nonempty),'UniformOutput',false);
@@ -608,6 +637,8 @@ end
 end
 
 function [flags, angle] = nf_nearest_atlas_local(direction, atlas)
+% Find the closest reference direction on the unit sphere and return its role flags
+% and angular separation.
 
 similarity = direction * atlas.coordinates.';
 similarity = min(max(similarity, -1), 1);
@@ -618,6 +649,7 @@ end
 
 function [weights, nearMatrix] = ...
     nf_spatial_graphs_local(unitCoordinates, valid)
+% Derive spatial weights and nearby-electrode adjacency from valid unit directions.
 
 nChannels = size(unitCoordinates, 1);
 weights = zeros(nChannels, nChannels);
@@ -653,6 +685,8 @@ end
 
 function temporal = nf_temporal_features_local( ...
     activations, EEG, epochLength, needKurtosis)
+% Measure component activity in eligible temporal windows and compute kurtosis when
+% required by the profile.
 
 [windowStarts, windowSamples, buffer] = ...
     nf_temporal_windows_local(EEG, epochLength);
@@ -727,6 +761,8 @@ end
 
 function [validStarts, windowSamples, buffer] = ...
     nf_temporal_windows_local(EEG, epochLength)
+% Construct sample-index windows of the requested duration within continuous segments
+% or individual epochs.
 
 totalSamples = numel(EEG.data(1, :, :));
 trials = size(EEG.data, 3);
@@ -762,6 +798,8 @@ buffer.cutLatencies = cuts;
 end
 
 function cuts = nf_data_cuts_local(EEG)
+% Locate boundaries across which a temporal feature window would combine unrelated
+% samples.
 
 pnts = size(EEG.data, 2);
 trials = size(EEG.data, 3);
@@ -796,6 +834,7 @@ end
 
 function [validStarts, dropped] = ...
     nf_drop_crossing_windows_local(starts, windowSamples, cuts)
+% Remove windows whose sample intervals straddle a recording discontinuity.
 
 valid = true(size(starts));
 leftEdge = starts - 0.5;
@@ -810,6 +849,8 @@ validStarts = starts(valid);
 end
 
 function features = nf_features_local(mapsL2, mapsZ, geometry, temporal)
+% Combine normalized-map spatial statistics with component activation statistics for
+% the classification rules.
 
 features = struct();
 features.leftEyeMean = ...
@@ -847,6 +888,8 @@ features.beall = nf_beall_features_local(mapsZ, geometry);
 end
 
 function values = nf_mask_mean_local(data, mask, useAbsolute)
+% Compute a per-component average over the selected electrodes, optionally using
+% absolute amplitudes.
 
 if ~any(mask)
     values = nan(size(data, 1), 1);
@@ -861,6 +904,7 @@ values = mean(selected, 2);
 end
 
 function values = nf_mask_variance_local(data, mask)
+% Compute the spatial variance of each component over the selected electrodes.
 
 if ~any(mask)
     values = nan(size(data, 1), 1);
@@ -871,6 +915,8 @@ values = var(data(:, mask), 0, 2);
 end
 
 function beall = nf_beall_features_local(mapsZ, geometry)
+% Calculate ocular spatial features from standardized component maps and the available
+% eye regions.
 
 beall = struct();
 beall.horizontalLeftEye = nf_mask_mean_local( ...
@@ -908,11 +954,13 @@ end
 
 function [raw, evaluated, status, thresholds] = ...
     nf_adult_decisions_local(features, geometry)
+% Evaluate adult ADJUST artifact rules and report each class's evidence, availability
+% and threshold.
 
 nComponents = numel(features.maximumEpochVariance);
 raw = nf_empty_class_masks_local(nComponents);
 evaluated = nf_empty_class_status_local(false);
-status = nf_empty_class_text_local('notEvaluated');
+status = nf_empty_class_status_local('notEvaluated');
 
 thresholds = struct();
 thresholds.spatialEyeDifference = ...
@@ -1004,11 +1052,13 @@ end
 
 function [raw, evaluated, status, thresholds] = ...
     nf_developmental_decisions_local(features, geometry)
+% Evaluate developmental rules on the available spatial and temporal features,
+% preserving per-class decisions.
 
 nComponents = numel(features.maximumEpochVariance);
 raw = nf_empty_class_masks_local(nComponents);
 evaluated = nf_empty_class_status_local(false);
-status = nf_empty_class_text_local('notEvaluated');
+status = nf_empty_class_status_local('notEvaluated');
 
 thresholds = struct();
 thresholds.spatialEyeDifference = ...
@@ -1100,6 +1150,7 @@ end
 end
 
 function masks = nf_empty_class_masks_local(nComponents)
+% Allocate an initially false component mask for each supported artifact class.
 
 masks = struct();
 masks.horizontalEyeMovement = false(nComponents, 1);
@@ -1109,15 +1160,8 @@ masks.discontinuity = false(nComponents, 1);
 end
 
 function status = nf_empty_class_status_local(value)
-
-status = struct();
-status.horizontalEyeMovement = value;
-status.verticalEyeMovement = value;
-status.blink = value;
-status.discontinuity = value;
-end
-
-function status = nf_empty_class_text_local(value)
+% Initialize each class to the same logical evaluation flag or text status, using the
+% supplied value type.
 
 status = struct();
 status.horizontalEyeMovement = value;
@@ -1127,6 +1171,8 @@ status.discontinuity = value;
 end
 
 function reason = nf_class_reason_local(geometryAvailable, thresholdValid)
+% Distinguish missing spatial coverage from unusable decision thresholds in the
+% classification report.
 
 if geometryAvailable == false
     reason = 'missingRequiredGeometry';
@@ -1138,6 +1184,7 @@ end
 end
 
 function threshold = nf_unused_threshold_local(status)
+% Create a threshold record for a class for which the estimator was not run.
 
 threshold = struct();
 threshold.value = Inf;
@@ -1155,6 +1202,8 @@ threshold.highPrior = NaN;
 end
 
 function threshold = nf_em_threshold_local(values)
+% Fit a two-component distribution to finite feature values and estimate the boundary
+% separating low and high groups.
 
 threshold = nf_unused_threshold_local('notIdentifiable');
 x = double(values(isfinite(values))).';
@@ -1289,6 +1338,7 @@ threshold.status = boundaryStatus;
 end
 
 function value = nf_initial_variance_local(samples, floorValue)
+% Initialize the mixture component variance with the specified lower bound.
 
 if numel(samples) > 1
     value = var(samples, 0);
@@ -1300,6 +1350,8 @@ end
 
 function [boundary, status] = nf_mixture_boundary_local( ...
     lowMean, highMean, lowVariance, highVariance, lowPrior, highPrior)
+% Find a decision boundary using both Gaussian means, variances and prior
+% probabilities.
 
 coefficientA = 1 ./ (2 .* lowVariance) - ...
     1 ./ (2 .* highVariance);
@@ -1359,6 +1411,8 @@ end
 
 function spread = nf_spread_rescue_local( ...
     mapsZ, horizontalMask, blinkMask, geometry, requested)
+% Reassess horizontal-eye and blink candidates using the extent and neighborhood of
+% the scalp-map pattern.
 
 nComponents = size(mapsZ, 1);
 horizontalRescue = false(nComponents, 1);
@@ -1441,6 +1495,8 @@ end
 
 function rescue = nf_one_spread_rescue_local( ...
     zMap, outerMask, eyeMask, higherThresholdMask, nearMatrix, validMask)
+% Evaluate the spatial rescue rule for one component using eye-region masks and valid
+% neighbors.
 
 active = abs(zMap) > 2;
 active(~validMask) = false;
@@ -1459,6 +1515,8 @@ end
 
 function periodic = nf_periodic_rescue_local( ...
     activations, EEG, candidateMask, options)
+% Fit spectra for candidate components and test whether a qualifying oscillatory peak
+% supports retaining each component.
 
 nComponents = size(activations, 1);
 periodic = nf_empty_periodic_local(nComponents, options);
@@ -1678,6 +1736,7 @@ end
 end
 
 function periodic = nf_empty_periodic_local(nComponents, options)
+% Initialize the per-component periodic-rescue report before any spectra are fitted.
 
 periodic = struct();
 periodic.requested = options.periodicRescue;
@@ -1732,6 +1791,8 @@ end
 
 function options = nf_specparam_options_local( ...
     peakWidth, maxPeaks, peakThreshold, aperiodicGuess)
+% Build the spectral-fitting options for the peak-width, peak-count and aperiodic
+% assumptions of the rescue.
 
 options = struct();
 options.peakWidthLims = peakWidth;
@@ -1748,6 +1809,8 @@ end
 
 function evidence = nf_peak_evidence_local( ...
     peaks, rescueBand, widthLimits, frequency)
+% Screen fitted peaks against the rescue band and acceptable widths on the supplied
+% frequency grid.
 
 evidence = false;
 if isempty(peaks) || size(peaks, 2) ~= 3
@@ -1769,6 +1832,7 @@ evidence = any(valid);
 end
 
 function bandwidth = nf_peak_bandwidth_local(peaks)
+% Extract fitted peak bandwidths in the units used by the spectral model.
 
 if isempty(peaks) || size(peaks, 2) ~= 3
     bandwidth = zeros(0, 1);
@@ -1778,6 +1842,8 @@ end
 end
 
 function nf_warn_unavailable_local(evaluated, status)
+% Report artifact classes that could not be evaluated and preserve the underlying
+% reason.
 
 names = fieldnames(evaluated);
 for index = 1:numel(names)
@@ -1790,6 +1856,8 @@ end
 end
 
 function nf_warn_spread_unavailable_local(spread)
+% Explain incomplete spatial-rescue coverage when the necessary map evidence is
+% unavailable.
 
 missing = {};
 if strcmp(spread.horizontalStatus, ...
@@ -1810,6 +1878,7 @@ end
 end
 
 function nf_warn_periodic_unavailable_local(periodic)
+% Explain unavailable spectral evidence for the requested periodic rescue.
 
 warningStatuses = {'noCompleteChunks', ...
     'insufficientFrequencySupport', 'fitFailed', ...
@@ -1827,6 +1896,8 @@ function classification = nf_result_local( ...
     rawByClass, evaluatedByClass, statusByClass, rawCandidateMask, ...
     spread, postSpatialByClass, postSpatialCandidateMask, periodic, ...
     finalByClass, rescueMask, rejectedMask, rejected)
+% Assemble the component-level report from raw decisions, both rescue stages, geometry
+% and final rejected indices.
 
 classification = struct();
 classification.schemaVersion = '2.0.0';

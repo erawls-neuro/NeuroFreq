@@ -1,16 +1,19 @@
-function [dirs,allowed] = nf_native_paths(root,native)
+function [dirs,allowed] = nf_native_paths(root,native,cache)
 % Verify the installed ABI, current source (including shared headers), and
 % compiled bytes before exposing a cache directory on the nf_run path.
+%
+% Return one verified directory and an absolute allowed location per eligible target.
+% An unusable target keeps its MATLAB fallback available.
 dirs = {};
 allowed = struct();
 if ~strcmp(native.abi,nf_native_abi()) || ~strcmp(native.mode,'auto') || isempty(native.targets)
     return
 end
-cache = fullfile(root,'dependencies','_nf_local','native');
+if nargin<3, cache=fullfile(root,'dependencies','_nf_local','native'); end
 if ~strcmp(nf_canonical(cache),cache), return; end
 persistent recent
-if isempty(recent) || ~strcmp(recent.root,root) || ~isequal(recent.native,native)
-    recent = struct('root',root,'native',native,'watch',[],'stamp',[]);
+if isempty(recent) || ~strcmp(recent.root,root) || ~isequal(recent.native,native) || ~strcmp(recent.cache,cache)
+    recent = struct('root',root,'native',native,'cache',cache,'watch',[],'stamp',[]);
 end
 
 % Even a warm call checks actual bytes. This detects equal-size edits with
@@ -34,9 +37,11 @@ end
 for i = 1:numel(native.targets)
     item = native.targets(i);
     source = fullfile(root,item.source);
-    binary = fullfile(root,item.binary);
+    binary = binary_file(root,item.binary);
     try
-        if ~isfile(source) || ~isfile(binary) || ~nf_under(binary,cache), continue; end
+        if ~isfile(source) || ~isfile(binary) || ~nf_under(binary,cache) || ...
+                ~strcmp(binary,nf_canonical(binary)) || ...
+                ~strcmp(binary,fullfile(fileparts(binary),[item.name '.' mexext])), continue; end
         % MATLAB can resolve any executable sibling in a path directory.
         % Only publish an isolated generation containing this MEX + receipt.
         parent = javaObject('java.io.File',fileparts(binary));
@@ -69,11 +74,13 @@ end
 end
 
 function [watch,stamp] = snapshot(root,targets)
+% Collect watched source files, headers, binary files and containing directories and
+% calculate their initial aggregate stamp.
 watch = [];
 stamp = [];
 try
     sources = cellfun(@(f) fullfile(root,f),{targets.source},'UniformOutput',false);
-    binaries = cellfun(@(f) fullfile(root,f),{targets.binary},'UniformOutput',false);
+    binaries = cellfun(@(f) binary_file(root,f),{targets.binary},'UniformOutput',false);
     parents = cellfun(@fileparts,sources,'UniformOutput',false);
     [folders,first] = unique(parents,'stable');
     files = [sources,binaries];
@@ -96,6 +103,9 @@ function stamp = content_stamp(watch)
 % Collect the names of shared headers and hash every tracked file. Reuse
 % the Java file objects and one digest to avoid repeated directory walks,
 % canonical-path construction and separate digest-to-hex conversions.
+%
+% Include header and binary directory membership as well as content, allowing cache
+% reuse only for the same verified input set.
 try
     md = javaMethod('getInstance','java.security.MessageDigest','SHA-256');
     headerNames = cell(size(watch.folders));
@@ -119,4 +129,10 @@ try
 catch
     stamp = []; % Missing, unreadable or concurrently replaced.
 end
+end
+
+function binary = binary_file(root,binary)
+% Resolve a stored binary path beneath the checkout when relative, or retain its
+% absolute cache location.
+if isempty(regexp(binary,'^([/\\]|[A-Za-z]:[/\\])','once')), binary=fullfile(root,binary); end
 end

@@ -1,5 +1,8 @@
 function test_nf_statistic_arithmetic_modes()
 % Verify direct statistical formulas with the same selections and estimators.
+%
+% Compare conventional formulas with robust paths on ordinary data and probe incoming
+% scaling and accumulation at extreme magnitudes.
 plain={'arithmetic','standard'};
 x=[1 4;2 7;5 1;12 8];
 for flag=[0 1]

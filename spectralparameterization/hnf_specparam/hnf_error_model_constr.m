@@ -1,5 +1,9 @@
 function [err, gradient] = hnf_error_model_constr(params, xVals, yVals, varargin)
 % HNF_ERROR_MODEL_CONSTR Peak-model SSE and exact analytic gradient.
+%
+% For a packed peak parameter vector or peak-by-three matrix, return the SSE
+% against log10 power. The optional gradient matches the parameter layout
+% for the constrained optimizer.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 

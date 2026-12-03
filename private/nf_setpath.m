@@ -1,5 +1,8 @@
 function nf_setpath(target)
 % Apply the requested path, including its precedence, across package hooks.
+%
+% Apply the supplied path string as an ordered whole so package hooks cannot
+% inadvertently retain a different provider preference.
 if ~exist('OCTAVE_VERSION','builtin')
     path(target);
     return

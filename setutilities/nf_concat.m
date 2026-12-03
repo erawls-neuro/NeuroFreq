@@ -293,6 +293,9 @@ disp('[nf_concat]: concatenation complete');
 end
 
 function validate_options(opts)
+% Check the selected time, channel and behavioral-trial policies before loading a
+% run. Tolerances apply to axis coordinates, timeDim and trialDim designate distinct
+% array axes, and fixed offsets require a numeric scalar.
 
 validTimeModes = {'majority', 'intersect', 'strict', 'first', 'longest'};
 validChanModes = {'strict', 'count', 'none'};
@@ -383,6 +386,8 @@ end
 end
 
 function inputItems = normalize_nf_inputs(files)
+% Convert filenames, wildcard patterns, directory listings or in-memory datasets to
+% a row cell array of individual inputs in processing order.
 
 inputItems = {};
 
@@ -417,6 +422,8 @@ inputItems = inputItems(:)';
 end
 
 function inputItems = append_nf_input(inputItems, item)
+% Append one input to the run list. Expand wildcard paths in filename order and
+% expand directory listings or struct arrays into separate entries.
 
 if isstring(item)
     item = char(item);
@@ -455,6 +462,8 @@ end
 end
 
 function tf = has_wildcard(textValue)
+% Recognize either supported filename wildcard character in a path before deciding
+% whether to expand it with dir.
 
 starHit = strfind(textValue, '*');
 questionHit = strfind(textValue, '?');
@@ -476,6 +485,8 @@ tf = hasStar || hasQuestion;
 end
 
 function listing = sort_dir_listing(listing)
+% Sort matched directory entries by name so a wildcard supplies a reproducible run
+% order.
 
 names = cell(1, numel(listing));
 
@@ -489,6 +500,8 @@ listing = listing(order);
 end
 
 function tf = is_dir_listing(value)
+% Recognize structures with both folder and name fields so directory entries can be
+% distinguished from in-memory TF datasets.
 
 tf = false;
 
@@ -509,6 +522,9 @@ tf = true;
 end
 
 function [TF, source] = load_nf_input(inputItem, opts, inputIndex)
+% Return a TF dataset and source label for one input. MAT files supply a saved
+% dataset. EEGLAB SET files require transform arguments and are transformed before
+% merging.
 
 if isstruct(inputItem)
     TF = inputItem;
@@ -541,13 +557,6 @@ elseif strcmp(extension, '.set')
         error('nf_concat:SetNeedsTransformArgs', 'Input is a .set file, so setTransformArgs must be supplied: %s.', fileName);
     end
 
-    if exist('pop_loadset', 'file') ~= 2
-        error('nf_concat:MissingPopLoadset', 'pop_loadset is not on the MATLAB path.');
-    end
-
-    if exist('nf_tftransform', 'file') ~= 2
-        error('nf_concat:MissingTfTransform', 'nf_tftransform is not on the MATLAB path.');
-    end
 
     EEG = pop_loadset('filename', [baseName extension], 'filepath', filePath);
     TF = nf_tftransform(EEG, opts.setTransformArgs{:});
@@ -558,6 +567,8 @@ end
 end
 
 function TF = load_nf_mat(fileName, matVariable)
+% Load a named MAT variable when specified. Otherwise inspect candidate structures,
+% resolve recognized preferred names and reject unresolved ambiguity.
 
 if ~isempty(matVariable)
     loaded = load(fileName, matVariable);
@@ -614,6 +625,8 @@ error('nf_concat:AmbiguousMatFile', 'More than one NeuroFreq-like structure was 
 end
 
 function tf = is_neurofreq_like(value)
+% Screen MAT variables for a scalar structure with frequency and time axes. Detailed
+% numerical and shape checks run after selection.
 
 tf = false;
 
@@ -638,6 +651,8 @@ tf = true;
 end
 
 function validate_nf_core(TF, source)
+% Check that a run has nonempty numeric frequency and time vectors without NaNs and
+% a compatible optional trial count. Include its source label in diagnostics.
 
 if ~isstruct(TF)
     error('nf_concat:BadNeuroFreqStruct', 'Input %s is not a structure.', source);
@@ -704,6 +719,8 @@ end
 end
 
 function dataFields = resolve_data_fields(TF, opts)
+% Identify trial-aligned numeric measurements from the template. Check power and
+% phase first, then examine additional fields for the expected signal dimensions.
 
 fieldNames = fieldnames(TF);
 dataFields = {};
@@ -734,6 +751,9 @@ end
 end
 
 function tf = is_candidate_data_field(TF, fieldName, opts, allowCollapsedSingletonTrial)
+% Compare a field's numeric dimensions to the run metadata and configured time/trial
+% axes. Permit a trailing singleton trial only when the caller requests that
+% interpretation.
 
 tf = false;
 
@@ -789,6 +809,8 @@ end
 end
 
 function nTrials = get_ntrls_from_struct(TF, fieldName, trialDim)
+% Return the declared scalar trial count when available, otherwise use the selected
+% data field's trial axis. An empty result means neither source was usable.
 
 nTrials = [];
 
@@ -813,6 +835,9 @@ end
 end
 
 function timeInfo = choose_time_policy(TF, opts, sources)
+% Resolve the requested time policy across all runs, returning retained runs,
+% per-run sample indices, output times, template details and reasons for dropped
+% grids.
 
 nInput = numel(TF);
 timeVectors = cell(1, nInput);
@@ -906,6 +931,8 @@ timeInfo.policyNote = sprintf('Selected time template from input %d with %d matc
 end
 
 function lengths = get_time_lengths(timeVectors)
+% Return the number of original time samples per run in the input cell order used by
+% the merge report.
 
 lengths = zeros(1, numel(timeVectors));
 
@@ -916,6 +943,9 @@ end
 end
 
 function [groupIds, groupFirstIndices, groupCounts, groupLengths] = group_time_vectors(timeVectors, tolerance)
+% Assign each time vector to the first matching representative within the absolute
+% tolerance. Return membership, first input index, run count and grid length for
+% each group.
 
 nInput = numel(timeVectors);
 groupIds = zeros(1, nInput);
@@ -948,6 +978,8 @@ end
 end
 
 function selectedGroup = select_majority_group(groupCounts, groupLengths)
+% Choose the time grid supported by the most runs. Break ties by sample count, then
+% by the first group encountered.
 
 selectedGroup = 1;
 
@@ -964,6 +996,8 @@ end
 end
 
 function selectedGroup = select_longest_group(groupCounts, groupLengths)
+% Choose the grid with the most time samples. Break ties by the number of matching
+% runs, then by first occurrence.
 
 selectedGroup = 1;
 
@@ -980,6 +1014,8 @@ end
 end
 
 function message = make_time_mismatch_message(sources, timeVectors)
+% Format source, sample count and endpoint times for each incompatible run so a
+% strict time-grid failure identifies the affected inputs.
 
 lines = cell(1, numel(sources));
 
@@ -993,6 +1029,9 @@ message = strjoin(lines, newline);
 end
 
 function [commonTimes, commonIndices] = intersect_time_vectors(timeVectors, tolerance)
+% Keep samples from the first time vector that have a match in every run within
+% tolerance. Return each run's first matching sample indices aligned to those
+% coordinates.
 
 nInput = numel(timeVectors);
 commonTimes = timeVectors{1};
@@ -1026,6 +1065,9 @@ end
 end
 
 function TF = apply_time_selection(TF, dataFields, timeIndices, timesOut, opts, source)
+% Subset each trial measurement along the configured time axis and replace TF.times
+% with the selected grid. Update event references and any applicable epoch-start
+% phase reference.
 
 if isempty(timeIndices)
     error('nf_concat:InternalTimeSelection', 'Attempted to time-subset a dropped input: %s.', source);
@@ -1059,6 +1101,8 @@ TF.times = cast_vector_like(timesOut, TF.times);
 end
 
 function data = subset_along_dimension(data, dimension, indices)
+% Index a specified data axis while retaining all samples and their original order
+% on the remaining axes.
 
 nDimensions = max(ndims(data), dimension);
 subscripts = repmat({':'}, 1, nDimensions);
@@ -1068,6 +1112,8 @@ data = data(subscripts{:});
 end
 
 function out = cast_vector_like(values, template)
+% Return selected axis values with the template's row or column orientation and
+% single or double precision.
 
 if isa(template, 'single')
     castValues = single(values);
@@ -1084,6 +1130,9 @@ end
 end
 
 function check_compatibility(TFlist, dataFields, opts, sources)
+% Validate retained datasets together before concatenating trial arrays. Dimensions,
+% coordinate grids, channel policy, acquisition metadata and trial counts must
+% satisfy the selected settings.
 
 if isempty(TFlist)
     error('nf_concat:NoCompatibilityInputs', 'No inputs were supplied for compatibility checking.');
@@ -1099,6 +1148,8 @@ check_ntrls_compatibility(TFlist, dataFields, opts, sources);
 end
 
 function check_data_field_compatibility(TFlist, dataFields, opts, sources)
+% Require numeric measurements with matching shapes outside trialDim. Trailing
+% singleton axes are included when comparing each run with the template.
 
 nInputs = numel(TFlist);
 
@@ -1148,6 +1199,8 @@ end
 end
 
 function dims = full_size(data, nDimensions)
+% Return size(data) extended with trailing ones to at least nDimensions so collapsed
+% singleton axes participate in shape checks.
 
 baseSize = size(data);
 nDimensions = max(nDimensions, numel(baseSize));
@@ -1157,6 +1210,8 @@ dims(1:numel(baseSize)) = baseSize;
 end
 
 function check_frequency_compatibility(TFlist, opts, sources)
+% Compare each retained run's ordered frequency coordinates with the first run using
+% the absolute frequency tolerance.
 
 templateFreqs = double(TFlist{1}.freqs(:)');
 
@@ -1171,6 +1226,8 @@ end
 end
 
 function check_time_compatibility_after_selection(TFlist, opts, sources)
+% Compare the selected time coordinates against the template with the absolute time
+% tolerance before combining data.
 
 templateTimes = double(TFlist{1}.times(:)');
 
@@ -1185,6 +1242,9 @@ end
 end
 
 function check_channel_compatibility(TFlist, referenceField, opts, sources)
+% Apply the requested channel policy to the reference field. Count mode compares
+% leading-axis lengths, while strict mode also compares available channel labels in
+% order.
 
 if strcmp(opts.chanMode, 'none')
     return;
@@ -1237,6 +1297,8 @@ end
 end
 
 function labels = get_channel_labels(TF)
+% Read channel labels in chanlocs order. Return an empty list for absent channel
+% metadata and an empty label for an unsupported entry.
 
 labels = {};
 
@@ -1277,6 +1339,8 @@ end
 end
 
 function check_scalar_metadata_compatibility(TFlist, opts, sources)
+% Check shared acquisition, scaling and phase-reference metadata against the
+% template, applying the configured tolerance to numeric values.
 
 fieldsToCheck = {'Fs','window','overlap','method','scale','phaseReference','phaseReferenceSeconds'};
 template = TFlist{1};
@@ -1302,6 +1366,8 @@ end
 end
 
 function check_ntrls_compatibility(TFlist, dataFields, opts, sources)
+% Verify that every selected field within a run has the same trial count and that a
+% declared ntrls agrees with the array data.
 
 for inputIndex = 1:numel(TFlist)
     referenceCount = get_ntrls_from_data(TFlist{inputIndex}, dataFields{1}, opts.trialDim, sources{inputIndex});
@@ -1324,6 +1390,8 @@ end
 end
 
 function nTrials = get_ntrls_from_data(TF, fieldName, trialDim, source)
+% Return the length of a named measurement along trialDim and identify the source
+% run if that field is missing.
 
 if ~isfield(TF, fieldName)
     error('nf_concat:MissingDataField', 'Input %s is missing data field %s.', source, fieldName);
@@ -1334,6 +1402,8 @@ nTrials = size(TF.(fieldName), trialDim);
 end
 
 function tf = vectors_equal_with_tolerance(a, b, tolerance)
+% Compare flattened numeric vectors by length and maximum absolute sample
+% difference. Two empty vectors agree.
 
 a = double(a(:)');
 b = double(b(:)');
@@ -1359,6 +1429,8 @@ end
 end
 
 function tf = values_equal(a, b, tolerance)
+% Compare metadata by type. Numeric arrays need equal sizes and agreement within
+% tolerance, text uses exact content, and remaining values use structural equality.
 
 tf = false;
 
@@ -1401,6 +1473,8 @@ tf = isequaln(a, b);
 end
 
 function tf = any_field_present(TFlist, fieldName)
+% Report whether any retained TF dataset contains fieldName before attempting an
+% optional metadata merge.
 
 tf = false;
 
@@ -1414,6 +1488,8 @@ end
 end
 
 function eventOut = merge_event_fields(TFlist, nTrialsByRun, opts)
+% Concatenate per-run events in run order. The offset option shifts epoch indices by
+% preceding trials and latency by the corresponding number of time-grid samples.
 
 parts = cell(1, numel(TFlist));
 cumulativeTrials = 0;
@@ -1441,6 +1517,8 @@ eventOut = concatenate_struct_parts(parts);
 end
 
 function epochOut = merge_epoch_fields(TFlist, eventCountsByRun, opts)
+% Concatenate epoch records from retained runs. Optionally offset their event
+% references by the number of preceding events.
 
 parts = cell(1, numel(TFlist));
 cumulativeEvents = 0;
@@ -1467,6 +1545,8 @@ epochOut = concatenate_struct_parts(parts);
 end
 
 function behaviorOut = merge_behavior_fields(TFlist, nTrialsByRun, keptInputIndices, opts)
+% Combine trial behavior records in retained-run order and apply the configured
+% offset to the named trial-index fields.
 
 parts = cell(1, numel(TFlist));
 cumulativeTrials = 0;
@@ -1499,6 +1579,9 @@ behaviorOut = concatenate_struct_parts(parts);
 end
 
 function offsetAmount = get_behavior_trial_offset(cumulativeTrials, originalInputIndex, opts)
+% Compute the additive trial-number adjustment for one run using no offset,
+% cumulative retained trials, or a fixed increment based on the original run
+% label/index.
 
 offsetAmount = 0;
 
@@ -1525,6 +1608,8 @@ end
 end
 
 function part = reshape_struct_row(part)
+% Normalize metadata records to a row struct array for horizontal concatenation.
+% Empty parts become empty structures.
 
 if isempty(part)
     part = struct([]);
@@ -1540,6 +1625,8 @@ part = reshape(part, 1, []);
 end
 
 function part = offset_struct_field(part, fieldName, offsetAmount)
+% Apply an index offset to a named metadata field across all records. An absent
+% field or empty part needs no adjustment.
 
 if isempty(part)
     return;
@@ -1558,6 +1645,8 @@ end
 end
 
 function value = offset_numeric_or_cell(value, offsetAmount)
+% Add an offset to numeric indices or numeric entries of a cell array, retaining
+% other metadata values.
 
 if isnumeric(value)
     value = value + offsetAmount;
@@ -1577,6 +1666,8 @@ end
 end
 
 function out = concatenate_struct_parts(parts)
+% Collect the union of metadata field names, align the per-run records to this
+% schema and concatenate them in input order.
 
 allFields = {};
 
@@ -1608,6 +1699,8 @@ out = [parts{:}];
 end
 
 function part = align_struct_fields(part, allFields)
+% Create missing fields with empty values and order the fields consistently,
+% including for empty struct arrays.
 
 if isempty(part)
     values = cell(numel(allFields), 1);
@@ -1631,6 +1724,8 @@ part = orderfields(part, allFields);
 end
 
 function labels = get_indexed_labels(labelsIn, indices)
+% Select labels corresponding to retained original input indices. Use the indices
+% themselves when no supported label container was supplied.
 
 if isnumeric(labelsIn)
     labels = labelsIn(indices);
@@ -1645,6 +1740,8 @@ end
 end
 
 function report = make_merge_report(sources, keptSources, keptInputIndices, keptRunLabels, timeInfo, dataFields, nTrialsByRun, eventCountsByRun, opts)
+% Build the merge record from kept and dropped sources, resolved time grids,
+% selected measurements, per-run trial/event counts and the options actually used.
 
 report = struct();
 report.function = mfilename;
@@ -1686,6 +1783,8 @@ report.settings.offsetEpochEvent = opts.offsetEpochEvent;
 end
 
 function fields = normalize_field_list(fields, optionName)
+% Convert a field-name option to a row cell array of character values and identify
+% invalid entries by option name.
 
 if isempty(fields)
     fields = {};
@@ -1723,6 +1822,8 @@ error('nf_concat:BadFieldList', '%s must be a character vector, string, or cell 
 end
 
 function mode = normalize_mode_string(mode)
+% Canonicalize a mode option as trimmed lowercase character text for comparison with
+% the supported policies.
 
 if isstring(mode)
     mode = char(mode);

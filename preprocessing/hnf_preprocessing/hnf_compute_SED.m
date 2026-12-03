@@ -13,6 +13,9 @@ function [out,medie_left,medie_right] = hnf_compute_SED(topog, chanlocs, n, vara
 %   medie_right- Right Eye area average values
 %
 % Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+%
+% Return the absolute difference of left and right eye-region map means, along with
+% the signed regional means in the input ICA component order.
 
 [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,3,0); %#ok<NASGU>
 nchannels=length(chanlocs);

@@ -5,6 +5,10 @@ function features = hnf_MARA_TF(EEG, varargin)
 % Eric Rawls modified 9/10/2026.
 % Recompute activations from the ICA training channels in their original order.
 % Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+%
+% Return the component indices meeting the spectral rescue rules. Recompute
+% activations on the original ICA montage and sample at 100 Hz to evaluate 1-50 Hz
+% features on a 1-Hz grid.
 
 [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,1,0); %#ok<NASGU>
 icaChannels = EEG.icachansind(:).';
@@ -24,7 +28,7 @@ end
 [up,down] = rat(fs/EEG.srate);
 data = resample(data.',up,down).';
 %compute ICA activation and standardize variance to 1
-icacomps = (EEG.icaweights * EEG.icasphere * data)';
+icacomps = nf_compute('mtimes', EEG.icaweights * EEG.icasphere, data)';
 icacomps = icacomps./hnf_robstd(icacomps,0,1,'includenan');
 icacomps = icacomps';
 %creating a matrix to help us check for peaks in data

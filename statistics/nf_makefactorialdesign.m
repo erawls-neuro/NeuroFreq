@@ -327,6 +327,8 @@ end
 % ====================================================================== %
 
 function behaviorTable = local_get_behavior_table(TF)
+% Convert the accepted TF structure, behavior array or behavior table to the
+% row-oriented table used for predictor construction.
 
 if isa(TF,'table')
     behaviorTable = TF;
@@ -355,6 +357,8 @@ error('nf_makefactorialdesign:BadInput', ...
 end
 
 function [hasSubject, subjectFieldResolved] = local_resolve_subject_field(behaviorTable, subjectField)
+% Resolve a requested or recognized subject column from the behavior table.
+% Report both its presence and the actual stored name.
 
 hasSubject = false;
 subjectFieldResolved = '';
@@ -425,6 +429,8 @@ end
 end
 
 function subID = local_extract_subject_vector(behaviorTable, subjectFieldResolved)
+% Extract one subject ID per behavior row for the design table. Retain the
+% grouping relationship independently of predictor standardization.
 
 col = behaviorTable.(subjectFieldResolved);
 
@@ -465,6 +471,9 @@ error('nf_makefactorialdesign:BadSubjectColumn', ...
 end
 
 function [baseX, isBinary, mu, sigma] = local_build_base_predictors(behaviorTable, baseNames, binaryTol, standardize)
+% Collect the requested behavior columns and identify binary coding. For
+% eligible continuous columns record the centering and scale used by optional
+% standardization.
 
 nObs = size(behaviorTable, 1);
 nVars = size(behaviorTable, 2);
@@ -556,6 +565,8 @@ end
 end
 
 function tf = local_is_binary_numeric(x, binaryTol)
+% Identify the two supported binary coding schemes, 0/1 and 1/2, allowing the
+% caller's numerical tolerance.
 
 xv = x(~isnan(x));
 
@@ -586,6 +597,8 @@ tf = false;
 end
 
 function eligibleIdx = local_get_interaction_eligible_indices(isBinary, includeBinaryInteractions)
+% Return indices eligible for interaction terms under the requested
+% binary-predictor policy. Base terms remain in the main design.
 
 if includeBinaryInteractions == true
     eligibleIdx = 1:numel(isBinary);
@@ -598,6 +611,9 @@ eligibleIdx = eligibleIdx(:)';
 end
 
 function [interactionX, interactionNames, interactionOrders] = local_build_interactions(baseXEligible, eligibleNames, maxOrder)
+% Enumerate combinations of eligible predictor columns through the requested
+% order. Multiply the corresponding base columns row-wise and retain term
+% names and interaction orders.
 
 nObs = size(baseXEligible, 1);
 p = size(baseXEligible, 2);
@@ -648,6 +664,8 @@ end
 end
 
 function cleanName = local_sanitize_varname(nameIn)
+% Normalize a proposed factor or interaction label for use as a MATLAB table
+% variable. Reject nontext inputs before constructing the design.
 
 if isstring(nameIn)
     nameIn = char(nameIn);

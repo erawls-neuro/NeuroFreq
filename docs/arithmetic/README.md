@@ -1,5 +1,7 @@
 # NeuroFreq arithmetic inventory
 
+The line-level evidence and measured inventories in this directory refer to the arithmetic/Octave review of the earlier release. The [development audit](../deployment/audit.md) tracks the current source and runtime changes.
+
 [Snapshot counts](snapshot.md) reports the source revision fingerprint, sites by language, raw arithmetic operator counts, and the robust helpers called from outside the arithmetic module and its tests.
 
 | File | Contents |

@@ -29,6 +29,9 @@
 % Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
 function vett=mat2vec(mat)
+% For channel-by-sample inputs return all samples of channel 1, then channel 2, and so
+% on. Epoched inputs place each channel's epochs consecutively, with time varying
+% fastest within an epoch.
 
 if ismatrix(mat)
     M=size(mat,1);

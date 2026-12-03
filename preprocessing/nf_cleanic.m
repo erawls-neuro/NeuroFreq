@@ -111,7 +111,7 @@ addParameter(parser, 'badChannelFraction', 0.20, @nf_is_fraction);
 addParameter(parser, 'minimumTrainingEpochs', 10, @nf_is_positive_integer);
 addParameter(parser, 'minimumSamplesPerRankSquared', 20, ...
     @nf_is_positive_scalar);
-addParameter(parser, 'iclabelThresholds', [], @nf_is_iclabel_thresholds);
+addParameter(parser, 'iclabelThresholds', [], @hnf_is_iclabel_thresholds);
 addParameter(parser, 'adjustReportFile', '', @nf_is_text_or_empty);
 addParameter(parser, 'adjustedReportFile', '', @nf_is_text_or_empty);
 addParameter(parser, 'adjustOptions', struct(), @nf_is_scalar_struct);
@@ -139,9 +139,9 @@ end
 [inputBehavior, behaviorInfo] = nf_resolve_eeg_behavior( ...
     EEG, options.behavior, behaviorExplicitlySupplied);
 if behaviorInfo.present
-    EEG = nf_set_eeg_behavior(EEG, inputBehavior);
+    EEG = hnf_set_eeg_behavior(EEG, inputBehavior);
 else
-    EEG = nf_clear_eeg_behavior(EEG);
+    EEG = hnf_clear_eeg_behavior(EEG);
 end
 
 requestedMethod = nf_normalize_method(method);
@@ -177,7 +177,7 @@ if strcmp(method, 'none')
         EEG, method, behaviorInfo);
     return
 end
-classifierProvenance = nf_preflight(method, algorithm, options);
+classifierProvenance = nf_classifier_provenance(method, options);
 classifierProvenance.requestedMethod = requestedMethod;
 classifierProvenance.executedMethod = method;
 if strcmp(method, 'iclabel')
@@ -203,15 +203,15 @@ if strcmp(algorithm, 'runica')
     rng(options.randomSeed, 'twister');
 end
 
-EEG = nf_clear_ica(EEG);
+EEG = hnf_clear_ica(EEG);
 training = EEG;
-training = nf_clear_eeg_behavior(training);
+training = hnf_clear_eeg_behavior(training);
 continuousTrainingSampleCount = training.pnts;
 training = pop_eegfiltnew(training, 'locutoff', options.trainingHighpass);
 training = eeg_checkset(training);
 training.datfile = '';
 training.filepath = '';
-training = nf_ensure_event_fields(training);
+training = hnf_ensure_event_fields(training);
 trainingCandidateEventPositions = [];
 trainingCandidateEventIndices = [];
 trainingCandidateEventLatencies = [];
@@ -242,7 +242,7 @@ else
     candidateEventIndices = nf_matching_event_indices( ...
         training, options.trainingEvents);
     [training, trainingCandidateEventPositions] = pop_epoch(training, ...
-        nf_pop_epoch_events(options.trainingEvents), ...
+        hnf_pop_epoch_events(options.trainingEvents), ...
         options.trainingEpochLimits, ...
         'eventindices', candidateEventIndices, ...
         'epochinfo', 'yes');
@@ -253,7 +253,7 @@ else
             nf_map_behavior_to_event_epochs( ...
             inputBehavior, numel(candidateEventIndices), ...
             trainingCandidateEventPositions, 'ICA-training');
-        training = nf_set_eeg_behavior(training, trainingBehavior);
+        training = hnf_set_eeg_behavior(training, trainingBehavior);
     end
     trainingCandidateEventIndices = ...
         candidateEventIndices(trainingCandidateEventPositions);
@@ -263,7 +263,7 @@ else
         sourceEventLatencies, trainingCandidateEventIndices, ...
         options.trainingEpochLimits, training.srate);
     trainingEpochSource = 'requested-event-locked';
-    trainingEventTypes = nf_pop_epoch_events(options.trainingEvents);
+    trainingEventTypes = hnf_pop_epoch_events(options.trainingEvents);
     trainingEpochLimits = options.trainingEpochLimits;
     trainingEpochLengthSeconds = training.pnts / training.srate;
 end
@@ -318,7 +318,7 @@ end
 training = pop_rejepoch(training, trainingRejectedMask, 0);
 training = eeg_checkset(training);
 if ~isempty(trainingBehavior)
-    training = nf_set_eeg_behavior(training, trainingBehavior);
+    training = hnf_set_eeg_behavior(training, trainingBehavior);
 end
 if training.trials < options.minimumTrainingEpochs
     error('nf_cleanic:InsufficientTrainingData', ...
@@ -392,8 +392,8 @@ if samplesPerRankSquared < options.minimumSamplesPerRankSquared
         options.minimumSamplesPerRankSquared);
 end
 
-training = nf_clear_ica(training);
-EEG = nf_clear_ica(EEG);
+training = hnf_clear_ica(training);
+EEG = hnf_clear_ica(EEG);
 [training, algorithmInfo] = nf_run_ica(training, algorithm, options);
 nf_validate_decomposition(training);
 
@@ -467,7 +467,7 @@ classification = nf_normalize_classification( ...
 
 EEG.icaact = [];
 if behaviorInfo.present
-    EEG = nf_set_eeg_behavior(EEG, inputBehavior);
+    EEG = hnf_set_eeg_behavior(EEG, inputBehavior);
 end
 EEG.reject.gcompreject = false(1, componentCount);
 EEG.reject.gcompreject(rejected) = true;
@@ -479,11 +479,11 @@ if ~isempty(rejected)
     EEG = pop_subcomp(EEG, rejected, 0);
     EEG.icaact = [];
 end
-[EEG, postCleanDecomposition] = nf_detach_ica_for_epoching(EEG);
+[EEG, postCleanDecomposition] = hnf_detach_ica_for_epoching(EEG);
 EEG = eeg_checkset(EEG);
-EEG = nf_restore_ica_after_epoching(EEG, postCleanDecomposition);
+EEG = hnf_restore_ica_after_epoching(EEG, postCleanDecomposition);
 if behaviorInfo.present
-    EEG = nf_set_eeg_behavior(EEG, inputBehavior);
+    EEG = hnf_set_eeg_behavior(EEG, inputBehavior);
 end
 
 info = struct();
@@ -668,6 +668,8 @@ clear randomCleanup
 end
 
 function values = nf_normalize_behavior_argument(values)
+% Translate supported positional behavioral data to the corresponding named
+% option.
 if isempty(values)
     return
 end
@@ -679,6 +681,8 @@ end
 
 function [behavior, info] = nf_resolve_eeg_behavior( ...
         EEG, requestedBehavior, explicitlySupplied)
+% Reconcile explicit behavioral input with the metadata already attached to the
+% EEG dataset.
 behavior = struct([]);
 info = struct();
 info.present = false;
@@ -744,6 +748,7 @@ end
 end
 
 function behavior = nf_normalize_behavior_array(behavior, fieldName)
+% Reshape trial-aligned behavioral records into the pipeline's expected order.
 if isempty(behavior)
     behavior = struct([]);
     return
@@ -760,6 +765,8 @@ behavior = reshape(behavior, 1, []);
 end
 
 function nf_validate_behavior_for_current_eeg(EEG, behavior)
+% Check behavioral row alignment with the current trials or selected
+% continuous-record events.
 hasEpochStructure = EEG.trials > 1 || ...
     (isfield(EEG, 'epoch') && ~isempty(EEG.epoch));
 if ~hasEpochStructure
@@ -774,6 +781,8 @@ end
 
 function nf_validate_continuous_event_behavior_count( ...
         EEG, behavior, trainingEvents)
+% Check the number of behavioral records against eligible events on a continuous
+% recording.
 candidateCount = numel(nf_matching_event_indices( ...
     EEG, trainingEvents));
 if numel(behavior) ~= candidateCount
@@ -786,6 +795,7 @@ end
 end
 
 function semantics = nf_behavior_input_semantics(EEG, trainingEvents)
+% Record which events or trials the input behavioral records index.
 hasEpochStructure = EEG.trials > 1 || ...
     (isfield(EEG, 'epoch') && ~isempty(EEG.epoch));
 if hasEpochStructure
@@ -797,29 +807,9 @@ else
 end
 end
 
-function EEG = nf_set_eeg_behavior(EEG, behavior)
-if ~isfield(EEG, 'etc') || isempty(EEG.etc)
-    EEG.etc = struct();
-end
-behavior = reshape(behavior, 1, []);
-EEG.etc.behav = behavior;
-EEG.etc.behavior = behavior;
-end
-
-function EEG = nf_clear_eeg_behavior(EEG)
-if ~isfield(EEG, 'etc') || ~isstruct(EEG.etc)
-    return
-end
-fields = {'behav', 'behavior'};
-for fieldIndex = 1:numel(fields)
-    if isfield(EEG.etc, fields{fieldIndex})
-        EEG.etc = rmfield(EEG.etc, fields{fieldIndex});
-    end
-end
-end
-
 function [behavior, mapping] = nf_map_behavior_to_event_epochs( ...
         behavior, candidateCount, acceptedPositions, scope)
+% Map behavioral records to the accepted event epochs in their stored order.
 if numel(behavior) ~= candidateCount
     error('nf_cleanic:BehaviorEventMismatch', ...
         ['Behavior has %d entries, but %s found %d requested event ' ...
@@ -840,6 +830,7 @@ mapping = 'requested-event-order-through-pop-epoch-positions';
 end
 
 function [training, masks] = nf_training_artifact_masks(training, options)
+% Collect the rejection masks defining the epochs retained for ICA training.
 training = nf_clear_rejection_marks(training);
 training = pop_eegthresh(training, 1, 1:training.nbchan, ...
     -options.trainingVoltage, options.trainingVoltage, ...
@@ -863,6 +854,7 @@ masks.any = voltage | spectral;
 end
 
 function matrix = nf_get_rejection_matrix(EEG, fieldName)
+% Read an EEGLAB rejection field and enforce channel-by-trial orientation.
 if ~isfield(EEG, 'reject') || ~isfield(EEG.reject, fieldName)
     error('nf_cleanic:MissingRejectionFlags', ...
         'EEGLAB did not create EEG.reject.%s.', fieldName);
@@ -879,6 +871,7 @@ end
 end
 
 function EEG = nf_clear_rejection_marks(EEG)
+% Clear old rejection marks before estimating training exclusions on this dataset.
 if ~isfield(EEG, 'reject') || isempty(EEG.reject)
     EEG.reject = struct();
 end
@@ -891,6 +884,7 @@ EEG.specdata = [];
 end
 
 function [rankValue, eigenvalues, tolerance] = nf_getrank(EEG)
+% Estimate numerical rank of training data to set the available ICA dimension.
 data = reshape(EEG.data, EEG.nbchan, []);
 data = double(data);
 if any(~isfinite(data(:)))
@@ -901,6 +895,8 @@ end
 
 function [independentIndices, dependentIndices] = ...
     nf_rank_repair_plan(EEG, rankValue)
+% Plan how to handle rank deficiency before requesting components from the ICA
+% solver.
 data = reshape(EEG.data, EEG.nbchan, []);
 data = double(data);
 data = hnf_ica_center(data);
@@ -925,6 +921,8 @@ dependentIndices = setdiff(1:EEG.nbchan, independentIndices, 'stable');
 end
 
 function [training, details] = nf_run_ica(training, algorithm, options)
+% Fit the selected ICA solver on the prepared training dataset and retain
+% solver-specific settings in the report.
 details = struct();
 details.started = datestr(now, 30); %#ok<TNOW1,DATST>
 details.nChannels = training.nbchan;
@@ -996,6 +994,8 @@ end
 
 function [EEG, rejected, classification] = nf_classify_iclabel( ...
     EEG, aggressive, thresholds)
+% Use ICLabel class probabilities and optional class threshold intervals to
+% identify components for removal.
 EEG = pop_iclabel(EEG, 'default');
 probabilities = EEG.etc.ic_classification.ICLabel.classifications;
 classNames = EEG.etc.ic_classification.ICLabel.classes;
@@ -1034,6 +1034,8 @@ classification.rejectedByWinningClass = nf_class_counts( ...
 end
 
 function [rejected, classification] = nf_classify_adjust(EEG, options)
+% Run the selected ADJUST classifier on a prepared copy and return original
+% component indices.
 if size(EEG.icaweights, 1) ~= size(EEG.icaweights, 2) || ...
         size(EEG.icaweights, 1) ~= EEG.nbchan
     warning('nf_cleanic:AdjustRequiresSquareICA', ...
@@ -1111,6 +1113,8 @@ clear reportCleanup
 end
 
 function [rejected, classification] = nf_classify_mara(EEG, options)
+% Use MARA classifier evidence and the configured artifact-probability criterion
+% to identify rejected components.
 [officialRejected, maraInformation] = MARA(EEG);
 if ~isstruct(maraInformation) || ...
         ~isfield(maraInformation, 'posterior_artefactprob')
@@ -1153,6 +1157,7 @@ classification.rule = rule;
 end
 
 function mapping = nf_capture_faster_eog_request(EEG, requestedIndices)
+% Preserve the requested EOG electrodes before any changes to channel order.
 mapping = struct();
 mapping.requestedInputIndices = reshape(requestedIndices, 1, []);
 mapping.requestedLabels = {};
@@ -1175,6 +1180,7 @@ end
 
 function [retainedIndices, mapping] = ...
     nf_remap_faster_eog_channels(EEG, mapping)
+% Resolve saved EOG electrode selections against the ICA training montage.
 retainedIndices = zeros(1, 0);
 if isempty(mapping.requestedInputIndices)
     return
@@ -1204,6 +1210,8 @@ mapping.indicesChanged = ...
 end
 
 function [rejected, classification] = nf_classify_faster(EEG, options)
+% Apply FASTER component properties and its min_z decision rule to the fitted
+% decomposition.
 effectiveMeasure = logical(options.measure);
 if isempty(options.spectralBand)
     spectralBand = [];
@@ -1253,6 +1261,8 @@ end
 
 function [rejected, classification] = nf_classify_adjusted_adjust( ...
     EEG, epochLength, requestedReportFile)
+% Prepare the upstream adjusted_ADJUST inputs and collect its component decisions
+% and report.
 if size(EEG.icaweights, 1) ~= size(EEG.icaweights, 2) || ...
         size(EEG.icaweights, 1) ~= EEG.nbchan
     warning('nf_cleanic:AdjustedAdjustRequiresSquareICA', ...
@@ -1260,14 +1270,14 @@ if size(EEG.icaweights, 1) ~= size(EEG.icaweights, 2) || ...
 end
 zoneCoverage = nf_adjusted_adjust_zone_coverage(EEG.chanlocs);
 
-classifierEEG = nf_clear_eeg_behavior(EEG);
-classifierEEG = nf_ensure_event_fields(classifierEEG);
+classifierEEG = hnf_clear_eeg_behavior(EEG);
+classifierEEG = hnf_ensure_event_fields(classifierEEG);
 [classifierEEG, classifierDecomposition] = ...
-    nf_detach_ica_for_epoching(classifierEEG);
+    hnf_detach_ica_for_epoching(classifierEEG);
 classifierEEG = eeg_regepochs(classifierEEG, 'recurrence', epochLength, ...
     'limits', [0 epochLength], 'rmbase', NaN, ...
     'eventtype', 'nf_adjust_training');
-classifierEEG = nf_restore_ica_after_epoching( ...
+classifierEEG = hnf_restore_ica_after_epoching( ...
     classifierEEG, classifierDecomposition);
 classifierEEG = eeg_checkset(classifierEEG, 'ica');
 classifierEEG.setname = 'nf_adjusted_adjust';
@@ -1377,6 +1387,8 @@ end
 
 function [rejected, classification] = nf_classify_nf_adjusted_adjust( ...
     EEG, epochLength)
+% Apply the NF adaptation of adjusted_ADJUST and retain its rescue and decision
+% evidence.
 % Classify a diagnostic copy with the minimally corrected HNF method.
 % Detection and rescue remain in hnf_ADJUST; nf_cleanic handles subtraction.
 classifierEEG = nf_prepare_adjust_eeg( ...
@@ -1413,16 +1425,18 @@ end
 
 function classifierEEG = nf_prepare_adjust_eeg( ...
     EEG, epochLength, eventType, setName)
-classifierEEG = nf_clear_eeg_behavior(EEG);
-classifierEEG = nf_ensure_event_fields(classifierEEG);
+% Build the classifier-specific EEG representation while preserving component
+% numbering.
+classifierEEG = hnf_clear_eeg_behavior(EEG);
+classifierEEG = hnf_ensure_event_fields(classifierEEG);
 [classifierEEG, classifierDecomposition] = ...
-    nf_detach_ica_for_epoching(classifierEEG);
+    hnf_detach_ica_for_epoching(classifierEEG);
 classifierEEG = eeg_regepochs(classifierEEG, ...
     'recurrence', epochLength, ...
     'limits', [0 epochLength], ...
     'rmbase', NaN, ...
     'eventtype', eventType);
-classifierEEG = nf_restore_ica_after_epoching( ...
+classifierEEG = hnf_restore_ica_after_epoching( ...
     classifierEEG, classifierDecomposition);
 classifierEEG = eeg_checkset(classifierEEG, 'ica');
 classifierEEG.setname = setName;
@@ -1433,6 +1447,8 @@ end
 
 function [reportFile, temporaryReport, reportCleanup] = ...
     nf_prepare_adjust_report(requestedReportFile)
+% Choose a classifier report destination and mark files owned temporarily by this
+% call.
 temporaryReport = isempty(requestedReportFile);
 if temporaryReport
     reportFile = [tempname '_adjust_report.txt'];
@@ -1446,6 +1462,7 @@ end
 
 function [workingDirectory, environmentCleanup] = ...
     nf_prepare_vendor_environment()
+% Prepare an isolated working directory for a classifier's temporary files.
 workingDirectory = tempname;
 [created, message] = mkdir(workingDirectory);
 if ~created
@@ -1466,6 +1483,7 @@ end
 function nf_restore_vendor_environment( ...
     previousDirectory, workingDirectory, figuresBefore, ...
     randomState, warningState, pathState)
+% Restore interpreter state and dispose of classifier-owned temporary artifacts.
 nf_close_new_figures(figuresBefore);
 nf_restore_environment(randomState, warningState, pathState);
 nf_restore_and_remove_directory(previousDirectory, workingDirectory);
@@ -1473,6 +1491,8 @@ end
 
 function classification = nf_normalize_classification( ...
     classification, method, rejected, componentCount)
+% Standardize the component index list and the accompanying decision fields before
+% removal.
 if ~isfield(classification, 'schemaVersion') || ...
         isempty(classification.schemaVersion)
     classification.schemaVersion = '1.0.0';
@@ -1492,6 +1512,7 @@ classification.removalOwner = 'NeuroFreq';
 end
 
 function coverage = nf_adjusted_adjust_zone_coverage(chanlocs)
+% Assess coverage of electrode regions used by the adjusted_ADJUST spatial rules.
 theta = double([chanlocs.theta]);
 radius = double([chanlocs.radius]);
 
@@ -1571,6 +1592,8 @@ end
 end
 
 function absolutePath = nf_absolute_path(pathValue)
+% Resolve a user-supplied artifact filename relative to the current working
+% directory before any vendor call can change it.
 directory = fileparts(pathValue);
 isAbsolute = ~isempty(regexp(pathValue, ...
     '^(?:[A-Za-z]:[\\/]|[\\/]{1,2})', 'once'));
@@ -1582,6 +1605,8 @@ end
 end
 
 function nf_restore_and_remove_directory(previousDirectory, workingDirectory)
+% Restore the original working directory before deleting the temporary classifier
+% workspace.
 try
     cd(previousDirectory);
 catch
@@ -1590,6 +1615,8 @@ nf_remove_temporary_directory(workingDirectory);
 end
 
 function nf_restore_environment(randomState, warningState, pathState)
+% Restore the captured interpreter settings after an external classifier returns
+% or errors.
 try
     rng(randomState);
 catch
@@ -1605,6 +1632,7 @@ end
 end
 
 function counts = nf_class_counts(classes, classCount)
+% Summarize how many components fall in each reported class.
 counts = zeros(1, classCount);
 for index = 1:classCount
     counts(index) = sum(classes == index);
@@ -1612,6 +1640,8 @@ end
 end
 
 function summary = nf_dataset_summary(EEG)
+% Record dimensions, sampling information and identifying fields at this stage of
+% processing.
 summary = struct();
 summary.nbchan = EEG.nbchan;
 summary.channelLabels = {EEG.chanlocs.labels};
@@ -1629,6 +1659,8 @@ end
 
 function [EEG, info, EEG_preRemoval] = nf_skip_ica( ...
         EEG, method, behaviorInfo)
+% Preserve the input samples and build the no-classification report for the
+% explicit skip method.
 EEG_preRemoval = EEG;
 info = struct();
 info.schemaVersion = '2.4.0';
@@ -1733,6 +1765,8 @@ EEG.etc.nf_cleanic_history{end + 1} = historyEntry;
 end
 
 function EEG = nf_finalize_decomposition(EEG)
+% Complete missing ICA outputs from fitted weights and sphere where the
+% decomposition permits.
 if ~isfield(EEG, 'icaweights') || isempty(EEG.icaweights) || ...
         ~isfield(EEG, 'icasphere') || isempty(EEG.icasphere)
     error('nf_cleanic:ICAFailed', ...
@@ -1750,6 +1784,8 @@ nf_validate_decomposition(EEG);
 end
 
 function nf_validate_decomposition(EEG)
+% Validate ICA matrix dimensions and the channel map before calculating or
+% removing components.
 requiredFields = {'icaweights', 'icasphere', 'icawinv', 'icachansind'};
 
 for fieldIndex = 1:numel(requiredFields)
@@ -1797,75 +1833,8 @@ if validChannelIndices == false || ...
 end
 end
 
-function [EEG, decomposition] = nf_detach_ica_for_epoching(EEG)
-fieldNames = { ...
-    'icaweights', ...
-    'icasphere', ...
-    'icawinv', ...
-    'icachansind'};
-decomposition = struct();
-decomposition.gcompreject = [];
-
-if isfield(EEG, 'reject') && isstruct(EEG.reject) && ...
-        isfield(EEG.reject, 'gcompreject')
-    decomposition.gcompreject = EEG.reject.gcompreject;
-end
-
-for fieldIndex = 1:numel(fieldNames)
-    fieldName = fieldNames{fieldIndex};
-
-    if isfield(EEG, fieldName)
-        decomposition.(fieldName) = EEG.(fieldName);
-        EEG.(fieldName) = [];
-    else
-        decomposition.(fieldName) = [];
-    end
-end
-
-if isfield(EEG, 'icaact')
-    EEG.icaact = [];
-end
-end
-
-function EEG = nf_restore_ica_after_epoching(EEG, decomposition)
-fieldNames = { ...
-    'icaweights', ...
-    'icasphere', ...
-    'icawinv', ...
-    'icachansind'};
-
-for fieldIndex = 1:numel(fieldNames)
-    fieldName = fieldNames{fieldIndex};
-    EEG.(fieldName) = decomposition.(fieldName);
-end
-
-EEG.icaact = [];
-
-componentCount = size(decomposition.icaweights, 1);
-
-if componentCount > 0
-    if ~isfield(EEG, 'reject') || ~isstruct(EEG.reject)
-        EEG.reject = struct();
-    end
-
-    if numel(decomposition.gcompreject) == componentCount
-        EEG.reject.gcompreject = reshape( ...
-            logical(decomposition.gcompreject), ...
-            1, ...
-            componentCount);
-    else
-        EEG.reject.gcompreject = false(1, componentCount);
-    end
-elseif isfield(EEG, 'reject') && isstruct(EEG.reject)
-    EEG.reject.gcompreject = [];
-end
-
-if isfield(EEG, 'chaninfo') && isstruct(EEG.chaninfo)
-    EEG.chaninfo.icachansind = decomposition.icachansind;
-end
-end
-
 function EEG = nf_append_bad_channels(EEG, labels)
+% Add the identified channels to the existing bad-channel record.
 if isempty(labels)
     return
 end
@@ -1900,36 +1869,8 @@ elseif isfield(EEG.etc, 'badchanindices')
 end
 end
 
-function EEG = nf_clear_ica(EEG)
-fields = {'icaact', 'icachansind', 'icasphere', 'icaweights', 'icawinv', ...
-    'stats', 'specicaact', 'dipfit'};
-for index = 1:numel(fields)
-    if isfield(EEG, fields{index})
-        EEG.(fields{index}) = [];
-    end
-end
-if isfield(EEG, 'reject') && isstruct(EEG.reject)
-    rejectionFields = fieldnames(EEG.reject);
-    for index = 1:numel(rejectionFields)
-        fieldName = rejectionFields{index};
-        if strcmpi(fieldName, 'gcompreject') || ...
-                strncmpi(fieldName, 'icarej', 6)
-            EEG.reject.(fieldName) = [];
-        end
-    end
-end
-if isfield(EEG, 'etc') && isfield(EEG.etc, 'ic_classification')
-    EEG.etc = rmfield(EEG.etc, 'ic_classification');
-end
-if isfield(EEG, 'etc') && isfield(EEG.etc, 'amica')
-    EEG.etc = rmfield(EEG.etc, 'amica');
-end
-if isfield(EEG, 'mods')
-    EEG = rmfield(EEG, 'mods');
-end
-end
-
 function options = nf_resolve_classifier_options(options, method)
+% Resolve the options belonging to the selected component classifier.
 if ismember(method, {'nfadjust', 'nfadjustedadjust'})
     options.adjustOptions = ...
         nf_resolve_native_adjust_options(options, method);
@@ -1961,6 +1902,7 @@ end
 end
 
 function adjustOptions = nf_resolve_native_adjust_options(options, method)
+% Translate and validate settings for the selected native ADJUST-family profile.
 if ~isempty(options.adjustReportFile) || ...
         ~isempty(options.adjustedReportFile)
     error('nf_cleanic:NativeAdjustReportUnsupported', ...
@@ -2026,6 +1968,7 @@ end
 end
 
 function adjustOptions = nf_resolve_adjust_options(options, method)
+% Reconcile ADJUST options and report destination requests.
 if ~isempty(options.adjustReportFile) && ...
         ~isempty(options.adjustedReportFile) && ...
         ~nf_same_report_file(options.adjustReportFile, ...
@@ -2065,12 +2008,15 @@ end
 end
 
 function equal = nf_same_report_file(firstValue, secondValue)
+% Compare classifier report destinations after resolving relative paths.
 firstPath = nf_absolute_path(char(firstValue));
 secondPath = nf_absolute_path(char(secondValue));
 equal = nf_paths_equal(firstPath, secondPath);
 end
 
 function resolved = nf_merge_option_struct(defaults, supplied, optionName)
+% Overlay recognized stage options on the defaults and diagnose unrecognized names
+% at their source.
 resolved = defaults;
 names = fieldnames(supplied);
 allowed = fieldnames(defaults);
@@ -2085,6 +2031,7 @@ end
 end
 
 function nf_validate_adjust_options(options)
+% Check that the selected ADJUST implementation accepts the requested options.
 if ~nf_is_positive_scalar(options.epochLength)
     error('nf_cleanic:InvalidAdjustOptions', ...
         'adjustOptions.epochLength must be a positive finite scalar.');
@@ -2096,6 +2043,7 @@ end
 end
 
 function nf_validate_mara_options(options)
+% Validate MARA probability threshold options before classification.
 threshold = options.artifactProbabilityThreshold;
 if ~isempty(threshold) && ...
         (~isnumeric(threshold) || ~isscalar(threshold) || ...
@@ -2107,6 +2055,7 @@ end
 end
 
 function nf_validate_faster_classifier_options(options)
+% Normalize FASTER's component measures, thresholds and EOG electrode selection.
 if ~isempty(options.eogChannels)
     channels = options.eogChannels;
     if ~isnumeric(channels) || ~isvector(channels) || ...
@@ -2141,6 +2090,7 @@ end
 end
 
 function method = nf_normalize_method(method)
+% Map accepted classifier names onto the implementation used by the pipeline.
 method = lower(char(method));
 if ismember(method, {'nfadjust', 'nf_adjust', 'nf-adjust'})
     method = 'nfadjust';
@@ -2160,208 +2110,8 @@ elseif ~strcmp(method, 'iclabel')
 end
 end
 
-function provenance = nf_preflight(method, algorithm, options)
-required = {'pop_eegfiltnew', 'eeg_regepochs', 'pop_eegthresh', ...
-    'pop_rejspec', 'pop_rejepoch', 'pop_subcomp', ...
-    'convertlocs'};
-if ~isempty(options.trainingEvents)
-    required{end + 1} = 'pop_epoch';
-end
-if ismember(algorithm, {'runica', 'picard'})
-    required{end + 1} = 'hnf_runica';
-end
-for index = 1:numel(required)
-    if exist(required{index}, 'file') ~= 2
-        error('nf_cleanic:MissingDependency', ...
-            'Required EEGLAB function %s was not found.', required{index});
-    end
-end
-if strcmp(algorithm, 'runamica15') && ...
-        (exist('pop_runamica', 'file') ~= 2 || exist('runamica15', 'file') ~= 2)
-    error('nf_cleanic:MissingAMICA', ...
-        'The AMICA plugin with pop_runamica.m and runamica15.m is required.');
-end
-if strcmp(algorithm, 'picard')
-    picardRequired = {'picard', 'picardo', 'picard_standard', 'whitening'};
-    for index = 1:numel(picardRequired)
-        if exist(picardRequired{index}, 'file') ~= 2
-            error('nf_cleanic:MissingPicard', ...
-                ['The complete Picard EEGLAB plugin is required for ' ...
-                'algorithm=''picard''; %s.m was not found. Install Picard ' ...
-                'through the EEGLAB Extension Manager.'], ...
-                picardRequired{index});
-        end
-    end
-    nf_assert_vendor_directory('picard', ...
-        {'picardo', 'picard_standard', 'whitening'});
-end
-if strcmp(method, 'iclabel')
-    if exist('pop_iclabel', 'file') ~= 2
-        error('nf_cleanic:MissingICLabel', ...
-            'The ICLabel EEGLAB plugin is required.');
-    end
-    if ~isempty(options.iclabelThresholds) && exist('pop_icflag', 'file') ~= 2
-        error('nf_cleanic:MissingICLabel', ...
-            'pop_icflag.m is required when iclabelThresholds are supplied.');
-    end
-elseif strcmp(method, 'nfadjust')
-    nativeRequired = {'nfADJUST', 'nf_adjust_core', ...
-        'nf_adjust_role_atlas'};
-    if isfield(options.adjustOptions, 'periodicRescue') && ...
-            logical(options.adjustOptions.periodicRescue)
-        nativeRequired = [nativeRequired nf_native_specparam_sources()];
-    end
-    nf_require_native_classifier_files(nativeRequired, method);
-elseif strcmp(method, 'nfadjustedadjust')
-    nativeRequired = {'hnf_ADJUST', 'hnf_compute_GD', 'hnf_compute_SED', ...
-        'hnf_compute_SAD', 'hnf_EM', 'hnf_trim_and_mean', ...
-        'hnf_trim_and_max', 'hnf_MARA_TF', 'hnf_mara_peaks', 'hnf_beall_horizontal', ...
-        'hnf_beall_blink', 'hnf_spatial_info_eyes', 'nf_specparam'};
-    nf_require_native_classifier_files(nativeRequired, method);
-elseif strcmp(method, 'adjustedadjust')
-    if exist('adjusted_ADJUST', 'file') ~= 2
-        error('nf_cleanic:MissingAdjustedAdjust', ...
-            ['adjusted_ADJUST.m from the official MADE distribution is ' ...
-            'required.']);
-    end
-elseif strcmp(method, 'adjust')
-    if exist('ADJUST', 'file') ~= 2
-        error('nf_cleanic:MissingAdjust', ...
-            'ADJUST.m from the official ADJUST plugin is required.');
-    end
-elseif strcmp(method, 'mara')
-    if exist('MARA', 'file') ~= 2
-        error('nf_cleanic:MissingMARA', ...
-            'MARA.m from the official MARA plugin is required.');
-    end
-    maraRequired = {'classify'};
-    for index = 1:numel(maraRequired)
-        if exist(maraRequired{index}, 'file') ~= 2
-            error('nf_cleanic:MissingMARADependency', ...
-                ['MARA requires %s.m and its associated MATLAB ' ...
-                'toolbox.'], maraRequired{index});
-        end
-    end
-    hasOptimizationFitter = exist('lsqcurvefit', 'file') == 2;
-    hasCurveFittingFitter = exist('fit', 'file') == 2 && ...
-        exist('fitoptions', 'file') == 2 && ...
-        exist('fittype', 'file') == 2;
-    hasStatisticsFitter = exist('NonLinearModel', 'class') == 8;
-    if ~hasOptimizationFitter && ~hasCurveFittingFitter && ...
-            ~hasStatisticsFitter
-        error('nf_cleanic:MissingMARAFitter', ...
-            ['Official MARA requires one released nonlinear-fit path: ' ...
-            'lsqcurvefit, the fit/fitoptions/fittype set, or NonLinearModel.']);
-    end
-elseif strcmp(method, 'faster')
-    fasterVendorRequired = {'component_properties', 'min_z', ...
-        'hurst_exponent'};
-    for index = 1:numel(fasterVendorRequired)
-        if exist(fasterVendorRequired{index}, 'file') ~= 2
-            error('nf_cleanic:MissingFASTER', ...
-                ['%s.m from the official FASTER distribution was not ' ...
-                'found.'], fasterVendorRequired{index});
-        end
-    end
-    fasterDependencies = {'eeg_getica', 'kurt', 'nanmean'};
-    for index = 1:numel(fasterDependencies)
-        if exist(fasterDependencies{index}, 'file') ~= 2
-            error('nf_cleanic:MissingFASTERDependency', ...
-                ['Official FASTER component_properties requires %s.m, ' ...
-                'which was not found on the MATLAB path.'], ...
-                fasterDependencies{index});
-        end
-    end
-end
-if strcmp(method, 'adjustedadjust')
-    companions = {'compute_GD_feat', 'computeSED_NOnorm', 'computeSAD', ...
-        'kurt', 'trim_and_mean', 'trim_and_max', 'EM', ...
-         'beall_horizontal', 'MARA_extract_time_freq_features', ...
-        'beall_blink_detection', 'Spatial_Info_eyes', 'spectopo', ...
-        'fitlm'};
-    for index = 1:numel(companions)
-        if exist(companions{index}, 'file') ~= 2
-            error('nf_cleanic:MissingAdjustedAdjustCompanion', ...
-                ['The MADE adjusted_ADJUST companion %s.m was not found. ' ...
-                'Add the complete adjusted_adjust_scripts folder to the path.'], ...
-                companions{index});
-        end
-    end
-    madeCompanions = {'beall_horizontal', 'MARA_extract_time_freq_features', ...
-        'beall_blink_detection', 'Spatial_Info_eyes'};
-    nf_assert_vendor_directory('adjusted_ADJUST', madeCompanions);
-    if exist('ADJUST', 'file') ~= 2
-        error('nf_cleanic:MissingAdjustedAdjustCompanion', ...
-            ['The official ADJUST plugin is required because MADE ships ' ...
-            'adjusted_ADJUST changes but reuses ADJUST feature functions.']);
-    end
-    adjustCompanions = {'compute_GD_feat', 'computeSED_NOnorm', ...
-        'computeSAD', 'trim_and_mean', 'trim_and_max', 'EM'};
-    nf_assert_vendor_directory('ADJUST', adjustCompanions);
-end
-if strcmp(method, 'adjust')
-    companions = {'compute_GD_feat', 'computeSED_NOnorm', 'computeSAD', ...
-        'kurt', 'trim_and_mean', 'trim_and_max', 'EM'};
-    for index = 1:numel(companions)
-        if exist(companions{index}, 'file') ~= 2
-            error('nf_cleanic:MissingAdjustCompanion', ...
-                ['The official ADJUST companion %s.m was not found. Add ' ...
-                'the complete ADJUST plugin folder to the path.'], ...
-                companions{index});
-        end
-    end
-    vendorCompanions = {'compute_GD_feat', 'computeSED_NOnorm', ...
-        'computeSAD', 'trim_and_mean', 'trim_and_max', 'EM'};
-    nf_assert_vendor_directory('ADJUST', vendorCompanions);
-end
-if strcmp(method, 'mara')
-    maraData = {'fv_training_MARA.mat', 'inv_matrix_icbm152.mat'};
-    maraPath = nf_resolved_path('MARA');
-    maraDirectory = fileparts(maraPath);
-    for index = 1:numel(maraData)
-        dataPath = fullfile(maraDirectory, maraData{index});
-        if exist(dataPath, 'file') ~= 2
-            error('nf_cleanic:MissingMARAData', ...
-                ['The MARA data file %s was not found beside MARA.m. Add ' ...
-                'the complete official MARA plugin folder to the path.'], ...
-                maraData{index});
-        end
-    end
-end
-if strcmp(method, 'faster')
-    nf_assert_vendor_directory('component_properties', ...
-        {'min_z', 'hurst_exponent'});
-end
-provenance = nf_classifier_provenance(method, options);
-end
-
-function nf_require_native_classifier_files(required, method)
-for index = 1:numel(required)
-    if exist(required{index}, 'file') ~= 2
-        error('nf_cleanic:MissingNativeAdjust', ...
-            ['Native classifier %s requires NeuroFreq function %s.m on ' ...
-            'the MATLAB path.'], method, required{index});
-    end
-end
-end
-
-function nf_assert_vendor_directory(entryName, companionNames)
-entryPath = which(entryName);
-entryDirectory = fileparts(entryPath);
-for index = 1:numel(companionNames)
-    companionPath = which(companionNames{index});
-    companionDirectory = fileparts(companionPath);
-    if ~nf_paths_equal(entryDirectory, companionDirectory)
-        error('nf_cleanic:MixedVendorCode', ...
-            ['%s resolves to %s, but companion %s resolves outside that ' ...
-            'vendor folder at %s. Reorder the MATLAB path so one complete ' ...
-            'official distribution supplies this implementation.'], ...
-            entryName, entryPath, companionNames{index}, companionPath);
-    end
-end
-end
-
 function equal = nf_paths_equal(firstPath, secondPath)
+% Compare canonical path text with the filesystem's case conventions.
 if ispc
     equal = strcmpi(firstPath, secondPath);
 else
@@ -2370,6 +2120,8 @@ end
 end
 
 function provenance = nf_classifier_provenance(method, options)
+% Describe the classifier, decision owner, parameters and visible entry points for
+% this run.
 provenance = struct();
 nativeMethod = ismember(method, {'nfadjust', 'nfadjustedadjust'});
 if nativeMethod
@@ -2448,36 +2200,19 @@ else
         'Cannot construct provenance for method %s.', method);
 end
 
-records = repmat(struct( ...
-    'name', '', ...
-    'path', '', ...
-    'sha256', ''), 1, numel(names));
-for index = 1:numel(names)
-    records(index).name = names{index};
-    records(index).path = nf_resolved_path(names{index});
-    records(index).sha256 = hnf_file_sha256(records(index).path);
-    if isempty(records(index).sha256)
-        error('nf_cleanic:VendorHashFailed', ...
-            ['Could not calculate a SHA-256 identity for %s at %s. ' ...
-            'The strict classifier contract was not satisfied.'], ...
-            names{index}, records(index).path);
-    end
-end
-
+records = hnf_preprocessing_sources(names);
 provenance.provider = provider;
 provenance.source = source;
-provenance.functions = records;
-if nativeMethod
-    provenance.release = '';
-else
-    provenance.release = nf_detect_vendor_release( ...
-        provider, records(1).path);
-end
+% Keep classifier-ledger fields compatible with records from earlier runs.
+provenance.functions = rmfield(records, {'release','commit','inputArity','outputArity'});
+provenance.release = '';
 provenance.parameters = parameters;
 provenance.checkedAt = datestr(now, 30); %#ok<TNOW1,DATST>
 end
 
 function names = nf_native_specparam_sources()
+% List the spectral-fitting entry points used when periodic component rescue is
+% requested.
 names = {'hnf_specparam_fit_compact', 'hnf_specparam_frequency_cache', ...
     'hnf_robust_ap_fit', 'hnf_simple_ap_fit', 'hnf_specparam_fixed_ap_fit', ...
     'hnf_gen_aperiodic', 'hnf_fit_peaks', 'hnf_fit_peak_guess', ...
@@ -2486,133 +2221,20 @@ names = {'hnf_specparam_fit_compact', 'hnf_specparam_frequency_cache', ...
 end
 
 function provenance = nf_removal_provenance()
+% Describe EEGLAB's component-subtraction entry independently of the classifier
+% decision.
 provenance = struct();
 provenance.contractLevel = 'vendor-primitive';
 provenance.provider = 'EEGLAB';
 provenance.entryPoint = 'pop_subcomp';
 provenance.decisionProvider = 'NeuroFreq';
-provenance.path = nf_resolved_path('pop_subcomp');
-provenance.sha256 = hnf_file_sha256(provenance.path);
-if isempty(provenance.sha256)
-    error('nf_cleanic:VendorHashFailed', ...
-        ['Could not calculate a SHA-256 identity for pop_subcomp at %s. ' ...
-        'The strict removal contract was not satisfied.'], ...
-        provenance.path);
-end
+provenance.path = which('pop_subcomp');
+provenance.sha256 = '';
 provenance.executed = false;
 end
 
-function pathValue = nf_resolved_path(functionName)
-resolved = hnf_which_all(functionName);
-if isempty(resolved)
-    error('nf_cleanic:MissingDependency', ...
-        'Required function %s was not found.', functionName);
-end
-if ischar(resolved)
-    if size(resolved, 1) > 1
-        resolved = cellstr(resolved);
-    else
-        resolved = {resolved};
-    end
-elseif isstring(resolved)
-    resolved = cellstr(resolved(:));
-elseif ~iscell(resolved)
-    resolved = {char(resolved)};
-end
-resolved = resolved(~cellfun(@isempty, resolved));
-normalized = resolved;
-if ispc
-    normalized = hnf_lower_labels(normalized);
-end
-[~, uniqueIndices] = unique(normalized, 'stable');
-resolved = resolved(sort(uniqueIndices));
-if numel(resolved) ~= 1
-    error('nf_cleanic:AmbiguousDependency', ...
-        ['%s resolves to multiple files. The classifier contract requires ' ...
-        'one unambiguous implementation. Resolved files: %s'], ...
-        functionName, strjoin(resolved, ' | '));
-end
-pathValue = resolved{1};
-if exist(pathValue, 'file') ~= 2
-    error('nf_cleanic:InvalidDependencyPath', ...
-        '%s did not resolve to a readable source file.', functionName);
-end
-end
-
-function release = nf_detect_vendor_release(provider, entryPath)
-release = '';
-directory = fileparts(entryPath);
-if strcmp(provider, 'ADJUST')
-    pluginFile = fullfile(directory, 'eegplugin_adjust.m');
-    release = nf_extract_release(pluginFile, ...
-        'ADJUST([0-9]+(?:\.[0-9]+)+)');
-elseif strcmp(provider, 'FASTER')
-    guiFile = fullfile(directory, 'FASTER_GUI.m');
-    release = nf_extract_release(guiFile, ...
-        'FASTER_version\s*=\s*''([^'']+)''');
-elseif strcmp(provider, 'ICLabel')
-    pluginFiles = dir(fullfile(directory, 'eegplugin_iclabel.m'));
-    if ~isempty(pluginFiles)
-        release = nf_extract_release( ...
-            fullfile(directory, pluginFiles(1).name), ...
-            '[Vv]ersion[^0-9]*([0-9]+(?:\.[0-9]+)+)');
-    end
-end
-if isempty(release)
-    [~, directoryName] = fileparts(directory);
-    token = regexp(directoryName, ...
-        '([0-9]+(?:\.[0-9]+)+(?:[A-Za-z][0-9A-Za-z.-]*)?)', ...
-        'tokens', 'once');
-    if ~isempty(token)
-        release = token{1};
-    end
-end
-end
-
-function release = nf_extract_release(filePath, expression)
-release = '';
-if exist(filePath, 'file') ~= 2
-    return
-end
-try
-    contents = fileread(filePath);
-    token = regexp(contents, expression, 'tokens', 'once');
-    if ~isempty(token)
-        release = token{1};
-    end
-catch
-    release = '';
-end
-end
-
-function EEG = nf_ensure_event_fields(EEG)
-if ~isfield(EEG, 'event')
-    EEG.event = [];
-end
-if ~isfield(EEG, 'urevent')
-    EEG.urevent = [];
-end
-if ~isfield(EEG, 'setname') || ...
-        ~(ischar(EEG.setname) || ...
-        (isstring(EEG.setname) && isscalar(EEG.setname))) || ...
-        isempty(strtrim(char(EEG.setname)))
-    EEG.setname = 'nf_dataset';
-else
-    EEG.setname = char(EEG.setname);
-end
-end
-
-function events = nf_pop_epoch_events(events)
-if isstring(events)
-    events = cellstr(events);
-elseif ischar(events)
-    events = {events};
-elseif isnumeric(events)
-    events = num2cell(events);
-end
-end
-
 function EEG = nf_prepare_training_events(EEG)
+% Prepare event markers used to construct the ICA training epochs.
 if ~isfield(EEG, 'event') || isempty(EEG.event) || ...
         ~isstruct(EEG.event) || ~isfield(EEG.event, 'type') || ...
         ~isfield(EEG.event, 'latency')
@@ -2663,7 +2285,8 @@ EEG.event = EEG.event(eventOrder);
 end
 
 function indices = nf_matching_event_indices(EEG, requested)
-requestedValues = nf_pop_epoch_events(requested);
+% Find recording event indices matching the supplied event types.
+requestedValues = hnf_pop_epoch_events(requested);
 if isempty(requestedValues) || ~isfield(EEG, 'event') || ...
         isempty(EEG.event) || ~isfield(EEG.event, 'type')
     error('nf_cleanic:MissingTrainingEvents', ...
@@ -2733,6 +2356,7 @@ indices = sort(unique([matched{:}]));
 end
 
 function info = nf_empty_overlap_info()
+% Allocate the overlap report for training epochs before any comparison.
 info = struct();
 info.checked = false;
 info.hasOverlap = false;
@@ -2745,6 +2369,8 @@ end
 
 function info = nf_training_epoch_overlap(sourceLatencies, acceptedIndices, ...
         limits, samplingRate)
+% Identify overlaps between training-epoch sample intervals using their positions
+% in the continuous recording.
 info = nf_empty_overlap_info();
 info.checked = true;
 acceptedIndices = reshape(double(acceptedIndices), 1, []);
@@ -2792,6 +2418,8 @@ info.overlappingAcceptedPositions = find(overlappingOriginalOrder);
 end
 
 function nf_validate_options(EEG, method, algorithm, aggressive, options)
+% Check the selected method's settings against the actual input recording before
+% modifying data.
 if ~nf_is_logical_scalar(aggressive)
     error('nf_cleanic:InvalidAggressiveFlag', ...
         'aggressive must be a logical scalar.');
@@ -2880,6 +2508,7 @@ end
 end
 
 function nf_validate_mara_input(EEG)
+% Check the montage and ICA input assumptions required by MARA.
 if EEG.srate < 100
     error('nf_cleanic:MARASamplingRate', ...
         ['Official MARA expects input sampled at least at 100 Hz before its ' ...
@@ -2908,6 +2537,8 @@ end
 end
 
 function nf_validate_report_path(reportFile)
+% Check a requested classifier report path before creating or replacing its
+% output.
 [directory, ~, ~] = fileparts(reportFile);
 if isempty(directory)
     directory = pwd;
@@ -2927,6 +2558,7 @@ delete(testFile);
 end
 
 function nf_remove_temporary_report(reportFile, temporaryReport)
+% Delete only a classifier report created for temporary internal use.
 if temporaryReport && exist(reportFile, 'file') == 2
     try
         delete(reportFile);
@@ -2936,6 +2568,8 @@ end
 end
 
 function nf_close_new_figures(figuresBefore)
+% Close figures created during classification while preserving the figures that
+% were already open.
 figuresAfter = findall(0, 'Type', 'figure');
 newFigures = setdiff(figuresAfter, figuresBefore);
 for index = 1:numel(newFigures)
@@ -2946,6 +2580,7 @@ end
 end
 
 function nf_remove_temporary_directory(directory)
+% Remove the classifier's temporary workspace after releasing its files.
 if exist(directory, 'dir') == 7
     try
         rmdir(directory, 's');
@@ -2955,12 +2590,13 @@ end
 end
 
 function EEG = nf_normalize_locations(EEG)
+% Complete available channel-location representations for the selected montage.
 hasCartesian = true;
 hasTopographic = true;
 for index = 1:numel(EEG.chanlocs)
-    hasCartesian = hasCartesian && nf_has_xyz(EEG.chanlocs(index));
+    hasCartesian = hasCartesian && hnf_has_xyz(EEG.chanlocs(index));
     hasTopographic = hasTopographic && ...
-        nf_has_topography(EEG.chanlocs(index));
+        hnf_has_topography(EEG.chanlocs(index));
 end
 if hasCartesian
     EEG.chanlocs = convertlocs(EEG.chanlocs, 'cart2all');
@@ -2974,28 +2610,8 @@ end
 nf_validate_locations(EEG.chanlocs);
 end
 
-function valid = nf_has_xyz(chanloc)
-valid = isfield(chanloc, 'X') && isfield(chanloc, 'Y') && ...
-    isfield(chanloc, 'Z');
-if ~valid
-    return
-end
-coordinates = [chanloc.X chanloc.Y chanloc.Z];
-valid = isnumeric(coordinates) && isreal(coordinates) && ...
-    numel(coordinates) == 3 && all(isfinite(coordinates)) && ...
-    norm(double(coordinates)) > 0;
-end
-
-function valid = nf_has_topography(chanloc)
-valid = isfield(chanloc, 'theta') && isfield(chanloc, 'radius') && ...
-    isnumeric(chanloc.theta) && isreal(chanloc.theta) && ...
-    isscalar(chanloc.theta) && isfinite(chanloc.theta) && ...
-    isnumeric(chanloc.radius) && isreal(chanloc.radius) && ...
-    isscalar(chanloc.radius) && isfinite(chanloc.radius) && ...
-    chanloc.radius >= 0;
-end
-
 function nf_validate_eeg_for_skip(EEG)
+% Check the minimum dataset contract for skipping component fitting and removal.
 required = {'data', 'srate', 'nbchan', 'pnts', 'trials', ...
     'chanlocs', 'xmin', 'xmax'};
 if ~isstruct(EEG) || numel(EEG) ~= 1
@@ -3021,6 +2637,8 @@ end
 end
 
 function nf_validate_locations(chanlocs)
+% Check the coordinates used by the selected spatial method before interpolation
+% or classification.
 coordinates = zeros(numel(chanlocs), 3);
 labels = cell(1, numel(chanlocs));
 for index = 1:numel(chanlocs)
@@ -3033,8 +2651,8 @@ for index = 1:numel(chanlocs)
             'Every ICA channel must have a nonempty scalar-text label.');
     end
     labels{index} = char(chanlocs(index).labels);
-    if ~nf_has_xyz(chanlocs(index)) || ...
-            ~nf_has_topography(chanlocs(index))
+    if ~hnf_has_xyz(chanlocs(index)) || ...
+            ~hnf_has_topography(chanlocs(index))
         error('nf_cleanic:MissingChannelCoordinates', ...
             'Channel %s lacks complete classifier geometry.', labels{index});
     end
@@ -3060,6 +2678,8 @@ end
 end
 
 function nf_validate_continuous_eeg(EEG)
+% Require consistent dimensions and sampling information for continuous-data ICA
+% processing.
 if ~isstruct(EEG) || numel(EEG) ~= 1 || ~isfield(EEG, 'data') || ...
         ~isfield(EEG, 'srate') || ~isfield(EEG, 'nbchan') || ...
         ~isfield(EEG, 'pnts') || ~isfield(EEG, 'trials') || ...
@@ -3095,6 +2715,8 @@ end
 end
 
 function present = nf_contains_boundary_event(EEG)
+% Identify EEGLAB boundary markers before constructing training or analysis epochs
+% across a discontinuity.
 present = false;
 if ~isfield(EEG, 'event') || isempty(EEG.event) || ...
         ~isfield(EEG.event, 'type')
@@ -3111,72 +2733,61 @@ end
 end
 
 function valid = nf_is_text(value)
+% Accept a row of text or a scalar string as an option name or label.
 valid = ischar(value) || (isstring(value) && isscalar(value));
 end
 
 function valid = nf_is_text_or_empty(value)
+% Accept omitted text options and scalar text values.
 valid = isempty(value) || nf_is_text(value);
 end
 
 function valid = nf_is_events(value)
+% Accept the event type containers that can be mapped into EEGLAB epoch selectors.
 valid = isempty(value) || ischar(value) || isstring(value) || ...
     isnumeric(value) || iscell(value);
 end
 
 function valid = nf_is_limits_or_empty(value)
+% Accept omitted limits or a pair of ordered endpoints.
 valid = isempty(value) || nf_is_increasing_pair(value);
 end
 
 function valid = nf_is_scalar_struct(value)
+% Require a single structure so field reads have one value each.
 valid = isstruct(value) && isscalar(value);
 end
 
 function valid = nf_is_positive_scalar(value)
+% Test whether a scalar option falls strictly above zero.
 valid = isnumeric(value) && isscalar(value) && isfinite(value) && value > 0;
 end
 
 function valid = nf_is_positive_integer(value)
+% Accept positive whole-number counts and indices.
 valid = nf_is_positive_scalar(value) && value == round(value);
 end
 
 function valid = nf_is_nonnegative_integer(value)
+% Accept zero and positive whole-number counts.
 valid = isnumeric(value) && isscalar(value) && isfinite(value) && ...
     value >= 0 && value == round(value);
 end
 
 function valid = nf_is_increasing_pair(value)
+% Check that two endpoints appear in ascending order.
 valid = isnumeric(value) && numel(value) == 2 && all(isfinite(value)) && ...
     value(1) < value(2);
 end
 
 function valid = nf_is_fraction(value)
+% Check a proportion against the allowed unit interval.
 valid = isnumeric(value) && isscalar(value) && isfinite(value) && ...
     value >= 0 && value < 1;
 end
 
 function valid = nf_is_logical_scalar(value)
+% Test the flag representation accepted by this parser.
 valid = (islogical(value) || isnumeric(value)) && isscalar(value) && ...
     ismember(value, [0 1]);
-end
-
-function valid = nf_is_iclabel_thresholds(value)
-if isempty(value)
-    valid = true;
-    return
-end
-valid = isnumeric(value) && isequal(size(value), [7 2]);
-if ~valid
-    return
-end
-for row = 1:7
-    pair = value(row, :);
-    if all(isnan(pair))
-        continue
-    end
-    if any(~isfinite(pair)) || pair(1) < 0 || pair(2) > 1 || ...
-            pair(1) > pair(2)
-        valid = false;
-        return
-    end
-end
 end

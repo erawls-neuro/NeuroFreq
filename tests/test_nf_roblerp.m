@@ -1,5 +1,8 @@
 function test_nf_roblerp()
 % Stress the same interpolation used in type-7 quantiles and TF resampling.
+%
+% Use adversarial endpoint scales and interpolation fractions where the final value
+% remains representable.
 root=fileparts(fileparts(mfilename('fullpath')));
 saved=path; cleanup=onCleanup(@()path(saved)); %#ok<NASGU>
 addpath(root,fullfile(root,'helpers','robustarithmetic'));

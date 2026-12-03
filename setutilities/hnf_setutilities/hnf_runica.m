@@ -502,12 +502,6 @@ else
 end
 switch lower(g.icatype)
     case 'runica' 
-        % make sure we are using the correct ICA function
-        runicaCurrentLoc = fileparts(which('runica'));
-        runicaDesiredLoc = fullfile(fileparts(fileparts(which('pop_runica'))), 'sigprocfunc');
-        if ~isequal(runicaCurrentLoc, runicaDesiredLoc)
-            addpath(runicaDesiredLoc); % put back to the beginning of the path
-        end
         try 
             if ismatlab && inputCount < 2, g.options = {  g.options{:}, 'interrupt', 'on' }; end
         catch, end
@@ -646,7 +640,7 @@ end
 if strcmpi(g.reorder,'on')
     % Component projection energy is the squared norm of its mixing column
     % times the squared norm of its activation across all observations.
-    activations = (EEG.icaweights*EEG.icasphere)*EEG.data(EEG.icachansind,:);
+    activations = nf_compute('mtimes', EEG.icaweights*EEG.icasphere, EEG.data(EEG.icachansind,:));
     energy = sum(EEG.icawinv.^2,1) .* sum(activations.^2,2).';
     [~,windex] = sort(energy,'descend');
     EEG.icaweights = EEG.icaweights(windex,:);
@@ -704,12 +698,16 @@ return;
 %We use the entire data instead of only the first 3000 points%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 function tmprank = getrank(data)
+% Estimate ICA rank from the entire channels-by-samples block. Pass the
+% continuous-data flag to the shared rank estimator.
     tmprank = hnf_ica_rank(data,false);
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%Alternate rank calculation complete%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%    
             
 function EEG = update_datafield(EEG)
+% Prepare the EEGLAB structure for saving without resident sample data. Retain the
+% external data filename when present and clear cached ICA activations.
     if ~isfield(EEG, 'datfile'), EEG.datfile = ''; end
     if ~isempty(EEG.datfile)
         EEG.data = EEG.datfile;

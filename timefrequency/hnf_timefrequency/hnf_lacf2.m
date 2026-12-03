@@ -1,6 +1,10 @@
 function lacf = hnf_lacf2(x, varargin)
 % lacf2 -- Type II local autocorrelation function (positive lags only)
-%          Optionally uses lacf2_mex if present.
+% Optionally uses the locally admitted hnf_lacf2_mex kernel.
+%
+% For N input samples, row k contains conj(x(t))*x(t+k-1). The output has
+% mlag rows and N columns. Lags past the right edge are zero. mlag defaults
+% to N. Complex inputs retain the phase of the forward lag product.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 
@@ -19,13 +23,12 @@ if mlag > N
     error('mlag must be <= length(x).');
 end
 
-if exist('hnf_lacf2_mex','file')==3 && ...
-        (isempty(which('hnf_mex_available')) || hnf_mex_available('hnf_lacf2_mex'))
+if hnf_mex_available('hnf_lacf2_mex')
     try
         lacf = hnf_lacf2_mex(x,double(mlag));
         return
     catch err
-        if isempty(which('hnf_mex_load_error')) || ~hnf_mex_load_error(err), rethrow(err); end
+        if ~hnf_mex_load_error(err), rethrow(err); end
     end
 end
 

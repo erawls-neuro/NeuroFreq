@@ -1,4 +1,7 @@
 function [mu, iterations, converged, zeroScale, usedCount] = stat_location(a, valid, opts)
+% Compute one location per column from the valid-observation mask using the
+% requested estimator. Provide used counts and per-column convergence
+% information for iterative or trimmed estimates.
 count = sum(valid,1); usedCount = count;
 iterations = zeros(1,size(a,2));
 converged = true(1,size(a,2)); zeroScale = false(1,size(a,2));

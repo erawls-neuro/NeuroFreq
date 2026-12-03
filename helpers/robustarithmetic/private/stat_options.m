@@ -1,4 +1,7 @@
 function opts = stat_options(opts, defaults)
+% Fill omitted statistical options and validate any nonfinite or overflow
+% policies against the accepted names. Mutually different statistical
+% estimators supply their own default structures.
 % Private option validation; unknown fields are errors, never silent typos.
 if isempty(opts), opts = struct; end
 if ~isstruct(opts) || ~isscalar(opts)

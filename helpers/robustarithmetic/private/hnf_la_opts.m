@@ -1,4 +1,7 @@
 function o = hnf_la_opts(o, defaults)
+% Merge linear-algebra defaults with the caller's options, retaining the
+% supplied policy values. A misspelled field would change the scientific
+% operation and raises an error.
 % Internal: strict options, to catch misspelled scientific controls.
 if nargin < 1 || isempty(o), o = struct; end
 if ~isstruct(o) || ~isscalar(o)

@@ -1,4 +1,7 @@
 function tf = hnf_stats_layout(tf, varargin)
+% Standardize nf_aggregate average sets. Order flattened subject-condition
+% rows, verify one value per subject and condition, then move subjects first
+% in each measure.
 % Convert the stacked condition observations produced by nf_aggregate('avg')
 % into subject x channel x frequency x time x condition. Use the stored row
 % keys, so reordering the observations cannot change the subject pairing.
@@ -30,7 +33,7 @@ for j = 1:numel(names)
         if size(x,4) ~= n*k
             error('NeuroFreq:AverageLayout','%s does not match trial_subjectindex.',name);
         end
-        tf.(name) = permute(reshape(x(:,:,:,order), ...
+        tf.(name) = hnf_arithmetic_compute('permute',reshape(x(:,:,:,order), ...
             [size(x,1),size(x,2),size(x,3),n,k]),[4 1 2 3 5]);
     end
 end

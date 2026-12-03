@@ -1,10 +1,17 @@
 function data = hnf_tf_input(data, Fs, varargin)
 % A vector represents one sensor; a matrix is sensors x time. Trials always
 % occupy dimension 3 and must never share a filter or convolution boundary.
+%
+% Fs must be finite and positive. Reject sparse data, extra axes, or records
+% with fewer than two samples. Integer inputs become floating point. A CPU
+% reference profile gathers any resident GPU data before the transform.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 if ~isempty(varargin)
     [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,0); %#ok<NASGU>
+end
+if isa(data,'gpuArray') && ~nf_compute('enabled')
+    data = gather(data);
 end
 if isa(data,'gpuArray')
     if isempty(data) || issparse(data) || ~any(strcmp(classUnderlying(data), ...

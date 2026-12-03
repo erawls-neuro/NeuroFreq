@@ -1,4 +1,7 @@
 function [eh, count, grid, neighbours, parallel, corrMode] = hnf_tfce_options(data, chanlocs, varargin)
+% Read the grid/channel adjacency, number of draws, extent/height weights,
+% parallel flag and correlation layout. Derive channel neighbours from
+% chanlocs only for channel-based tests without supplied neighbours.
 % Shared option contract for correlation and GLM maps.
 % 'arithmetic','robust' or 'arithmetic','standard' selects the arithmetic used throughout this call.
 [varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>

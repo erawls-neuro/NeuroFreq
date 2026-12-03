@@ -3,12 +3,36 @@ function test_nf_timefrequency()
 % Add NeuroFreq and its source folders, then call test_nf_timefrequency.
 % Signal Processing Toolbox (or Octave signal) is needed for the filter
 % checks. MATLAB Wavelet Toolbox and a compiled MEX are checked when present.
+%
+% Compare public transforms against analytic signals and independently evaluated
+% distributions. Exercise the compiled route when matching kernels are available.
 here = fileparts(fileparts(mfilename('fullpath')));
 savePath = path;
 restore = onCleanup(@() path(savePath)); %#ok<NASGU>
 addpath(fullfile(here,'helpers','robustarithmetic'));
 addpath(here, fullfile(here,'timefrequency'), fullfile(here,'timefrequency','hnf_timefrequency'), ...
     fullfile(here,'setutilities','hnf_setutilities'));
+
+% The CPU reference configuration must override a legacy explicit device
+% request before initializing MATLAB's GPU runtime. Compare complete outputs.
+scope = nf_compute('cpuScope');
+assert(~nf_compute('enabled'));
+sample = cos((0:63)*pi/8);
+reference = nf_dcwt(sample,64,4,3,false,'cpu');
+priorWarning = warning('query','nf_dcwt:GPUUnavailable');
+warningGuard = onCleanup(@() warning(priorWarning)); %#ok<NASGU>
+warning('off','nf_dcwt:GPUUnavailable');
+requested = nf_dcwt(sample,64,4,3,false,'gpu');
+assert(strcmp(requested.executionEnvironment,'cpu') && isequaln(reference,requested));
+coeff = complex(reshape(sample,16,4),reshape(fliplr(sample),16,4));
+host = nf_cpm(coeff,'ExecutionEnvironment','cpu','Verbosity','silent');
+requested = nf_cpm(coeff,'ExecutionEnvironment','gpu','Verbosity','silent');
+assert(strcmp(requested.executionEnvironment,'cpu') && isequaln(host,requested));
+eegInput = eeg(sample,64);
+host = nf_tftransform(eegInput,'method','stft','ExecutionEnvironment','cpu');
+requested = nf_tftransform(eegInput,'method','stft','ExecutionEnvironment','gpu');
+assert(isequaln(host,requested));
+clear scope warningGuard
 
 % All three linear methods must act independently on each trial. An impulse
 % at the last sample of trial 1 must never appear in a silent trial 2.
@@ -217,6 +241,8 @@ fprintf('All available time-frequency reference checks passed.\n');
 end
 
 function result = direct_distribution(x,nfft,w,binomial)
+% Evaluate the lagged quadratic distribution directly at each sample and frequency,
+% with optional binomial smoothing independent of the production kernel.
 N = numel(x);
 result = zeros(nfft,N);
 for t = 1:N
@@ -236,6 +262,8 @@ result = result/nfft;
 end
 
 function EEG = eeg(x,Fs)
+% Construct a minimal EEG structure from channel-by-sample input and a sampling rate
+% in Hz. The fixture supplies EEGLAB time coordinates in milliseconds.
 EEG.data = x;
 EEG.nbchan = size(x,1);
 EEG.srate = Fs;
@@ -246,6 +274,8 @@ EEG.chanlocs = [];
 end
 
 function close_to(actual,expected,tolerance)
+% Require the scientific reference shape and check the largest elementwise absolute
+% discrepancy against the supplied tolerance.
 assert(isequal(size(actual),size(expected)), 'Reference comparison shape mismatch');
 difference = max(abs(actual(:)-expected(:)));
 assert(difference <= tolerance, 'Reference discrepancy %.10g exceeds %.10g',difference,tolerance);

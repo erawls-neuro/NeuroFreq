@@ -1,4 +1,7 @@
 function X = hnf_la_rescale(X, numerator, denominator)
+% Restore the solution units by multiplying by numerator/denominator. Split
+% factors into mantissa and exponent so a representable result can survive
+% an out-of-range intermediate ratio.
 % Internal: X*numerator/denominator without overflowing the scalar ratio.
 [fn,en] = log2(double(numerator));
 [fd,ed] = log2(double(denominator));

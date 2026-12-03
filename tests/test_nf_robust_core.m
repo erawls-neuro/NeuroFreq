@@ -1,9 +1,14 @@
 function test_nf_robust_core()
 % Scale tests exercise the public functions through the scoped entry point.
+%
+% Enter through nf_run so nested numerical calls use the same provider and arithmetic
+% scope as an ordinary analysis.
 nf_run(@check_core);
 end
 
 function check_core()
+% Exercise known answers at realmax, subnormal scales and nonfinite inputs and compare
+% representable finite outputs with their references.
 R=realmax; tiny=realmin*eps;
 assert(isequaln(hnf_robdiv([NaN;Inf;2],[3,0]),[0 0;0 0;2/3 0]));
 assert(isinf(hnf_robdiv(R,tiny)));

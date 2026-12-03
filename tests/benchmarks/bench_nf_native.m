@@ -2,6 +2,9 @@ function bench_nf_native(root,bin,profileFile)
 % Compare the same revised public functions under matched native policies.
 % bin contains ABI-local binaries built by build_nf_bench_kernels(root,bin).
 % Timings exclude fixture construction and numerical comparisons.
+%
+% Supply profileFile to write tab-separated profiling data for the measured functions
+% and call counts.
 if nargin<3, profileFile=''; end
 fid=-1;
 if ~isempty(profileFile)
@@ -87,6 +90,8 @@ fprintf('LARGE plateau 64x32x256 voxels=%d %.6fs abs_error=%.4g\n',numel(x),seco
 end
 
 function measure(label,fn,control,candidate,n,kernel,fid)
+% Warm and time the public workload under both kernel policies, then compare the
+% extracted numeric results before reporting the timings.
 times=zeros(2,n);
 for rep=0:n
     for mode=1+mod((0:1)+rep,2)
@@ -115,6 +120,8 @@ med=median(times,2);fprintf('%s   %.7f -> %.7f   %.3fx   max_abs %.8g; raw %s\n'
 end
 
 function v=compare_fields(result)
+% Flatten the scientifically relevant result fields so different public result
+% structures can share the comparison logic.
 if ~isstruct(result), v=result(:); return; end
 if isfield(result,'aperiodicParms')
     v=[result.aperiodicParms(:); result.modelFit(:); result.MAE; result.RSquare];
@@ -131,6 +138,8 @@ end
 end
 
 function restore(p,r,policy,threads)
+% Restore the caller's thread setting, kernel policy, random stream and search path
+% after timing.
 hnf_mex_available('scope',policy); rng(r);
 if ~isempty(threads),fftw('threads',threads);end
 path(p);

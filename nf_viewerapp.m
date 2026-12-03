@@ -2,12 +2,18 @@ function fig = nf_viewerapp(TF,varargin)
 % NF_VIEWERAPP  Explore a NeuroFreq TF structure in a regular Octave figure.
 %   fig = nf_run('nf_viewerapp',TF,'phase');
 %   fig = nf_viewerapp(TF,mode,colormap,'arithmetic','standard');
-% Modes and the optional colormap have the same meanings as in nf_viewerapp.
+% The mode selects 'power', 'phase', 'itpc', 'shap', 'sprint', 'cpm', 'erp' or
+% 'stat'. The default is 'stat' for a TF with tstat and 'power' otherwise.
+% Supply a colormap name or RGB matrix. Octave defaults to viridis.
 % Click the TF map to pick a time/frequency bin, or a site to pick a sensor.
 % Arrows step through time/frequency. A/D select a sensor, Z/X an observation.
 % M/N find the global maximum/minimum; Shift+M/N restrict the search to the
 % current sensor. L toggles the log-frequency axis, C toggles the crosshairs.
 % In a noninteractive graphics toolkit only the plot is available.
+%
+% The figure's NeuroFreqSelection app data stores one-based channel, frequency, time
+% and observation indices. Navigation updates the TF plane and the scalp values using
+% the same selection.
 [args,~,arithmetic] = nf_viewer_options(varargin,2);
 [mode,palette] = args{:};
 if isempty(palette), palette = 'viridis'; end
@@ -53,6 +59,8 @@ catch err
 end
 
     function navigate(~,event)
+    % Translate keyboard input into selection-index changes, clamp each index to the
+    % data extent, and refresh linked panels.
         switch lower(event.Key)
             case 'rightarrow', selection(3) = selection(3)+1;
             case 'leftarrow', selection(3) = selection(3)-1;
@@ -85,6 +93,8 @@ end
     end
 
     function pickBin(~,~)
+    % Convert the map click to the nearest stored frequency and time using the actual
+    % axis coordinates, then redraw both views.
         p = get(tf,'CurrentPoint');
         [~,selection(2)] = min(abs(data.f-p(1,2)));
         [~,selection(3)] = min(abs(data.t-p(1,1)));
@@ -92,11 +102,15 @@ end
     end
 
     function pickSite(source,~)
+    % Read the channel index stored on the selected scalp marker and display that
+    % channel's TF plane.
         selection(1) = get(source,'UserData');
         redraw();
     end
 
     function redraw()
+    % Extract a frequency-by-time plane and the channel values at the selected bin,
+    % update limits and labels, and publish the figure's current indices.
         s = selection(1); fi = selection(2); ti = selection(3); o = selection(4);
         plane = reshape(data.ctf(s,:,:,o),count(2),count(3));
         cla(tf); hold(tf,'on');
@@ -136,6 +150,9 @@ end
 
 function drawScalp(ax,locs,values,pillow,angular,selected,pick,robust)
 % EEGLAB polar coordinates use theta=0 at the nose and +90 to the right.
+%
+% Use the chosen electrode coordinate convention and attach the input channel index to
+% each clickable marker.
 if pillow, first = 'X'; second = 'Y'; else, first = 'theta'; second = 'radius'; end
 x = nan(size(values)); y = x;
 for c = 1:numel(values)

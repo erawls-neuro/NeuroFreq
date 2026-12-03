@@ -5,6 +5,10 @@ function parm_spec = hnf_specparam_fit(spec, freqs, options, varargin)
 % nf_specparam. Repeated TF callers should use
 % hnf_specparam_fit_compact to avoid constructing fields they immediately
 % discard.
+%
+% The returned structure retains the original input spectrum and fitted
+% log10 components, peak parameters, MAE and squared Pearson correlation.
+% Options are the validated single-spectrum options from nf_specparam.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 

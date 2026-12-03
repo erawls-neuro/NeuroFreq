@@ -1,4 +1,7 @@
 function [raw, valid, usedCount] = stat_transform(raw, valid, method, fraction)
+% Select the central rows for trimming or clamp observations to the
+% requested empirical cut points for winsorization. Return both the retained
+% mask and effective counts.
 % Trim/winsorize in original units, then the caller chooses arithmetic scale.
 count = sum(valid,1);
 if strcmp(method,'trim')

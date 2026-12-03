@@ -7,12 +7,17 @@ function ys = hnf_expo_function(freqs, params, varargin)
 %           Input x-axis values.
 %       params : 1x3 array (offset, knee, exp)
 %           Parameters (offset, knee, exp) that define Lorentzian function:
-%           y = 10^offset * (1/(knee + x^exp))
+%           ys = offset - log10(abs(knee) + freqs.^exponent)
 %
 %       Returns
 %       -------
 %       ys :    1xn array
 %           Output values for exponential function.
+%
+% freqs is positive Hz, params is [offset,knee,exponent] and ys is log10
+% power. The optional cached vector is the natural logarithm of freqs.
+% Robust mode evaluates the denominator in log space over difficult exponent
+% ranges.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 

@@ -1,5 +1,7 @@
 # Running NeuroFreq in GNU Octave
 
+The line-level evidence and measured inventories in this directory refer to the arithmetic/Octave review of the earlier release. The [development audit](../deployment/audit.md) tracks the current source and runtime changes.
+
 Add the repository root to the Octave path. A self-contained analysis can run immediately. From that folder:
 
 ```matlab

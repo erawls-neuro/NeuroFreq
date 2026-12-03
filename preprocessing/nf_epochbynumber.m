@@ -88,6 +88,8 @@ com = sprintf('EEG = nf_epochbynumber(EEG, [%s], %.12g, %.12g);', ...
 end
 
 function value = nf_subset_trial_metadata(value, indices, originalTrials, fieldName)
+% Subset trial-aligned behavior and auxiliary metadata with the same epoch indices
+% as EEG.data.
 if isa(value, 'table')
     if height(value) ~= originalTrials
         error('nf_epochbynumber:MetadataMismatch', ...
@@ -120,6 +122,8 @@ error('nf_epochbynumber:MetadataMismatch', ...
 end
 
 function nf_validate_epoched_eeg(EEG)
+% Check that data dimensions agree with the epoch count before indexing the trial
+% axis.
 if ~isstruct(EEG) || numel(EEG) ~= 1 || ~isfield(EEG, 'data') || ...
         ~isfield(EEG, 'trials') || ~isfield(EEG, 'pnts') || ...
         ~isfield(EEG, 'xmin') || ~isfield(EEG, 'xmax')

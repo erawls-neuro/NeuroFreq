@@ -1,6 +1,9 @@
 function result = bench_nf_signal()
 % Warm, single-process benchmarks of TF, spectral and PAC public work.
 % Add NeuroFreq source paths and optionally a freshly built native directory.
+%
+% Returns measured timings for the generated signal fixtures. Hardware and runtime
+% settings affect these end-to-end results.
 oldRng = rng;
 restore = onCleanup(@() rng(oldRng)); %#ok<NASGU>
 rng(431);

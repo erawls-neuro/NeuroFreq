@@ -1,5 +1,8 @@
 function test_nf_octave_tfce()
 % Known midpoint integrals for connected/disconnected, mixed-sign maps.
+%
+% Include the sign and connectivity of the integrated cluster statistic in each
+% fixture rather than checking magnitudes alone.
 root = fileparts(fileparts(mfilename('fullpath')));
 p = path;
 addpath(fullfile(root,'statistics','hnf_statistics'), ...
@@ -87,6 +90,8 @@ fprintf('TFCE signed 2D/3D integrals and adjacency checks passed.\n');
 end
 
 function check_modes(fn)
+% Compare both arithmetic modes on signed maps and exercise the handling of tiny
+% nonzero values.
 for robust = [false true]
     value = fn([1 -1],1,[1 0],robust);
     assert(max(abs(value-[1 -1]))<1e-14);
@@ -104,10 +109,14 @@ assert(isequal(fn(x,1,[1 0],false),x));
 end
 
 function restore_state(p,state,policy)
+% Restore the MEX selection scope, random state and search path after testing
+% interpreted and compiled routes.
 hnf_mex_available('scope',policy); rng(state); path(p);
 end
 
 function check_extremes(fn)
+% Use analytic limiting values to test subnormal, zero and infinite results from
+% extreme TFCE exponents and amplitudes.
 v = fn(ones(1,8)*1e-107,1,[1 2]);
 assert(all(v/(realmin*eps) == 540));
 v = fn(ones(1,2)*2^-1000,1,[2000 0]);

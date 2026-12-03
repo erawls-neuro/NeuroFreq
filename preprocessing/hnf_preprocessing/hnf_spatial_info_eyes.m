@@ -4,6 +4,10 @@ function ICs_to_keep = hnf_spatial_info_eyes(blinks, eye_electrodes, topog, chan
 % Note: this function was rewritten in large part by Eric Rawls 9/2026.
 % Check intended use case before applying.
 %
+%
+% Return candidate ICs retained on the basis of activation spreading beyond ocular
+% regions. Evaluate absolute standardized map magnitude so flipping ICA sign preserves
+% the spatial decision.
 
 %define variables
 % Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.

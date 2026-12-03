@@ -6,8 +6,8 @@ function [EEG, info] = nf_badchans(EEG, varargin)
 % METHOD is 'faster' (default), 'cleanrawdata', 'prep', 'happeer',
 % 'eeglab', or 'none'. HAPPE+ER may also be written as 'HAPPE+ER'.
 % Named vendor methods execute their resolved MATLAB entry points and
-% record the resolved files, observed signatures, versions, commits,
-% and SHA-256 hashes without assuming an upstream release identity.
+% record the active provider paths. NF initialization checks deployment
+% integrity and resolves competing provider files before a run.
 % METHOD='none' reports flat/nonfinite diagnostics without removing them.
 % MAXBAD is a QC ceiling: the function errors when a detector exceeds it;
 % the detector is never relaxed to force a dataset through the ceiling.
@@ -245,6 +245,7 @@ EEG.etc.nf_badchans = info;
 end
 
 function [EEG, restored] = nf_restore_channel_order(EEG, originalLocations)
+% Put retained/interpolated electrodes back in the specified montage order.
 expected = hnf_lower_labels({originalLocations.labels});
 current = hnf_lower_labels({EEG.chanlocs.labels});
 [present, order] = ismember(expected, current);
@@ -281,21 +282,12 @@ end
 
 function [detectorMask, detector] = nf_run_faster(EEG, mandatoryMask, ...
     referenceIndex, referenceMode, fasterOptions)
-dependencies = {'channel_properties', 'min_z', 'distancematrix', ...
-    'hurst_exponent', 'nanmean'};
-for dependencyIndex = 1:numel(dependencies)
-    if ~nf_function_available(dependencies{dependencyIndex})
-        error('nf_badchans:MissingFASTER', ...
-            ['FASTER dependency %s was not found. Install the complete ' ...
-            'FASTER distribution and its MATLAB dependencies.'], ...
-            dependencies{dependencyIndex});
-    end
-end
+% Run FASTER channel properties and min_z on eligible channels, then map flags
+% back to the original EEG channel indices.
 vendorContract = nf_vendor_contract( ...
     'FASTER', ...
     'vendor-exact-stage', ...
-    {'channel_properties', 'min_z'}, ...
-    {{'faster'}, {'faster'}});
+    {'channel_properties', 'min_z'});
 
 usableIndices = find(~mandatoryMask);
 if numel(usableIndices) < 3
@@ -368,6 +360,8 @@ detector.provenance = vendorContract;
 end
 
 function listProperties = nf_faster_no_reference_properties(EEG)
+% Calculate FASTER-compatible channel properties for the explicit no-reference
+% route.
 channelData = reshape(double(EEG.data), EEG.nbchan, []);
 zeroMask = false(EEG.nbchan, 1);
 for channelIndex = 1:EEG.nbchan
@@ -436,23 +430,14 @@ end
 
 function [detectorMask, detector] = nf_run_cleanraw(EEG, mandatoryMask, ...
     referenceIndex, referenceIsRemoved, cleanOptions)
+% Run clean_rawdata flatline and channel detection on eligible channels, mapping
+% returned selections onto the input montage.
 vendorContract = nf_vendor_contract( ...
     'clean_rawdata', ...
     'vendor-exact-stage', ...
-    {'clean_flatlines', 'clean_channels'}, ...
-    {{'clean_rawdata', 'cleanrawdata'}, ...
-    {'clean_rawdata', 'cleanrawdata'}});
-nf_require_vendor_signature('clean_flatlines', 3, 1);
-nf_require_vendor_signature('clean_channels', 7, 2);
-cleanRawRoots = cellfun(@fileparts, ...
-    {vendorContract.functions.path}, 'UniformOutput', false);
-if numel(unique(hnf_lower_labels(cleanRawRoots))) ~= 1
-    error('nf_badchans:MixedCleanRawDataInstall', ...
-        ['clean_flatlines and clean_channels resolved from different ' ...
-        'clean_rawdata installations. Remove the mixed or shadowed copy.']);
-end
-vendorContract.packageRoot = cleanRawRoots{1};
-vendorContract.coLocatedStageFunctionsVerified = true;
+    {'clean_flatlines', 'clean_channels'});
+vendorContract.packageRoot = fileparts(vendorContract.functions(1).path);
+vendorContract.coLocatedStageFunctionsVerified = false;
 nf_require_continuous(EEG, 'cleanrawdata');
 minimumSeconds = max(cleanOptions.flatlineDuration, ...
     cleanOptions.windowLength);
@@ -461,10 +446,6 @@ if cleanOptions.diagnosticHighpassHz >= EEG.srate / 2
     error('nf_badchans:InvalidCleanHighpass', ...
         'cleanrawdataOptions.diagnosticHighpassHz must be below Nyquist.');
 end
-if cleanOptions.diagnosticHighpassHz > 0
-    nf_require_function('pop_eegfiltnew', 'EEGLAB FIR filtering');
-end
-
 excludedMask = nf_nonfinite_channel_mask(EEG);
 if referenceIsRemoved
     excludedMask(referenceIndex) = true;
@@ -532,28 +513,14 @@ end
 
 function [detectorMask, detector] = nf_run_prep(EEG, referenceIndex, ...
     referenceIsRemoved, prepOptions)
+% Run PREP detrending and noisy-channel detection with the requested
+% reference/evaluation channels.
 vendorContract = nf_vendor_contract( ...
     'PREP', ...
     'vendor-exact-stage-composition', ...
-    {'removeTrend', 'findNoisyChannels'}, ...
-    {{'eeg-clean-tools', 'preppipeline'}, ...
-    {'eeg-clean-tools', 'preppipeline'}});
-nf_require_vendor_signature('removeTrend', 2, 2);
-nf_require_vendor_signature('findNoisyChannels', 2, 1);
-prepRoots = cellfun(@fileparts, ...
-    {vendorContract.functions.path}, 'UniformOutput', false);
-if numel(unique(hnf_lower_labels(prepRoots))) ~= 1
-    error('nf_badchans:MixedPREPInstall', ...
-        ['removeTrend and findNoisyChannels resolved from different PREP ' ...
-        'installations. Remove the mixed or shadowed installation.']);
-end
-vendorContract.version = '';
-vendorContract.upstreamReleaseVerified = false;
-vendorContract.packageStageRoot = prepRoots{1};
-vendorContract.coLocatedPrepHelpersVerified = true;
-vendorContract.verificationScope = ...
-    ['Co-located PREP stage files with recorded SHA-256 identities; no ' ...
-    'upstream release label is asserted by this standalone adapter.'];
+    {'removeTrend', 'findNoisyChannels'});
+vendorContract.packageStageRoot = fileparts(vendorContract.functions(1).path);
+vendorContract.coLocatedPrepHelpersVerified = false;
 nf_require_continuous(EEG, 'PREP findNoisyChannels');
 resolvedOptions = prepOptions;
 if ~isfield(resolvedOptions, 'evaluationChannels') || ...
@@ -611,19 +578,12 @@ end
 
 function [detectorMask, detector] = nf_run_happeer(EEG, mandatoryMask, ...
     referenceIndex, referenceIsRemoved, happeOptions)
+% Combine HAPPE+ER stage decisions with mandatory exclusions, tracking indices
+% through each channel selection.
 vendorContract = nf_vendor_contract( ...
     'HAPPE+ER bad-channel stage', ...
     'vendor-exact-stage', ...
-    {'happe_detectBadChans', 'pop_clean_rawdata', 'pop_rejchan'}, ...
-    {{'happe'}, ...
-    {'clean_rawdata', 'cleanrawdata'}, ...
-    {'eeglab'}});
-nf_require_vendor_signature('happe_detectBadChans', 3, 1);
-vendorContract.notes = ...
-    ['NeuroFreq calls the uniquely resolved pop_clean_rawdata and ' ...
-    'happe_detectBadChans files. The recorded paths, observed signatures, ' ...
-    'and SHA-256 hashes identify the installed code; they do not assert ' ...
-    'an upstream release when release metadata is unavailable.'];
+    {'happe_detectBadChans', 'pop_clean_rawdata', 'pop_rejchan'});
 nf_require_continuous(EEG, 'HAPPE+ER bad-channel detection');
 if EEG.srate / 2 < 100
     error('nf_badchans:HAPPEERSamplingRate', ...
@@ -762,6 +722,7 @@ detector.provenance = vendorContract;
 end
 
 function settings = nf_happeer_vendor_settings(lowDensity, stagePoint)
+% Select the upstream HAPPE+ER settings for montage density and pipeline stage.
 settings = struct();
 settings.helper = 'happe_detectBadChans';
 settings.lowDensity = lowDensity;
@@ -786,6 +747,8 @@ end
 
 function [channelCount, source] = ...
     nf_happeer_inference_channel_count(EEG)
+% Determine which montage count supports the low-density decision, retaining its
+% provenance.
 channelCount = EEG.nbchan;
 source = 'EEG.nbchan-current-selected-montage';
 if ~isfield(EEG, 'etc') || ~isstruct(EEG.etc) || ...
@@ -802,11 +765,12 @@ end
 
 function [detectorMask, detector] = nf_run_eeglab(EEG, mandatoryMask, ...
     referenceIndex, referenceIsRemoved, eeglabOptions)
+% Apply the requested EEGLAB rejection measures and map selected channels back to
+% input coordinates.
 vendorContract = nf_vendor_contract( ...
     'EEGLAB', ...
     'vendor-exact-stage', ...
-    {'pop_rejchan'}, ...
-    {{'eeglab'}});
+    {'pop_rejchan'});
 excludedMask = mandatoryMask;
 if referenceIsRemoved
     excludedMask(referenceIndex) = true;
@@ -863,6 +827,7 @@ detector.provenance = vendorContract;
 end
 
 function [detectorMask, detector] = nf_run_none(EEG)
+% Return an all-false detector mask. Flat and nonfinite diagnostics are reported separately.
 detectorMask = false(1, EEG.nbchan);
 detector = struct();
 detector.name = 'none';
@@ -879,6 +844,8 @@ detector.provenance = struct( ...
 end
 
 function mask = nf_cleanraw_removed_mask(value, channelCount)
+% Recover which original channels were dropped by clean_rawdata using the vendor's
+% channel bookkeeping.
 if isempty(value)
     mask = false(1, channelCount);
     return
@@ -907,6 +874,7 @@ end
 function [keptOriginalIndices, removedOriginalIndices] = ...
     nf_track_vendor_channel_selection( ...
     beforeOriginalIndices, beforeEEG, afterEEG, stage)
+% Trace retained channel labels through vendor selections to their input indices.
 if numel(beforeOriginalIndices) ~= beforeEEG.nbchan
     error('nf_badchans:InternalChannelMappingError', ...
         'The channel map entering %s was inconsistent.', stage);
@@ -924,6 +892,7 @@ removedOriginalIndices = beforeOriginalIndices(removedMask);
 end
 
 function indices = nf_validate_channel_indices(value, channelCount, name)
+% Require whole, in-bounds sensor indices before indexing channel-by-sample data.
 if ~isnumeric(value) || ~isreal(value) || ~isvector(value) || ...
         isempty(value) || any(~isfinite(value(:))) || ...
         any(value(:) ~= round(value(:))) || any(value(:) < 1) || ...
@@ -936,6 +905,8 @@ indices = reshape(value, 1, []);
 end
 
 function indices = nf_validate_vendor_indices(value, channelCount, stage)
+% Normalize an external detector's indices and reject out-of-range or malformed
+% results.
 if isempty(value)
     indices = [];
     return
@@ -960,6 +931,8 @@ indices = reshape(value, 1, []);
 end
 
 function resolved = nf_prep_resolved_options(prepOutput)
+% Collect the PREP configuration returned by the detector for inclusion in the
+% report.
 parameterNames = { ...
     'evaluationChannels', ...
     'robustDeviationThreshold', ...
@@ -983,6 +956,7 @@ end
 end
 
 function threshold = nf_eeglab_threshold(options, measure)
+% Select the threshold associated with the current EEGLAB detection measure.
 if strcmp(measure, 'prob')
     threshold = options.probabilityThreshold;
 elseif strcmp(measure, 'kurt')
@@ -998,6 +972,8 @@ end
 end
 
 function nf_require_continuous(EEG, stage)
+% Require a single continuous recording for a vendor stage that assumes a
+% two-dimensional input.
 if EEG.trials ~= 1
     error('nf_badchans:ContinuousDataRequired', ...
         '%s requires continuous EEG.', stage);
@@ -1005,6 +981,7 @@ end
 end
 
 function nf_require_duration(EEG, minimumSeconds, stage)
+% Check that the recording contains enough seconds for the detector's windows.
 durationSeconds = EEG.pnts / EEG.srate;
 if durationSeconds <= minimumSeconds
     error('nf_badchans:InsufficientData', ...
@@ -1014,21 +991,18 @@ end
 end
 
 function nf_require_minimum_diagnostic_channels(EEG, stage)
+% Check the number of usable channels after mandatory exclusions and reference
+% handling.
 if EEG.nbchan < 3
     error('nf_badchans:TooFewUsableChannels', ...
         '%s requires at least three channels.', stage);
 end
 end
 
-function nf_require_function(functionName, provider)
-if ~nf_function_available(functionName)
-    error('nf_badchans:MissingDependency', ...
-        '%s requires %s.m.', provider, functionName);
-end
-end
-
 function [referenceIndex, referenceMode, referenceIsRemoved, source] = ...
     nf_reference_channel(EEG, requestedReference, flatMask, nonfiniteMask)
+% Resolve the reference source, index and treatment from user settings, metadata
+% and observed channel quality.
 referenceIndex = [];
 referenceMode = ''; %#ok
 referenceIsRemoved = false;
@@ -1099,6 +1073,7 @@ end
 end
 
 function [index, source] = nf_metadata_reference(EEG)
+% Extract a usable reference specification from the EEG metadata.
 index = [];
 source = '';
 if ~isfield(EEG, 'ref') || ...
@@ -1119,12 +1094,14 @@ end
 end
 
 function valid = nf_is_reference_label(label)
+% Recognize labels used to identify a reference electrode.
 normalized = regexprep(lower(strtrim(char(label))), '[^a-z0-9]', '');
 valid = ismember(normalized, {'ref', 'reference', 'onlineref', ...
     'onlinereference', 'recordingref', 'recordingreference'});
 end
 
 function index = nf_resolve_channel(EEG, reference)
+% Resolve one channel selector against the current dataset.
 if isnumeric(reference)
     index = reference;
 else
@@ -1140,6 +1117,8 @@ end
 end
 
 function [mask, details] = nf_flat_channel_mask(EEG)
+% Identify flat time courses independently for each channel across the supplied
+% samples.
 data = reshape(EEG.data, EEG.nbchan, []);
 standardDeviation = nan(1, EEG.nbchan);
 channelRange = nan(1, EEG.nbchan);
@@ -1168,11 +1147,15 @@ details.tolerance = tolerance;
 end
 
 function mask = nf_nonfinite_channel_mask(EEG)
+% Flag channels containing nonfinite samples before calling detectors that assume
+% finite input.
 data = reshape(EEG.data, EEG.nbchan, []);
 mask = any(~isfinite(data), 2)';
 end
 
 function labels = nf_channel_labels(chanlocs)
+% Read electrode labels in the current montage order, which defines channel
+% indices in this dataset.
 labels = cell(1, numel(chanlocs));
 for index = 1:numel(chanlocs)
     if ~isfield(chanlocs, 'labels') || ...
@@ -1188,6 +1171,8 @@ end
 end
 
 function nf_require_unique_labels(labels)
+% Require unique electrode names so remapping between montages cannot select a
+% second electrode.
 normalized = cellfun(@lower, labels, 'UniformOutput', false);
 if numel(unique(normalized)) ~= numel(normalized)
     error('nf_badchans:DuplicateChannelLabels', ...
@@ -1196,6 +1181,7 @@ end
 end
 
 function value = nf_label_at(labels, index)
+% Return the label for a resolved channel index when one is available.
 if isempty(index)
     value = '';
 else
@@ -1204,6 +1190,7 @@ end
 end
 
 function valid = nf_has_xyz(chanloc)
+% Determine whether one location supplies a usable nonzero Cartesian direction.
 valid = false;
 if ~isfield(chanloc, 'X') || ~isfield(chanloc, 'Y') || ~isfield(chanloc, 'Z')
     return
@@ -1214,16 +1201,8 @@ valid = isnumeric(coordinates) && isreal(coordinates) && ...
     norm(double(coordinates)) > 0;
 end
 
-function valid = nf_has_topography(chanloc)
-valid = isfield(chanloc, 'theta') && isfield(chanloc, 'radius') && ...
-    isnumeric(chanloc.theta) && isreal(chanloc.theta) && ...
-    isscalar(chanloc.theta) && isfinite(chanloc.theta) && ...
-    isnumeric(chanloc.radius) && isreal(chanloc.radius) && ...
-    isscalar(chanloc.radius) && isfinite(chanloc.radius) && ...
-    chanloc.radius >= 0;
-end
-
 function valid = nf_all_have_xyz(chanlocs)
+% Check XYZ availability for every location required by the selected method.
 valid = ~isempty(chanlocs);
 for index = 1:numel(chanlocs)
     if ~nf_has_xyz(chanlocs(index))
@@ -1234,16 +1213,12 @@ end
 end
 
 function EEG = nf_normalize_locations(EEG)
-if ~nf_function_available('convertlocs')
-    error('nf_badchans:MissingLocationConverter', ...
-        ['EEGLAB convertlocs.m is required by the selected channel ' ...
-        'detector or interpolation.']);
-end
+% Complete available channel-location representations for the selected montage.
 hasCartesian = nf_all_have_xyz(EEG.chanlocs);
 hasTopographic = true;
 for index = 1:numel(EEG.chanlocs)
     hasTopographic = hasTopographic && ...
-        nf_has_topography(EEG.chanlocs(index));
+        hnf_has_topography(EEG.chanlocs(index));
 end
 if hasCartesian
     EEG.chanlocs = convertlocs(EEG.chanlocs, 'cart2all');
@@ -1258,10 +1233,12 @@ nf_validate_locations(EEG.chanlocs);
 end
 
 function nf_validate_locations(chanlocs)
+% Check the coordinates used by the selected spatial method before interpolation
+% or classification.
 coordinates = zeros(numel(chanlocs), 3);
 for index = 1:numel(chanlocs)
     if ~nf_has_xyz(chanlocs(index)) || ...
-            ~nf_has_topography(chanlocs(index))
+            ~hnf_has_topography(chanlocs(index))
         error('nf_badchans:MissingChannelCoordinates', ...
             ['Channel %s lacks geometry required by spatial channel ' ...
             'detection and EEGLAB interpolation.'], ...
@@ -1285,6 +1262,7 @@ end
 end
 
 function method = nf_normalize_interpolation_method(value)
+% Map accepted interpolation names to the method string passed to EEGLAB.
 normalized = lower(regexprep(strtrim(char(value)), '[ _-]', ''));
 switch normalized
     case 'spherical'
@@ -1305,6 +1283,7 @@ end
 end
 
 function method = nf_normalize_channel_method(value)
+% Normalize the requested channel detector name before dispatch.
 if ~nf_is_text(value)
     error('nf_badchans:InvalidMethod', ...
         'method must be one text scalar.');
@@ -1331,6 +1310,7 @@ end
 
 function options = nf_normalize_cleanrawdata_options( ...
     options, legacyCorrelation, legacyHighpass)
+% Fill clean_rawdata stage defaults and validate supplied detection settings.
 allowed = { ...
     'flatlineDuration', ...
     'flatlineJitter', ...
@@ -1369,6 +1349,8 @@ end
 end
 
 function options = nf_normalize_happeer_options(options)
+% Resolve HAPPE+ER channel-stage settings, including its density- and
+% stage-sensitive options.
 allowed = { ...
     'lowDensity', ...
     'allowLowDensityInference', ...
@@ -1458,6 +1440,8 @@ end
 end
 
 function options = nf_normalize_eeglab_options(options, samplingRate)
+% Expand EEGLAB settings and match supplied thresholds to the requested detection
+% measures.
 allowed = { ...
     'measures', ...
     'norm', ...
@@ -1512,6 +1496,7 @@ options.frequencyRange = reshape(options.frequencyRange, 1, 2);
 end
 
 function measures = nf_normalize_eeglab_measures(value)
+% Normalize and validate one or more EEGLAB channel-rejection measure names.
 if nf_is_text(value)
     value = {char(value)};
 elseif isstring(value)
@@ -1549,6 +1534,8 @@ end
 end
 
 function nf_validate_clean_channel_options(options, prefix)
+% Validate detector window, correlation and other clean_rawdata channel
+% thresholds.
 positiveFields = { ...
     'flatlineDuration', ...
     'flatlineJitter', ...
@@ -1578,12 +1565,14 @@ end
 end
 
 function options = nf_set_default(options, fieldName, value)
+% Supply a default only when the corresponding option was omitted.
 if ~isfield(options, fieldName) || isempty(options.(fieldName))
     options.(fieldName) = value;
 end
 end
 
 function nf_reject_unknown_fields(options, allowed, prefix)
+% Diagnose unrecognized stage options before forwarding them to a provider.
 names = fieldnames(options);
 for index = 1:numel(names)
     if ~ismember(names{index}, allowed)
@@ -1594,6 +1583,7 @@ end
 end
 
 function value = nf_normalize_on_off(value, name)
+% Convert supported boolean and text flags to the vendor's on/off convention.
 if nf_is_logical_scalar(value)
     if logical(value)
         value = 'on';
@@ -1613,218 +1603,25 @@ if ~ismember(value, {'on', 'off'})
 end
 end
 
-function contract = nf_vendor_contract( ...
-    provider, contractLevel, functionNames, acceptedTokens)
-if numel(functionNames) ~= numel(acceptedTokens)
-    error('nf_badchans:InternalContractError', ...
-        'The dependency contract is internally inconsistent.');
-end
-records = repmat(struct( ...
-    'name', '', ...
-    'path', '', ...
-    'sha256', '', ...
-    'release', '', ...
-    'commit', '', ...
-    'inputArity', NaN, ...
-    'outputArity', NaN), 1, numel(functionNames));
-for index = 1:numel(functionNames)
-    functionName = functionNames{index};
-    functionPath = nf_resolve_vendor_function( ...
-        functionName, acceptedTokens{index}, provider);
-    records(index).name = functionName;
-    records(index).path = functionPath;
-    records(index).sha256 = hnf_file_sha256(functionPath);
-    if isempty(records(index).sha256)
-        error('nf_badchans:VendorHashFailed', ...
-            ['Could not calculate a SHA-256 hash for %s at %s. ' ...
-            'The strict vendor contract was not satisfied.'], ...
-            functionName, functionPath);
-    end
-    records(index).release = nf_infer_release(functionPath);
-    records(index).commit = nf_nearest_git_commit(functionPath);
-    [records(index).inputArity, records(index).outputArity] = ...
-        nf_vendor_signature(functionName);
-end
-contract = struct();
+function contract = nf_vendor_contract(provider, contractLevel, functionNames)
+% Record the stage's actual provider, entry points and scientific role in its
+% execution report.
+% Retain method identity separately from the release checks in initialization.
 contract.provider = provider;
 contract.contractLevel = contractLevel;
-contract.identitySource = ...
-    'unique MATLAB path resolution plus SHA-256 file identity';
-contract.version = nf_provider_version(provider, records);
-contract.commit = nf_contract_commits(records);
-contract.functions = records;
-contract.verified = true;
-contract.codeIdentityVerified = true;
+contract.identitySource = 'active provider path';
+contract.version = '';
+contract.commit = '';
+contract.functions = hnf_preprocessing_sources(functionNames);
+contract.verified = false;
+contract.codeIdentityVerified = false;
 contract.upstreamReleaseVerified = false;
-contract.verificationScope = ...
-    ['Installed-file identity only; upstream release authenticity is ' ...
-    'not inferred when release or commit metadata is unavailable.'];
+contract.verificationScope = 'Paths observed at execution';
 contract.notes = '';
 end
 
-function functionPath = nf_resolve_vendor_function( ...
-    functionName, acceptedTokens, provider)
-resolved = hnf_which_all(functionName);
-if isempty(resolved)
-    error('nf_badchans:MissingVendorDependency', ...
-        '%s requires an installed %s.m vendor entry point.', ...
-        provider, functionName);
-end
-if ischar(resolved)
-    resolved = cellstr(resolved);
-elseif isstring(resolved)
-    resolved = cellstr(resolved(:));
-elseif ~iscell(resolved)
-    error('nf_badchans:DependencyResolutionFailed', ...
-        'MATLAB returned an unsupported path result for %s.', ...
-        functionName);
-end
-resolved = resolved(~cellfun(@isempty, resolved));
-resolved = unique(resolved, 'stable');
-if numel(resolved) ~= 1
-    error('nf_badchans:ShadowedVendorDependency', ...
-        ['%s resolved to %d files. Remove shadowed copies before ' ...
-        'running a strict vendor method. Paths: %s'], ...
-        functionName, numel(resolved), strjoin(resolved, ' | '));
-end
-functionPath = resolved{1};
-normalizedPath = lower(strrep(functionPath, '\', '/'));
-matchesProvider = false;
-for index = 1:numel(acceptedTokens)
-    matchesProvider = matchesProvider || ...
-        ~isempty(strfind(normalizedPath, lower(acceptedTokens{index})));
-end
-if ~matchesProvider
-    error('nf_badchans:UnverifiedVendorDependency', ...
-        ['%s resolved outside the expected %s installation: %s. ' ...
-        'NeuroFreq will not silently treat this file as vendor code.'], ...
-        functionName, provider, functionPath);
-end
-end
-
-function [inputArity, outputArity] = nf_vendor_signature(functionName)
-inputArity = NaN; %#ok
-outputArity = NaN; %#ok
-try
-    inputArity = nargin(functionName);
-catch
-    inputArity = NaN;
-end
-try
-    outputArity = nargout(functionName);
-catch
-    outputArity = NaN;
-end
-end
-
-function nf_require_vendor_signature( ...
-    functionName, expectedInputArity, expectedOutputArity)
-[inputArity, outputArity] = nf_vendor_signature(functionName);
-if ~isfinite(inputArity) || ~isfinite(outputArity) || ...
-        inputArity ~= expectedInputArity || ...
-        outputArity ~= expectedOutputArity
-    error('nf_badchans:UnexpectedVendorSignature', ...
-        ['%s has signature nargin=%g, nargout=%g; this adapter ' ...
-        'requires nargin=%d, nargout=%d. Use the matching installed ' ...
-        'MATLAB release or update the adapter explicitly.'], ...
-        functionName, inputArity, outputArity, ...
-        expectedInputArity, expectedOutputArity);
-end
-end
-
-function release = nf_infer_release(filePath)
-normalizedPath = strrep(filePath, '\', '/');
-expression = [ ...
-    ['(?i)(?:prep(?:pipeline)?|faster|clean[_-]?rawdata|eeglab|' ...
-    'happe(?:\+?er)?)'] ...
-    '[^/]*?([0-9]+(?:\.[0-9]+)+)'];
-tokens = regexp(normalizedPath, expression, 'tokens', 'once');
-if isempty(tokens)
-    release = '';
-else
-    release = tokens{1};
-end
-end
-
-function version = nf_provider_version(provider, records)
-version = '';
-if ~isempty(strfind(lower(provider), 'prep')) && ...
-        nf_function_available('getPrepVersion')
-    try
-        version = hnf_scalar_text(getPrepVersion());
-    catch
-        version = '';
-    end
-elseif strcmpi(provider, 'EEGLAB') && ...
-        nf_function_available('eeg_getversion')
-    try
-        version = hnf_scalar_text(eeg_getversion());
-    catch
-        version = '';
-    end
-end
-if ~isempty(version)
-    return
-end
-releases = {records.release};
-releases = releases(~cellfun(@isempty, releases));
-releases = unique(releases, 'stable');
-if isscalar(releases)
-    version = releases{1};
-elseif numel(releases) > 1
-    version = strjoin(releases, ' + ');
-end
-end
-
-function commits = nf_contract_commits(records)
-values = {records.commit};
-values = values(~cellfun(@isempty, values));
-values = unique(values, 'stable');
-if isempty(values)
-    commits = '';
-elseif isscalar(values)
-    commits = values{1};
-else
-    commits = values;
-end
-end
-
-function commit = nf_nearest_git_commit(filePath)
-commit = '';
-directory = fileparts(filePath);
-for level = 1:8
-    gitDirectory = fullfile(directory, '.git');
-    if exist(gitDirectory, 'dir') == 7
-        headPath = fullfile(gitDirectory, 'HEAD');
-        if exist(headPath, 'file') ~= 2
-            return
-        end
-        head = strtrim(fileread(headPath));
-        if startsWith(head, 'ref:')
-            referenceName = strtrim(head(5:end));
-            referencePath = fullfile( ...
-                gitDirectory, strrep(referenceName, '/', filesep));
-            if exist(referencePath, 'file') == 2
-                commit = strtrim(fileread(referencePath));
-            end
-        elseif ~isempty(regexp(head, '^[0-9a-fA-F]{40}$', 'once'))
-            commit = lower(head);
-        end
-        return
-    end
-    parent = fileparts(directory);
-    if strcmp(parent, directory)
-        return
-    end
-    directory = parent;
-end
-end
-
-function available = nf_function_available(name)
-available = exist(name, 'file') == 2 || exist(name, 'builtin') == 5;
-end
-
 function nf_validate_eeg(EEG)
+% Validate the dataset fields and dimensions required by this entry point.
 if ~isstruct(EEG) || numel(EEG) ~= 1
     error('nf_badchans:InvalidEEG', 'EEG must be one EEGLAB dataset structure.');
 end
@@ -1855,20 +1652,25 @@ end
 end
 
 function valid = nf_is_reference(value)
+% Accept the supported forms for a reference electrode selection.
 valid = isempty(value) || ischar(value) || ...
     (isstring(value) && isscalar(value)) || ...
     (isnumeric(value) && isscalar(value) && isfinite(value));
 end
 
 function valid = nf_is_faster_options(value)
+% Check the supported FASTER option container before resolving its individual
+% measures.
 valid = isstruct(value) && isscalar(value);
 end
 
 function valid = nf_is_scalar_struct(value)
+% Require a single structure so field reads have one value each.
 valid = isstruct(value) && isscalar(value);
 end
 
 function options = nf_normalize_faster_options(options)
+% Resolve FASTER's per-measure enable and z-threshold options.
 propertyCount = 3;
 allowed = {'measure', 'z'};
 if isfield(options, 'stat')
@@ -1911,11 +1713,13 @@ end
 end
 
 function valid = nf_is_correlation(value)
+% Check correlation limits before accepting a channel-detection threshold.
 valid = isnumeric(value) && isscalar(value) && isfinite(value) && ...
     value > 0 && value <= 1;
 end
 
 function valid = nf_is_correlation_or_off(value)
+% Allow a correlation limit or the explicit option for disabling its check.
 valid = nf_is_correlation(value);
 if valid
     return
@@ -1925,11 +1729,13 @@ valid = nf_is_text(value) && ...
 end
 
 function valid = nf_is_positive_scalar(value)
+% Test whether a scalar option falls strictly above zero.
 valid = isnumeric(value) && isreal(value) && isscalar(value) && ...
     isfinite(value) && value > 0;
 end
 
 function valid = nf_is_positive_or_off(value)
+% Allow a positive detector threshold or its disable sentinel.
 valid = nf_is_positive_scalar(value);
 if valid
     return
@@ -1939,21 +1745,25 @@ valid = nf_is_text(value) && ...
 end
 
 function valid = nf_is_nonnegative_scalar(value)
+% Test whether a scalar option falls at or above zero.
 valid = isnumeric(value) && isreal(value) && isscalar(value) && ...
     isfinite(value) && value >= 0;
 end
 
 function valid = nf_is_positive_integer(value)
+% Accept positive whole-number counts and indices.
 valid = isnumeric(value) && isreal(value) && isscalar(value) && ...
     isfinite(value) && value > 0 && value == round(value);
 end
 
 function valid = nf_is_fraction(value)
+% Check a proportion against the allowed unit interval.
 valid = isnumeric(value) && isreal(value) && isscalar(value) && ...
     isfinite(value) && value > 0 && value <= 1;
 end
 
 function valid = nf_is_threshold(value)
+% Test the supported detection-threshold representation for this method.
 valid = isnumeric(value) && isreal(value) && isvector(value) && ...
     ~isempty(value) && numel(value) <= 2 && ...
     all(isfinite(value(:)));
@@ -1963,6 +1773,7 @@ end
 end
 
 function valid = nf_is_ordered_pair(value)
+% Validate paired detector limits in their expected order.
 valid = isnumeric(value) && isreal(value) && numel(value) == 2 && ...
     all(isfinite(value(:))) && value(1) < value(2);
 end
@@ -1973,19 +1784,23 @@ end
 % end
 
 function valid = nf_is_nonnegative_ordered_pair(value)
+% Validate ordered limits whose lower endpoint cannot be negative.
 valid = nf_is_ordered_pair(value) && all(value(:) >= 0);
 end
 
 function valid = nf_is_nonnegative_integer(value)
+% Accept zero and positive whole-number counts.
 valid = isnumeric(value) && isscalar(value) && isfinite(value) && ...
     value >= 0 && value == round(value);
 end
 
 function valid = nf_is_logical_scalar(value)
+% Test the flag representation accepted by this parser.
 valid = (islogical(value) || isnumeric(value)) && isscalar(value) && ...
     ismember(value, [0 1]);
 end
 
 function valid = nf_is_text(value)
+% Accept a row of text or a scalar string as an option name or label.
 valid = ischar(value) || (isstring(value) && isscalar(value));
 end

@@ -1,5 +1,8 @@
 function test_nf_normbase_arithmetic()
 % Both paths estimate the same physical power across the same trials before dB.
+%
+% Compare dB baselines under mean and median aggregation on linear and log scales,
+% then exercise a representable dB result with an overflowing direct ratio.
 t = struct('times',[-1 0 1],'freqs',8,'scale','linear','ntrls',4,'nsensor',1);
 t.power = reshape([2 5 8  4 9 16  3 11 24  7 13 32],1,1,3,4);
 for averaging = {'mean','median'}

@@ -37,6 +37,10 @@ function [trials, info] = nf_readpsychopy(inputData, varargin)
 %   analysisTrials = nf_readpsychopy('sub-3005_task-its.csv', ...
 %       'OmitFlaggedRows', true);
 % Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+%
+% INFO.sourceRows maps each returned row to the original table before exclusions. Use
+% this mapping when aligning behavioral trials to EEG events. INFO.declaredTrialRows
+% preserves the initial selection for reviewing omitted rows.
 
 [varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
 parser = inputParser;
@@ -96,6 +100,8 @@ if options.OmitFlaggedRows
     retainedMask(flagged.sourceRows) = false;
 end
 
+% Keep source indices through every exclusion. A retained row number can
+% differ from its original position after instruction or setup rows drop out.
 retainedRows = find(retainedMask);
 if isempty(retainedRows)
     error('nf_readpsychopy:NoTrialsRemain', ...
@@ -171,6 +177,8 @@ end
 end
 
 function valid = nf_valid_input(value)
+% Accept a rectangular table or a scalar filename. Table inputs skip file import and
+% retain their supplied variable types.
 validCharacterInput = ischar(value) && ...
     (isrow(value) || isempty(value));
 validStringInput = isstring(value) && isscalar(value) && ...
@@ -179,6 +187,8 @@ valid = isa(value, 'table') || validCharacterInput || validStringInput;
 end
 
 function valid = nf_valid_text_scalar(value)
+% Accept a character row or a nonmissing scalar string, including the empty option
+% used for automatic variable selection.
 validCharacterInput = ischar(value) && ...
     (isrow(value) || isempty(value));
 validStringInput = isstring(value) && isscalar(value) && ...
@@ -187,21 +197,28 @@ valid = validCharacterInput || validStringInput;
 end
 
 function valid = nf_valid_rows_option(value)
+% Check the container for an explicit row mask or index vector. The table height is
+% checked once the data have been read.
 valid = isempty(value) || ((isnumeric(value) || islogical(value)) && ...
     isreal(value) && isvector(value));
 end
 
 function valid = nf_valid_positive_integer(value)
+% Check that the minimum trial count is finite and whole and requires at least one
+% observed row.
 valid = isnumeric(value) && isreal(value) && isscalar(value) && ...
     isfinite(value) && value >= 1 && value == round(value);
 end
 
 function valid = nf_valid_ratio(value)
+% Require the candidate ambiguity ratio to lie above zero and at or below one.
 valid = isnumeric(value) && isreal(value) && isscalar(value) && ...
     isfinite(value) && value > 0 && value <= 1;
 end
 
 function valid = nf_valid_logical_scalar(value)
+% Permit a scalar logical or numeric zero or one for metadata, verbosity and
+% row-retention flags.
 if islogical(value) && isscalar(value)
     valid = true;
     return
@@ -211,6 +228,8 @@ valid = isnumeric(value) && isreal(value) && isscalar(value) && ...
 end
 
 function [raw, source] = nf_read_input(inputData)
+% Resolve a file or table to the raw table and source label. Request preserved
+% PsychoPy column names and handle tab-delimited TSV explicitly.
 if isa(inputData, 'table')
     raw = inputData;
     source = '<MATLAB table>';
@@ -267,6 +286,8 @@ source = fileName;
 end
 
 function presence = nf_presence_matrix(inputTable)
+% Return one logical observation per input row and variable. Subsequent loop detection
+% compares columnwise presence patterns, including mixed-type columns.
 rowCount = height(inputTable);
 variableCount = width(inputTable);
 presence = false(rowCount, variableCount);
@@ -278,6 +299,8 @@ end
 end
 
 function present = nf_value_present(value)
+% Detect populated rows for numeric, logical, character, string and cell table
+% variables. A zero response counts as observed.
 rowCount = size(value, 1);
 if isnumeric(value) || islogical(value)
     missing = isnan(value);
@@ -316,6 +339,8 @@ end
 end
 
 function present = nf_cell_value_present(value)
+% Classify one imported cell as missing or populated using the type of its contents,
+% including nested or textual entries when supported.
 if isempty(value)
     present = false;
     return
@@ -344,6 +369,8 @@ end
 end
 
 function mask = nf_rows_to_mask(rows, rowCount, optionName)
+% Convert one-based indices or a row-aligned logical vector to a mask of the raw
+% table. Report the option name when a requested source row is invalid.
 mask = false(rowCount, 1);
 if isempty(rows)
     return
@@ -367,6 +394,8 @@ mask(unique(rows(:))) = true;
 end
 
 function detection = nf_explicit_rows_detection(mask)
+% Record a caller-specified trial mask without inferring a trial variable or assigning
+% a score to the explicit selection.
 detection = struct();
 detection.method = 'explicit rows';
 detection.confidence = 'specified';
@@ -379,6 +408,9 @@ detection.rowCount = sum(mask);
 end
 
 function [mask, detection] = nf_detect_trial_rows(raw, presence, options)
+% Prefer a requested TrialVariable. Otherwise compare grouped counter masks and use a
+% shared-presence fallback when no trial counter is logged. Reject unresolved
+% ambiguity before extracting trials.
 names = raw.Properties.VariableNames;
 normalizedNames = cellfun(@nf_normalize_name, names, ...
     'UniformOutput', false);
@@ -478,6 +510,8 @@ detection.rowCount = sum(mask);
 end
 
 function variableIndex = nf_resolve_trial_variable(names, normalizedNames, query)
+% Resolve the supplied column name against original and normalized table names.
+% Require an unambiguous match before constructing its trial mask.
 exactMatch = find(strcmp(names, query));
 if isscalar(exactMatch)
     variableIndex = exactMatch;
@@ -529,6 +563,8 @@ end
 
 function detection = nf_explicit_variable_detection(raw, mask, ...
         variableIndex)
+% Record the original column spelling, extracted loop name and count of selected
+% source rows for an explicitly specified variable.
 names = raw.Properties.VariableNames;
 normalizedName = nf_normalize_name(names{variableIndex});
 loopName = nf_loop_prefix(normalizedName);
@@ -545,6 +581,8 @@ end
 
 function candidates = nf_loop_candidates(raw, presence, normalizedNames, ...
         minimumTrials)
+% Construct candidate trial masks and score their counter values, qualified names and
+% support from other columns. Each candidate keeps its actual source column.
 names = raw.Properties.VariableNames;
 candidates = struct('variableIndex', {}, 'variable', {}, 'loop', {}, ...
     'mask', {}, 'rowCount', {}, 'numericFraction', {}, ...
@@ -632,17 +670,25 @@ end
 function tf = nf_is_trial_counter(name)
 % thisN counts completed loop advances and thisTrialN advances within each
 % repetition. thisIndex identifies a randomized condition, not a row index.
+%
+% Match normalized PsychoPy names ending in thisN or thisTrialN, with or without a
+% loop prefix.
 tf = ~isempty(regexp(name,'(^|[.])this(n|trialn)$','once'));
 end
 
 function mask = nf_valid_counter_values(column)
 % TrialHandler initializes thisN and thisTrialN to -1 before the first
 % presentation. Blank, sentinel, fractional and infinite values declare no trial.
+%
+% Treat finite nonnegative integral counter values as trial presentations. Return a
+% row-aligned mask even when values were imported as text.
 v = nf_numeric_vector(column);
 mask = isfinite(v) & v>=0 & v==fix(v);
 end
 
 function loopName = nf_loop_prefix(normalizedName)
+% Remove a recognized loop-counter suffix to group related TrialHandler columns under
+% one normalized loop name.
 loopName = regexprep(normalizedName,'(^|[.])this(n|trialn|repn|index)$','');
 if endsWith(loopName, '.')
     loopName = loopName(1:end - 1);
@@ -651,6 +697,8 @@ end
 
 function companionCount = nf_count_companions(loopName, mask, presence, ...
         normalizedNames)
+% Count same-loop companion columns that substantiate the candidate counter's row
+% pattern.
 suffixes = {'thistrialn', 'thisrepn', 'thisindex'};
 companionCount = 0;
 for suffixIndex = 1:numel(suffixes)
@@ -667,6 +715,8 @@ end
 end
 
 function count = nf_count_matching_masks(mask, presence)
+% Count columns whose complete presence vector equals the candidate mask, preserving
+% source-row order.
 count = 0;
 for variableIndex = 1:size(presence, 2)
     if isequal(presence(:, variableIndex), mask)
@@ -676,12 +726,16 @@ end
 end
 
 function practice = nf_is_practice_loop(loopName)
+% Detect practice, tutorial and related tokens as naming evidence when choosing among
+% distinct trial loops.
 pattern = ['(^|[.])(practice|practise|prac|training|train|' ...
     'tutorial|demo|example)(trials?|blocks?)?([.]|$)'];
 practice = ~isempty(regexp(loopName, pattern, 'once'));
 end
 
 function groups = nf_group_loop_candidates(candidates, presence)
+% Combine counters selecting identical source rows into one group. Retain the
+% strongest representative, group score and practice status.
 groups = struct('mask', {}, 'candidateIndices', {}, 'rowCount', {}, ...
     'representative', {}, 'isPractice', {}, 'hasQualified', {}, ...
     'score', {});
@@ -742,6 +796,8 @@ end
 end
 
 function nf_throw_loop_ambiguity(firstGroup, secondGroup, candidates)
+% Report competing groups by column name so the caller can supply TrialRows or
+% TrialVariable to resolve the ambiguity.
 firstNames = nf_group_variable_names(firstGroup, candidates);
 secondNames = nf_group_variable_names(secondGroup, candidates);
 error('nf_readpsychopy:AmbiguousTrialLoop', ...
@@ -752,6 +808,8 @@ error('nf_readpsychopy:AmbiguousTrialLoop', ...
 end
 
 function namesText = nf_group_variable_names(group, candidates)
+% Format the original column names that support one candidate group for the ambiguity
+% diagnostic.
 names = cell(1, numel(group.candidateIndices));
 for index = 1:numel(group.candidateIndices)
     names{index} = ...
@@ -761,6 +819,8 @@ namesText = strjoin(names, ', ');
 end
 
 function report = nf_candidate_report(candidates, groups)
+% Expose per-counter quality, row count, loop identity and grouped score in the
+% returned detection evidence.
 report = struct('variable', {}, 'loop', {}, 'rowCount', {}, ...
     'quality', {}, 'groupScore', {}, 'practice', {});
 for candidateIndex = 1:numel(candidates)
@@ -784,6 +844,9 @@ end
 
 function [mask, detection] = nf_fallback_detection(raw, presence, ...
         normalizedNames, options)
+% Group shared nonmissing patterns across substantive variables when there are no
+% usable counter names. Score and report the alternatives before selecting a
+% source-row mask.
 names = raw.Properties.VariableNames;
 rawRowCount = height(raw);
 groups = struct('mask', {}, 'names', {}, 'rowCount', {}, ...
@@ -871,6 +934,8 @@ detection.rowCount = sum(mask);
 end
 
 function substantive = nf_is_substantive_name(normalizedName)
+% Exclude session metadata and logging-only names when weighing support for a
+% trial-like data pattern.
 nonSubstantive = {'participant', 'session', 'date', 'expname', ...
     'expversion', 'psychopyversion', 'framerate', 'expstart', 'notes'};
 if any(strcmp(normalizedName, nonSubstantive))
@@ -883,6 +948,8 @@ substantive = isempty(regexp(normalizedName, excludedSuffix, 'once'));
 end
 
 function report = nf_fallback_candidate_report(groups)
+% Retain the variables, row count, supporting column counts and score underlying each
+% fallback candidate.
 report = struct('variables', {}, 'rowCount', {}, 'support', {}, ...
     'substantiveSupport', {}, 'score', {});
 for groupIndex = 1:numel(groups)
@@ -897,6 +964,8 @@ end
 end
 
 function label = nf_confidence_label(scoreRatio, candidateCount)
+% Convert the runner-up score relative to the winner and the number of candidates to a
+% qualitative confidence label.
 if candidateCount <= 1 || scoreRatio < 0.50
     label = 'high';
 elseif scoreRatio < 0.70
@@ -907,6 +976,8 @@ end
 end
 
 function numeric = nf_numeric_vector(value)
+% Convert supported one-value-per-row columns to doubles for counter diagnostics. Keep
+% unparseable or incompatible entries as NaN.
 rowCount = size(value, 1);
 numeric = NaN(rowCount, 1);
 if isnumeric(value) || islogical(value)
@@ -946,12 +1017,16 @@ end
 end
 
 function normalized = nf_normalize_name(name)
+% Lowercase variable names, reduce separators to periods and strip terminal separators
+% to compare imported and PsychoPy spellings.
 normalized = lower(char(name));
 normalized = regexprep(normalized, '[^a-z0-9]+', '.');
 normalized = regexprep(normalized, '^[.]|[.]$', '');
 end
 
 function flagged = nf_flag_suspicious_rows(raw, presence, sourceRows)
+% Gather independent setup/seed indicators on declared trial rows. Track original row
+% numbers so optional exclusion can be audited.
 localRowCount = numel(sourceRows);
 variableCount = width(raw);
 evidence = false(localRowCount, variableCount);
@@ -988,6 +1063,8 @@ flagged.omittedByDefault = false;
 end
 
 function eligible = nf_flag_eligible_name(normalizedName)
+% Exclude identifiers, counters and routine log fields from the list of variables that
+% can support a suspicious-row flag.
 excludedNames = {'participant', 'session', 'date', 'expname', ...
     'expversion', 'psychopyversion', 'framerate', 'expstart', 'notes', ...
     'thisn', 'thistrialn', 'thisrepn', 'thisindex', 'thisrow.t'};
@@ -1006,6 +1083,8 @@ eligible = isempty(regexp(normalizedName, excludedSuffix, 'once'));
 end
 
 function sentinel = nf_sentinel_rows(value, sourceRows)
+% Look for designated setup, training or missing-value tokens in the selected source
+% rows of one field.
 sentinel = false(numel(sourceRows), 1);
 sentinels = {'na', 'n/a', 'not applicable', 'dummy', 'practice', ...
     'training', 'demo', 'seed', 'setup'};
@@ -1023,6 +1102,8 @@ end
 end
 
 function texts = nf_row_text_values(value, rowIndex)
+% Extract comparable text entries from one raw table row without converting numeric
+% values into sentinel strings.
 texts = {};
 if isstring(value)
     rowValue = value(rowIndex, :);
@@ -1061,6 +1142,8 @@ end
 
 function [metadata, metadataNames, sourceRows] = ...
         nf_recover_run_metadata(raw, presence, trialRows)
+% Recover single-valued fields present only before the first declared trial. Keep each
+% source row and original table type for optional propagation.
 metadata = table();
 metadataNames = {};
 sourceRows = [];
@@ -1095,6 +1178,8 @@ end
 end
 
 function eligible = nf_metadata_eligible_name(normalizedName)
+% Exclude loop counters, response fields and timing fields from the candidate
+% run-level metadata.
 excludedSuffix = ...
     '([.]started|[.]stopped|[.]duration|[.]rt|[.]keys|[.]corr)$';
 if ~isempty(regexp(normalizedName, excludedSuffix, 'once'))
@@ -1111,6 +1196,8 @@ eligible = true;
 end
 
 function oneValue = nf_rows_have_one_value(value, rows)
+% Compare each candidate metadata value with its first populated value to decide
+% whether a single run-level value can be propagated.
 reference = value(rows(1), :);
 oneValue = true;
 for rowIndex = 2:numel(rows)
@@ -1123,6 +1210,8 @@ end
 end
 
 function trials = nf_propagate_run_metadata(trials, raw, names, sourceRows)
+% Replicate each recovered value across retained trials using its source row and
+% native column type.
 for metadataIndex = 1:numel(names)
     name = names{metadataIndex};
     value = raw.(name);
@@ -1133,6 +1222,8 @@ end
 
 function diagnostics = nf_index_diagnostics(raw, selectedVariable, ...
         sourceRows)
+% Describe the selected counter on declared trial rows, including its numeric range
+% and irregular progression when available.
 diagnostics = struct();
 diagnostics.numeric = false;
 diagnostics.startValue = NaN;
@@ -1163,6 +1254,8 @@ diagnostics.gapSourceRows = sourceRows(find(differences > 1) + 1);
 end
 
 function segments = nf_source_segments(sourceRows)
+% Convert ordered one-based source rows into contiguous intervals to expose any gaps
+% in the retained trial table.
 if isempty(sourceRows)
     segments = zeros(0, 2);
     return
@@ -1174,6 +1267,8 @@ segments = [sourceRows(segmentStarts) sourceRows(segmentEnds)];
 end
 
 function warnings = nf_build_warnings(detection, flagged, indexDiagnostics)
+% Collect fallback detection, suspicious-row retention or removal, and counter
+% anomalies into reviewable messages for INFO.
 warnings = {};
 if detection.fallback
     warnings{end + 1} = ...
@@ -1219,6 +1314,8 @@ end
 end
 
 function nf_print_summary(info, options)
+% Print detection method, confidence and row-selection diagnostics from INFO when
+% verbose output is requested.
 fprintf(['[nf_readpsychopy]: retained %d of %d raw rows using ' ...
     '%s'], info.outputRows, info.inputRows, info.method);
 if ~isempty(info.selectedVariable)

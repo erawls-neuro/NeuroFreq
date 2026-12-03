@@ -16,6 +16,10 @@ The source code of this project is located in its repository on GitHub: https://
 The NeuroFreq bioRxiv preprint can be found at: https://www.biorxiv.org/content/10.1101/2023.11.01.565154v2.
 
 
+The ``development`` branch is **UNTESTED for production use**. Its installer,
+resource profiling, CPU reference switch and native GPU backends are described
+in the `development guide <https://github.com/erawls-neuro/NeuroFreq/blob/development/docs/deployment/README.md>`_.
+
 For a new installation, run ``nf_install`` from the NeuroFreq root. With
 only that root on the MATLAB path, call a single function as
 ``nf_run('nf_stft', data, Fs)``. To run examples with ordinary

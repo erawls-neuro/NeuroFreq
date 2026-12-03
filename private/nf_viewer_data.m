@@ -1,6 +1,9 @@
 function data = nf_viewer_data(TF,varargin)
 % Convert NF's stored maps to [sensor frequency time displayed observation].
 % Only the selected measure is pooled. A single-trial set retains every trial.
+%
+% Return the selected representation, channel coordinates and axis vectors along with
+% the normalized map used by both viewers.
 [args,data.robust] = nf_viewer_options(varargin,1);
 mode = args{1};
 if isempty(mode)
@@ -103,6 +106,9 @@ end
 function map = grid(map,dims)
 % Squeezed axes may be restored, but transposed maps of equal size must
 % never silently reassign values or p-values to another sensor/bin.
+%
+% Restore omitted singleton axes when dimensions are compatible with the expected
+% channel, frequency, time and observation layout.
 if ~isnumeric(map) || ~isreal(map) || any(~isfinite(dims) | dims<1 | dims~=fix(dims))
     error('nf_viewerapp:Map','Expected a real numeric map on the declared TF grid.');
 end

@@ -3,6 +3,11 @@ function y = hnf_zero_phase(sos, gain, pad, x, varargin)
 % are epoch boundaries. Reflect each end once, as in direct-form filtfilt.
 % A high-order transfer polynomial can become unstable even for a perfectly
 % stable narrowband filter, notably at low EEG frequencies and high Fs.
+%
+% sos has one row [b0 b1 b2 a0 a1 a2] per section and gain is the overall
+% filter gain. pad counts reflected samples per end. Return the original
+% time-by-trace shape, or report a short epoch when reflection cannot be
+% formed.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 if ~isempty(varargin)
@@ -20,8 +25,7 @@ if hnf_arithmetic_enabled()
 else
     sos(1,1:3) = gain*sos(1,1:3);
 end
-if isa(x,'double') && isa(sos,'double') && isreal(sos) && ~issparse(x) && exist('hnf_sosfiltfilt_mex','file')==3 && ...
-        exist('hnf_mex_available','file')==2 && hnf_mex_available('hnf_sosfiltfilt_mex')
+if isa(x,'double') && isa(sos,'double') && isreal(sos) && ~issparse(x) && hnf_mex_available('hnf_sosfiltfilt_mex')
     try
         y = hnf_sosfiltfilt_mex(sos,double(pad),x);
         return

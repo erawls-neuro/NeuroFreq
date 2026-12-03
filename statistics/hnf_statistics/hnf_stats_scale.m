@@ -1,4 +1,7 @@
 function [x,scale] = hnf_stats_scale(x,varargin)
+% Scale finite columns across observations with a positive power of two.
+% Standard mode defaults to unit scaling. An explicit common scale can be
+% reused on other observations.
 % Equilibrate measurement columns with exact powers of two. Common positive
 % scaling preserves correlations, t statistics, and the sign/permutation null.
 [varargin, arithmeticGuard, useRobust] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>

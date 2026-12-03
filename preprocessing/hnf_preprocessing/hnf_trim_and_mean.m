@@ -2,7 +2,7 @@ function valore = hnf_trim_and_mean(vettore, varargin)
 % HNF_TRIM_AND_MEAN   Computes average value from vector 'vettore' after removing the top 1% of the values
 %
 % Usage:
-%   >> valore=trim_and_mean(vettore);
+%   >> valore=hnf_trim_and_mean(vettore);
 %
 % Inputs:
 %   vettore    - row vector
@@ -11,6 +11,9 @@ function valore = hnf_trim_and_mean(vettore, varargin)
 %   valore     - result
 % Count observations independently of vector orientation.
 % Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+%
+% Discard floor(0.01*N) upper-tail values and average the remaining vector. The
+% retained observations are identical across arithmetic modes.
 
 [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,1,0); %#ok<NASGU>
 dim = floor(.01*numel(vettore));

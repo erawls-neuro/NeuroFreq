@@ -1,11 +1,16 @@
 function demo_synthetic(varargin)
 % DEMO_SYNTHETIC  Compare transforms on the bundled clean and noisy signals.
+%
+% Use the bundled CSV as a reproducible signal source and pass the selected arithmetic
+% through NF's scoped dispatcher.
 dataFile = fullfile(fileparts(mfilename('fullpath')), 'synthetic_dataset.csv');
 % Append 'arithmetic','standard' to run the complete example with conventional arithmetic.
 nf_run(@compareSignals,dataFile,varargin{:});
 end
 
 function compareSignals(dataFile,varargin)
+% Read clean and noisy examples, compute the demonstrated transform families and
+% compare their results on full and zoomed time windows.
 [~,~,guard] = hnf_arithmetic_arguments(varargin,1,0); %#ok<ASGLU>
 % The first CSV row contains labels. Use the measured time grid and read
 % the two amplitude columns by position, independent of MATLAB release.
@@ -77,6 +82,9 @@ end
 function showTF(fig,nRows,row,ch,time,freq,power,label,fullWindow,zoomWindow)
 % Select bins once on the original axes before indexing the surface. Draw
 % the actual frequency coordinates, including the nonuniform CWT grid.
+%
+% Apply the requested time interval directly to the transform time axis and render
+% frequency in Hz on each subplot.
 set(groot,'CurrentFigure',fig);
 for zoom = 0:1
     if zoom, window = zoomWindow; maxHz=3; else, window=fullWindow; maxHz=150; end

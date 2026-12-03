@@ -16,6 +16,9 @@ if useRobust, beta = hnf_stats_restore_beta(beta,yScale,xScale); end
 end
 
 function [beta,tstat] = local_fit(Y,X,subject,slopes,method,diagonal,backend)
+% Fit one Gaussian mixed model per response column. Identical fixed and
+% random intercept/slope designs are used across locations for the selected
+% Octave backend.
 fixed = [ones(size(X,1),1), X];
 if rank(fixed) < size(fixed,2)
     error('NeuroFreq:LMEDesign','Fixed-effect design with intercept is rank deficient.');
@@ -85,6 +88,8 @@ tstat = both(:,size(Y,2)+1:end);
 end
 
 function literal = local_path_bytes(path)
+% Encode the UTF-8 bytes of a filesystem path as an R integer vector literal.
+% The launcher reconstructs the path in R when invoking the batched lme4 fit.
 bytes = sprintf('%d,',unicode2native(path,'UTF-8'));
 literal = ['c(' bytes(1:end-1) ')'];
 end

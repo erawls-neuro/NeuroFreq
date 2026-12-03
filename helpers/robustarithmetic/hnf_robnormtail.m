@@ -1,6 +1,9 @@
 function [P, logP, info] = hnf_robnormtail(Z, varargin)
 % HNF_ROBNORMTAIL  Stable standard-normal tail probability and optional log.
 %   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   If logP is requested, standard arithmetic takes log(P) after computing
+%   the probability. The robust calculation can retain a finite log tail
+%   when P underflows.
 %   P = hnf_robnormtail(Z) returns the two-sided probability Pr(|N|>=|Z|).
 %   P = hnf_robnormtail(Z,struct('sides',1)) returns Pr(N>=Z), preserving
 %   Z's sign. Here N has a standard normal distribution. Default sides=2.

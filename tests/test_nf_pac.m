@@ -2,10 +2,13 @@ function test_nf_pac()
 % TEST_NF_PAC  Scalar reference calculations for the six PAC estimators.
 % Run addpath('tests'); test_nf_pac from the NeuroFreq root. If compiled
 % hnf_*_mex functions are on the path, both native and MATLAB paths are run.
+%
+% Compare estimator outputs and seeded surrogate normalization, including compiled
+% backends when available.
 root = fileparts(fileparts(mfilename('fullpath')));
 oldPath = path; oldRng = rng;
 cleanup = onCleanup(@() restore(oldPath,oldRng)); %#ok<NASGU>
-addpath(fullfile(root,'helpers','robustarithmetic'));
+addpath(root,fullfile(root,'helpers','robustarithmetic'));
 addpath(genpath(fullfile(root,'phaseamplitudecoupling')));
 addpath(fullfile(root,'setutilities','hnf_setutilities'),fullfile(root,'timefrequency','hnf_timefrequency'));
 names = {'hnf_mvl_mex','hnf_mi_mex','hnf_circ_corrcl_mex','hnf_surr_timeshift_mex'};
@@ -76,6 +79,9 @@ end
 
 function checkKernels(native)
 % Uniform sampled bin means give zero. A single positive bin gives one.
+%
+% Use fixed-bin and fixed-shift examples to compare entropy and surrogate helpers with
+% direct expectations.
 a = repmat([-2.6;-1;0.7;2],4,1);
 amp = [ones(16,1),double(a<-2),2+cos(a)];
 phase = repmat(a,1,3);
@@ -111,6 +117,9 @@ end
 
 function checkNull(method,TF,useMex)
 % Compute a seeded null with circshift, randperm and independent statistics.
+%
+% Reconstruct the seeded surrogate statistics with the same random design and compare
+% normalization methods against the public PAC output.
 phase = reshape(TF.phase(1,1,:,:),numel(TF.times),TF.ntrls);
 weight = reshape(TF.power(1,3,:,:),numel(TF.times),TF.ntrls);
 observed = reference(method,phase,weight,4);
@@ -139,6 +148,9 @@ end
 function result=reference(method, phase, weights, bins)
 % Independent scalar formulas. ERPAC is sqrt(R^2) from a linear fit with
 % intercept and the two periodic predictors, across trials at each time.
+%
+% Preserve each estimator's reduction axis so dimension transposition cannot pass
+% through a scalar magnitude comparison.
 if strcmp(method,'ERPAC')
     result = nan(1,size(phase,1));
     for t=1:numel(result)
@@ -160,6 +172,8 @@ end
 end
 
 function result=scalarMI(phase,weights,bins)
+% Bin wrapped phase, normalize positive mean amplitudes and calculate the entropy
+% deficit relative to a uniform phase-bin distribution.
 angles=mod(phase+pi,2*pi)-pi; edges=linspace(-pi,pi,bins+1); p=zeros(1,bins);
 for j=1:bins
     mask=angles>=edges(j) & angles<edges(j+1);
@@ -171,11 +185,13 @@ result=1+sum(p(positive).*log(p(positive)))/log(bins);
 end
 
 function checkClose(actual,expected)
+% Compare shape, missing-value locations and tolerance on finite PAC entries.
 assert(isequal(size(actual),size(expected)) && isequal(isnan(actual),isnan(expected)));
 keep = isfinite(expected);
 assert(all(abs(actual(keep)-expected(keep))<2e-10));
 end
 
 function restore(p,r)
+% Restore the path and RNG after generating the surrogate reference samples.
 path(p); rng(r);
 end

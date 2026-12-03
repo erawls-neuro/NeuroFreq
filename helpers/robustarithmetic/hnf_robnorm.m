@@ -1,6 +1,9 @@
 function [y, info] = hnf_robnorm(x, varargin)
 % HNF_ROBNORM  Scaled Euclidean vector norm along one dimension.
 %   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Standard arithmetic forms sqrt(sum(abs(x).^2,dim)). In robust mode the
+%   length is computed from scaled components, with the original units
+%   restored after the reduction.
 %   Y = HNF_ROBNORM(X,DIM,OPTS), DIM defaults to first nonsingleton axis.
 %   This computes vector 2-norms, not matrix spectral norms.
 %   Options: nanPolicy='propagate' (default)|'omit',

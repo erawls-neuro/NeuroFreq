@@ -1,3 +1,7 @@
+/* Permutation-by-series circular-linear rho for ERPAC. Phase columns are
+ * sample times, weight columns repeat that layout by high frequency and
+ * channel. Orders are one-based trial permutations from the caller's RNG.
+ * Reuse phase projections across all draws. */
 #include "mex.h"
 #include <float.h>
 #include <math.h>

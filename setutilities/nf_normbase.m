@@ -153,14 +153,14 @@ options.ScientificCautions = local_cpm_scientific_cautions(options);
 
 for cautionIndex = 1:numel(options.ScientificCautions)
     caution = options.ScientificCautions(cautionIndex);
-    local_issue_warning( ...
+    hnf_issue_warning( ...
         options.Verbosity, ...
         caution.identifier, ...
         '%s', ...
         caution.message);
 end
 
-local_report( ...
+hnf_report('nf_normbase', ...
     options.Verbosity, ...
     'verbose', ...
     'Starting input validation.');
@@ -226,7 +226,7 @@ times = local_finite_axis(TF.times, 'TF.times');
 frequencies = local_finite_axis(TF.freqs, 'TF.freqs');
 nFrequencies = numel(frequencies);
 nTimes = numel(times);
-local_report( ...
+hnf_report('nf_normbase', ...
     options.Verbosity, ...
     'verbose', ...
     ['Input: %d sensor(s), %d frequency bin(s), %d time point(s), ' ...
@@ -264,7 +264,7 @@ end
 trialGroups = local_trial_groups(options.TrialGroups, nTrials);
 conditions = unique(trialGroups);
 nConditions = numel(conditions);
-local_report( ...
+hnf_report('nf_normbase', ...
     options.Verbosity, ...
     'verbose', ...
     ['Configuration: normalization=%s, baseline=%s, averaging=%s, ' ...
@@ -273,7 +273,7 @@ local_report( ...
     options.BaselineMethodEffective, ...
     options.AverageMethod, ...
     nConditions);
-local_report( ...
+hnf_report('nf_normbase', ...
     options.Verbosity, ...
     'verbose', ...
     'Selected %d normalization sample(s) and %d baseline sample(s).', ...
@@ -287,7 +287,7 @@ for fieldIndex = 1:numel(staleFields)
 
     if isfield(TF, fieldName) == true
         TF = rmfield(TF, fieldName);
-        local_report( ...
+        hnf_report('nf_normbase', ...
             options.Verbosity, ...
             'verbose', ...
             'Removed stale field TF.%s.', ...
@@ -302,7 +302,7 @@ newITPC = struct();
 sourcePower = struct();
 sourcePhase = struct();
 phaseOutputFields = cell(size(phaseFields));
-local_report( ...
+hnf_report('nf_normbase', ...
     options.Verbosity, ...
     'verbose', ...
     'Detected %d power field(s) and %d phase field(s).', ...
@@ -310,7 +310,7 @@ local_report( ...
     numel(phaseFields));
 
 if isCPM == true
-    local_report( ...
+    hnf_report('nf_normbase', ...
         options.Verbosity, ...
         'verbose', ...
         ['CPM will decompose TF.power using TF.phase; ancillary power ' ...
@@ -423,7 +423,7 @@ trialCounts = zeros(1, nConditions);
 for conditionIndex = 1:nConditions
     trialIndex = find(trialGroups == conditions(conditionIndex));
     trialCounts(conditionIndex) = numel(trialIndex);
-    local_report( ...
+    hnf_report('nf_normbase', ...
         options.Verbosity, ...
         'verbose', ...
         'Processing condition %d/%d (label=%g, trials=%d).', ...
@@ -439,7 +439,7 @@ for conditionIndex = 1:nConditions
                 'least two trials in every condition.'], ...
                 double(conditions(conditionIndex)));
         else
-            local_issue_warning( ...
+            hnf_issue_warning( ...
                 options.Verbosity, ...
                 'nf_normbase:SingleTrialCondition', ...
                 'Condition %g contains only one trial.', ...
@@ -595,7 +595,7 @@ if isCPM == true
         options);
     if strcmp(options.CPMExecutionEnvironment,'gpu') && ...
             any(strcmp(TF.cpm.executionEnvironmentByCondition,'cpu'))
-        local_issue_warning(options.Verbosity,'nf_normbase:GPUUnavailable', ...
+        hnf_issue_warning(options.Verbosity,'nf_normbase:GPUUnavailable', ...
             'A requested GPU was unavailable. CPM used the CPU for the affected conditions.');
     end
     local_report_cpm_validity( ...
@@ -603,7 +603,7 @@ if isCPM == true
         options.Verbosity);
 
     if TF.cpm.additivity.outputPreserved == false
-        local_report( ...
+        hnf_report('nf_normbase', ...
             options.Verbosity, ...
             'verbose', ...
             ['The selected post-CPM transformation does not guarantee ' ...
@@ -639,7 +639,7 @@ TF.normbase.phaseAggregation.measure = ...
 TF.normbase.phaseAggregation.formula = ...
     'abs(mean(exp(1i*phase),trials))';
 TF = nf_powerfront_local(TF);
-local_report( ...
+hnf_report('nf_normbase', ...
     options.Verbosity, ...
     'auto', ...
     ['Completed: %d trial(s) -> %d condition average(s); ' ...
@@ -654,38 +654,14 @@ local_report( ...
 end
 
 
-function local_report(verbosity, level, formatSpec, varargin)
-
-if strcmp(verbosity, 'silent') == true
-    return
-end
-
-if strcmp(level, 'verbose') == true && ...
-        strcmp(verbosity, 'verbose') == false
-    return
-end
-
-fprintf('[nf_normbase] ');
-fprintf([formatSpec, '\n'], varargin{:});
-
-end
-
-
-function local_issue_warning(verbosity, identifier, message, varargin)
-
-if strcmp(verbosity, 'silent') == true
-    return
-end
-
-warning(identifier, message, varargin{:});
-
-end
-
 
 function [processedTotal, processedPhaseLocked, ...
     processedNonPhaseLocked, model, diagnostic] = ...
     local_process_cpm_condition( ...
     power4, phase4, inputScale, options, normalizationIndex, baselineIndex)
+% Process one condition's four-dimensional power and phase arrays. Normalize trials
+% if requested, estimate total and phase-locked/non-phase-locked ensemble power,
+% then return condition maps, the CPM model and baseline diagnostics.
 
 if strcmp(options.SingleTrialNormalization, 'none') == true
     linearPower = local_cpm_linear_power(power4, inputScale);
@@ -736,6 +712,8 @@ end
 
 
 function linearPower = local_cpm_linear_power(power4, inputScale)
+% Convert CPM inputs to linear power. Treat log10 zero power as an exact zero and
+% reject a finite log input that overflows or underflows on conversion.
 
 if strcmp(inputScale, 'linear') == true
     linearPower = power4;
@@ -757,6 +735,9 @@ end
 
 
 function verification = local_validate_cpm_transform_semantics(TF)
+% Verify whether the declared transform or explicit coefficient semantics support
+% reconstructing a linear analytic coefficient from power and phase. Record the
+% basis for that verification.
 
 requiredSemantics = ...
     'power_abs_squared_phase_angle_linear_coefficient';
@@ -847,6 +828,9 @@ function [processedTotal, processedPhaseLocked, ...
     local_finish_cpm_components( ...
     totalPower, phaseLockedPower, nonPhaseLockedPower, ...
     baselineIndex, options)
+% Apply the selected baseline and display transformation to total, phase-locked and
+% non-phase-locked condition maps. Return component-specific counts of invalid
+% samples, references and outputs.
 
 baselineMethod = options.BaselineMethodEffective;
 normalizationMethod = options.SingleTrialNormalization;
@@ -1068,6 +1052,8 @@ end
 
 
 function resolved = local_cpm_spread_is_resolved(spread, reference)
+% Test each baseline spread relative to the spacing of its reference in robust
+% arithmetic. Standard arithmetic uses a strictly positive spread.
 
 if hnf_arithmetic_enabled()
     resolved = spread > eps(abs(reference));
@@ -1079,6 +1065,8 @@ end
 
 
 function ratio = local_cpm_ratio(power, reference)
+% Divide component power by its broadcastable baseline reference. Return NaN at
+% locations where the resulting ratio is negative or nonfinite.
 
 ratio = bsxfun(@rdivide, power, reference);
 invalid = isfinite(ratio) == false | ratio < 0;
@@ -1088,6 +1076,9 @@ end
 
 
 function represented = local_cpm_db_ratio(power, reference)
+% Compute power change as ten times the base-ten log ratio. Robust arithmetic
+% subtracts logarithms to preserve range. Zero power with a valid positive reference
+% yields negative infinity.
 
 if ~hnf_arithmetic_enabled()
     represented = 10 .* log10(local_cpm_ratio(power, reference));
@@ -1115,6 +1106,8 @@ end
 
 
 function represented = local_cpm_log10_power(power)
+% Represent nonnegative linear power as ten times its base-ten logarithm. Encode
+% zero as negative infinity and invalid input as NaN.
 
 positive = isfinite(power) & power > 0;
 zero = power == 0;
@@ -1127,6 +1120,8 @@ end
 
 
 function output = local_sanitize_cpm_transformed_output(values, method)
+% Map unintended infinite CPM results to NaN. Preserve negative infinity when it is
+% the dB representation of zero power.
 
 output = values;
 
@@ -1142,6 +1137,8 @@ end
 
 
 function count = local_count_invalid_cpm_output(values)
+% Count NaNs and positive infinities in a component map. A negative infinity
+% representing zero dB-domain power is excluded from this count.
 
 invalid = isnan(values) | values == Inf;
 count = sum(invalid(:));
@@ -1150,6 +1147,9 @@ end
 
 
 function represented = local_represent_cpm_ratio(ratio, method, fieldName)
+% Express a dimensionless power ratio as a ratio, percent change from baseline, or
+% decibels. fieldName identifies the output if the requested representation is
+% invalid.
 
 switch method
     case 'ratio'
@@ -1170,6 +1170,9 @@ end
 
 function [center, count] = local_masked_mean( ...
     values, valid, dimension)
+% Compute the arithmetic mean over valid samples on one axis and return the matching
+% count. Empty slices yield NaN. The robust branch scales each slice before
+% summation.
 
 working = values;
 working(valid == false) = 0;
@@ -1191,6 +1194,9 @@ end
 
 function [center, spread, count] = ...
     local_masked_sample_stats(values, valid, dimension)
+% Return masked mean, sample standard deviation and number of contributing
+% observations on one axis. The standard deviation uses N-1 and is undefined with
+% fewer than two observations.
 
 [center, count] = local_masked_mean(values, valid, dimension);
 if ~hnf_arithmetic_enabled()
@@ -1218,6 +1224,8 @@ end
 
 
 function diagnostic = local_empty_cpm_baseline_diagnostic()
+% Initialize per-component counters for excluded samples, invalid references and
+% invalid outputs so diagnostics can be accumulated uniformly across conditions.
 
 diagnostic = struct();
 diagnostic.totalExcludedBaselineSampleCount = 0;
@@ -1237,6 +1245,9 @@ end
 function processed = local_process_power( ...
     power4, inputScale, options, normalizationIndex, baselineIndex, ...
     fieldName)
+% Reduce one condition's sensor-by-frequency-by-time-by-trial power field to a
+% condition map using the requested trial normalization, aggregation and baseline.
+% Restore the input floating precision.
 
 robust = hnf_arithmetic_enabled();
 standardLogOutput = ~robust && strcmp(inputScale,'log10') && ...
@@ -1309,6 +1320,8 @@ end
 
 
 function local_validate_power_values(power, inputScale, fieldName)
+% Enforce the input power domain. Linear power must be finite and nonnegative. Log10
+% power permits negative infinity to represent exact zero.
 
 if isfloat(power) == false || isreal(power) == false
     error('nf_normbase:InvalidPowerField', ...
@@ -1333,6 +1346,9 @@ end
 
 
 function scaled = local_scale_trials(power4, inputScale)
+% Produce linear-domain trials for gain-invariant computations. Robust arithmetic
+% scales each trial by its time maximum, operating in log space first when the
+% source stores log power.
 
 if ~hnf_arithmetic_enabled()
     scaled = power4;
@@ -1359,6 +1375,9 @@ end
 
 function normalized = local_single_trial_normalize( ...
     scaledTrials, normalizationIndex, method, fieldName)
+% Use the requested time samples to z-score each trial or divide by its mean
+% reference. Validate the appropriate spread or gain and return a dimensionless
+% trial array.
 
 referenceValues = scaledTrials(:, :, normalizationIndex, :);
 
@@ -1396,6 +1415,8 @@ end
 
 
 function aggregate = local_linear_aggregate(values, dimension, method)
+% Aggregate nonnegative linear powers along dimension by mean or median. The robust
+% mean rescales by each slice's maximum before reduction.
 
 if strcmp(method, 'mean') == true
     if ~hnf_arithmetic_enabled()
@@ -1416,6 +1437,8 @@ end
 
 function aggregate = local_dimensionless_aggregate( ...
     values, dimension, method, fieldName)
+% Aggregate normalized observations as a masked finite mean or a median along the
+% selected axis. Identify the source field if the resulting statistic is nonfinite.
 
 if strcmp(method, 'mean') == true
     [aggregate, ~] = local_masked_mean( ...
@@ -1433,6 +1456,8 @@ end
 
 
 function aggregate = local_log10_aggregate(logValues, dimension, method)
+% Compute the log10 of a linear-domain mean or median directly from log powers along
+% dimension. A slice comprising only zero powers returns negative infinity.
 
 maximumLog = max(logValues, [], dimension);
 shifted = bsxfun(@minus, logValues, maximumLog);
@@ -1454,6 +1479,9 @@ end
 
 
 function aggregate = local_log10_median(logValues, dimension)
+% Sort log powers along dimension and compute the linear-domain median expressed in
+% log10 units. For even lengths average the two middle *powers* before taking the
+% logarithm.
 
 sortedValues = sort(logValues, dimension);
 nValues = size(logValues, dimension);
@@ -1481,6 +1509,8 @@ end
 
 function normalizedLog10 = local_single_trial_gain_log10( ...
     power4, inputScale, normalizationIndex, fieldName)
+% Subtract each trial's log10 mean linear power over normalizationIndex. The result
+% is a log10 gain and requires a finite positive normalization reference.
 
 if strcmp(inputScale, 'linear') == true
     logPower = local_linear_power_log10(power4);
@@ -1513,6 +1543,8 @@ end
 
 function processed = local_finish_db_normalized_log10( ...
     aggregateLog10, baselineIndex, options, fieldName)
+% Finish a log10 gain aggregate in decibels, applying the condition baseline when
+% requested. Check that finite aggregate values survive the final transformation.
 
 if strcmp(options.BaselineMethodEffective, 'none') == true
     processed = 10 .* aggregateLog10;
@@ -1539,6 +1571,9 @@ end
 
 function processed = local_finish_raw_linear( ...
     aggregate, baselineIndex, baselineMethod, averageMethod, fieldName)
+% Apply the chosen condition-level baseline to unnormalized linear power. The
+% result's units follow the selected subtraction, standardized, gain or dB
+% representation.
 
 if strcmp(baselineMethod, 'none') == true
     processed = aggregate;
@@ -1577,6 +1612,9 @@ end
 function processed = local_finish_raw_log10( ...
     aggregateLog10, baselineIndex, baselineMethod, averageMethod, ...
     fieldName)
+% Apply baseline correction to a log10 power aggregate. Carry ratios and dB changes
+% in log space when possible, and check representability when linear differences or
+% ratios are needed.
 
 if strcmp(baselineMethod, 'none') == true
     processed = aggregateLog10;
@@ -1647,6 +1685,8 @@ end
 
 function processed = local_finish_normalized( ...
     aggregate, normalizedTrials, baselineIndex, options, fieldName)
+% Apply the effective group baseline to data already normalized trial by trial. Use
+% the trial pool when the z-score method needs its reference spread.
 
 normalizationMethod = options.SingleTrialNormalization;
 baselineMethod = options.BaselineMethodEffective;
@@ -1704,6 +1744,8 @@ end
 
 function processed = local_baseline_subtract( ...
     aggregate, baselineIndex, averageMethod)
+% Subtract the baseline time-window mean or median at each sensor and frequency.
+% Corrected values retain the input aggregate's units.
 
 baselineValues = aggregate(:, :, baselineIndex);
 
@@ -1721,6 +1763,8 @@ end
 
 function processed = local_classical_zscore( ...
     aggregate, baselineIndex, averageMethod, fieldName)
+% Standardize each condition time course with baseline mean and sample SD, or median
+% and raw MAD, according to averageMethod. Reject unresolved reference spread.
 
 baselineValues = aggregate(:, :, baselineIndex);
 
@@ -1750,6 +1794,9 @@ end
 
 function processed = local_pooled_normalized_zscore( ...
     aggregate, normalizedTrials, baselineIndex, averageMethod, fieldName)
+% Pool the normalized baseline samples over time and trials for each
+% sensor/frequency. Use the resulting reference center and spread to standardize the
+% condition map.
 
 baselineTrials = normalizedTrials(:, :, baselineIndex, :);
 nPooled = numel(baselineIndex) .* size(normalizedTrials, 4);
@@ -1789,6 +1836,8 @@ end
 
 function ratio = local_linear_baseline_ratio( ...
     aggregate, baselineIndex, averageMethod, fieldName)
+% Divide each time course by its baseline mean or median on a common scale. Require
+% a positive finite reference and return dimensionless power ratios.
 
 scaled = local_scale_linear_over_time(aggregate);
 baselineValues = scaled(:, :, baselineIndex);
@@ -1816,6 +1865,9 @@ end
 
 function processed = local_linear_baseline_db( ...
     values, baselineIndex, averageMethod, fieldName)
+% Convert linear condition power to dB relative to the baseline. The robust path
+% computes in log space, while the standard path takes the logarithm of the direct
+% ratio.
 
 if ~hnf_arithmetic_enabled()
     ratio = local_linear_baseline_ratio(values,baselineIndex,averageMethod,fieldName);
@@ -1830,6 +1882,8 @@ end
 
 
 function logValues = local_linear_power_log10(values)
+% Map positive linear powers to base-ten log power and encode zero as negative
+% infinity. The caller validates the nonnegative linear input.
 
 logValues = values;
 positive = values > 0;
@@ -1840,6 +1894,8 @@ end
 
 
 function represented = local_represent_ratio(ratio, method, fieldName)
+% Convert a power ratio to a proportion, percent change as 100*(ratio-1), or dB as
+% 10*log10(ratio). Report unintended nonfinite values with their source field.
 
 switch method
     case {'none', 'ratio'}
@@ -1863,6 +1919,8 @@ end
 
 
 function scaled = local_scale_linear_over_time(values)
+% Rescale nonnegative traces by their maxima along the third (time) axis in robust
+% mode, using a unit divisor for all-zero traces.
 if ~hnf_arithmetic_enabled(), scaled = values; return, end
 
 maximum = max(values, [], 3);
@@ -1874,6 +1932,8 @@ end
 
 
 function scaled = local_scale_log10_over_time(logValues)
+% Return linear powers relative to the largest log10 power along the time axis.
+% All-zero-power traces remain zeros after exponentiation.
 
 maximumLog = max(logValues, [], 3);
 shifted = bsxfun(@minus, logValues, maximumLog);
@@ -1884,6 +1944,8 @@ end
 
 
 function deviation = local_raw_mad(values, center, dimension)
+% Compute median absolute deviation from a supplied center along dimension. The raw
+% MAD retains the units of the input without a normal-consistency multiplier.
 
 absoluteDeviation = abs(bsxfun(@minus, values, center));
 deviation = median(absoluteDeviation, dimension);
@@ -1893,6 +1955,8 @@ end
 
 function local_assert_positive_reference( ...
     reference, identifier, message, fieldName)
+% Reject a nonfinite or nonpositive gain denominator anywhere in a baseline map,
+% using the caller's identifier and field-specific diagnostic.
 
 if any(isfinite(reference(:)) == false) || any(reference(:) <= 0)
     error(identifier, message, fieldName);
@@ -1903,6 +1967,9 @@ end
 
 function local_assert_nonzero_spread( ...
     spread, center, identifier, message, fieldName)
+% Check baseline spreads for finiteness and adequate resolution. The robust
+% threshold is one spacing at the corresponding center, and standard arithmetic uses
+% zero.
 
 if hnf_arithmetic_enabled(), tolerance = eps(abs(center)); else, tolerance = 0; end
 
@@ -1915,6 +1982,9 @@ end
 
 
 function options = local_parse_inputs(TF, varargin)
+% Parse the TF dataset and paired normalization options. Resolve defaults, canonical
+% method names, CPM settings and supported combinations before manipulating trial
+% data.
 
 parser = inputParser;
 parser.FunctionName = mfilename;
@@ -1982,6 +2052,8 @@ end
 
 
 function tf = local_valid_tf_input(value)
+% Recognize a nonempty scalar structure at the parser boundary. Measurement fields
+% and metadata are examined by the later dataset checks.
 
 tf = isstruct(value) && isscalar(value) && isempty(value) == false;
 
@@ -1989,6 +2061,8 @@ end
 
 
 function method = local_canonical_single_trial_method(value)
+% Normalize the selected single-trial procedure to one of none, zscore, percent or
+% db, reporting unrecognized option text.
 
 method = lower(local_text_scalar(value, 'SingleTrialNormalization'));
 
@@ -2011,6 +2085,8 @@ end
 
 
 function method = local_canonical_baseline_method(value)
+% Normalize the condition-level baseline method name, including auto for later
+% resolution against the trial normalization and reference window.
 
 method = lower(local_text_scalar(value, 'BaselineMethod'));
 
@@ -2040,6 +2116,9 @@ end
 
 function method = local_resolve_baseline_method( ...
     singleTrialMethod, normalizationTimes, requestedMethod)
+% Honor an explicit baseline method. For auto, combine the trial-normalization
+% method with whether an explicit normalization interval already supplied its
+% reference.
 
 if strcmp(requestedMethod, 'auto') == false
     method = requestedMethod;
@@ -2070,6 +2149,8 @@ end
 
 
 function method = local_canonical_average_method(value)
+% Normalize and validate the requested within-condition aggregation method as mean,
+% median or CPM.
 
 method = lower(local_text_scalar(value, 'AverageMethod'));
 
@@ -2082,6 +2163,7 @@ end
 
 
 function verbosity = local_canonical_verbosity(value)
+% Convert the verbosity value to its canonical verbose, auto or silent setting.
 
 verbosity = lower(local_text_scalar(value, 'Verbosity'));
 
@@ -2094,6 +2176,8 @@ end
 
 
 function local_validate_method_combination(options)
+% Reject combinations whose units or component interpretation are undefined,
+% including applying CPM to already z-scored trial power.
 
 singleTrialMethod = options.SingleTrialNormalization;
 baselineMethod = options.BaselineMethodEffective;
@@ -2126,6 +2210,8 @@ end
 
 
 function cautions = local_cpm_scientific_cautions(options)
+% Assemble interpretation notes for the selected CPM gain and baseline policies so
+% the dataset carries the consequences of those choices.
 
 cautions = repmat(local_empty_caution(), 1, 0);
 
@@ -2180,6 +2266,8 @@ end
 
 
 function caution = local_empty_caution()
+% Create the empty identifier, category and message fields used by a structured
+% scientific interpretation note.
 
 caution = struct();
 caution.identifier = '';
@@ -2190,6 +2278,8 @@ end
 
 
 function value = local_canonical_normalization_times(value)
+% Resolve the normalization support to the full epoch token or an ordered numeric
+% interval in the units of TF.times.
 
 if local_is_text_scalar(value) == true
     textValue = local_text_scalar(value, 'NormalizationTimes');
@@ -2209,6 +2299,8 @@ end
 
 
 function value = local_canonical_interval(value, optionName)
+% Convert two finite endpoints to an ordered double row vector, retaining an empty
+% optional interval and rejecting reversed endpoints.
 
 if isempty(value) == true
     value = [];
@@ -2234,6 +2326,8 @@ end
 
 
 function tf = local_valid_normalization_times(value)
+% Screen a trial-normalization window for textual input or a nonempty finite
+% two-endpoint interval before resolving the epoch token.
 
 if local_is_text_scalar(value) == true
     tf = true;
@@ -2245,6 +2339,8 @@ end
 
 
 function tf = local_valid_optional_interval(value)
+% Accept an empty baseline selection or two finite real numbers. Ordering is checked
+% when the interval is canonicalized.
 
 tf = isempty(value) || ...
     (isnumeric(value) && isreal(value) && numel(value) == 2 && ...
@@ -2254,6 +2350,8 @@ end
 
 
 function tf = local_valid_trial_groups_input(value)
+% Screen condition membership for an empty value or a real numeric/logical vector.
+% Trial-count and finite-label checks follow after loading the dataset.
 
 tf = isempty(value) || ...
     ((isnumeric(value) || islogical(value)) && isvector(value) && ...
@@ -2263,6 +2361,8 @@ end
 
 
 function tf = local_is_text_scalar(value)
+% Recognize character data or a scalar string before interpreting a named
+% normalization option.
 
 tf = ischar(value) || (isstring(value) && isscalar(value));
 
@@ -2270,6 +2370,8 @@ end
 
 
 function value = local_text_scalar(value, name)
+% Convert a supported text option to trimmed characters and identify the option if
+% conversion yields empty text.
 
 if local_is_text_scalar(value) == false
     error('nf_normbase:TextScalarRequired', ...
@@ -2287,6 +2389,8 @@ end
 
 
 function value = local_positive_integer(value, name)
+% Validate a scalar dataset dimension as a finite positive integer and return its
+% double value for size and reshape operations.
 
 if isnumeric(value) == false || isreal(value) == false || ...
         isscalar(value) == false || isfinite(value) == false || ...
@@ -2301,6 +2405,8 @@ end
 
 
 function axisValues = local_finite_axis(value, name)
+% Validate a nonempty finite real coordinate vector and return it as a double row,
+% preserving sample order and units.
 
 if isnumeric(value) == false || isreal(value) == false || ...
         isvector(value) == false || isempty(value) == true || ...
@@ -2316,6 +2422,8 @@ end
 
 function [index, appliedTimes] = ...
     local_normalization_index(times, requestedTimes)
+% Resolve the entire epoch or an inclusive normalization interval to original time
+% sample indices and their realized minimum/maximum coordinates.
 
 if ischar(requestedTimes) == true
     index = 1:numel(times);
@@ -2336,6 +2444,9 @@ end
 
 function [index, appliedTimes] = ...
     local_baseline_index(times, requestedTimes, baselineMethod)
+% Resolve the condition baseline to sample indices and its applied time extent. The
+% default selects times at or before zero. Disabled baseline correction returns
+% empty outputs.
 
 if strcmp(baselineMethod, 'none') == true
     index = [];
@@ -2361,6 +2472,8 @@ end
 
 
 function groups = local_trial_groups(value, nTrials)
+% Return one finite condition label per trial, preserving the input order. An
+% omitted grouping assigns every trial to the same condition.
 
 if isempty(value) == true
     groups = ones(1, nTrials);
@@ -2385,6 +2498,9 @@ end
 
 function output = local_output_layout( ...
     canonical, nSensors, nFrequencies, nTimes, nConditions)
+% Restore NF storage from a canonical condition array. Single-sensor data use
+% frequency by time by condition, while multisensor data keep a leading sensor
+% dimension.
 
 if nSensors == 1
     output = reshape(canonical, ...
@@ -2400,6 +2516,9 @@ end
 function cpm = local_pack_cpm_models( ...
     models, baselineDiagnostics, nSensors, nFrequencies, nTimes, ...
     nConditions, conditions, trialCounts, options)
+% Combine condition-specific CPM estimates, validity masks, diagnostics, sample
+% counts and model metadata into the dataset-level result with documented component
+% semantics.
 
 firstModel = models{1};
 cpm = struct();
@@ -2679,6 +2798,9 @@ end
 
 function packed = local_pack_cpm_field( ...
     models, path, nSensors, nFrequencies, nTimes, nConditions)
+% Extract one nested field from each CPM model and restore its
+% sensor/frequency/time/condition layout, preserving logical masks and numeric
+% precision.
 
 firstValue = local_get_nested_field(models{1}, path);
 
@@ -2718,6 +2840,8 @@ end
 
 
 function value = local_get_nested_field(structure, path)
+% Follow an ordered cell array of field names into a CPM structure to retrieve the
+% requested map or diagnostic.
 
 value = structure;
 
@@ -2729,6 +2853,8 @@ end
 
 
 function summary = local_sum_cpm_summaries(models)
+% Sum corresponding scalar validity counts across the condition-specific CPM models
+% to obtain dataset totals.
 
 summary = models{1}.validity.summary;
 names = fieldnames(summary);
@@ -2749,6 +2875,8 @@ end
 
 
 function summary = local_sum_cpm_baseline_diagnostics(diagnostics)
+% Sum each named baseline diagnostic counter over conditions while preserving the
+% component-specific diagnostic schema.
 
 summary = local_empty_cpm_baseline_diagnostic();
 names = fieldnames(summary);
@@ -2763,6 +2891,8 @@ end
 
 
 function local_report_cpm_validity(cpm, verbosity)
+% Summarize undefined phase, invalid moments and baseline failures using the stored
+% CPM counters and requested verbosity.
 
 summary = cpm.validity.summary;
 baseline = cpm.baselineDiagnostics;
@@ -2780,7 +2910,7 @@ invalidReferenceCount = ...
     baseline.nonPhaseLockedInvalidReferenceCount;
 
 if undefinedCount > 0
-    local_issue_warning( ...
+    hnf_issue_warning( ...
         verbosity, ...
         'nf_normbase:CPMUndefinedPhase', ...
         ['%d CPM validity issue(s) involved incomplete complex trials, ' ...
@@ -2790,7 +2920,7 @@ if undefinedCount > 0
 end
 
 if summary.singularLocations > 0
-    local_issue_warning( ...
+    hnf_issue_warning( ...
         verbosity, ...
         'nf_normbase:CPMSingularMomentEquation', ...
         ['%d CPM coefficient location(s) reached the published ' ...
@@ -2800,7 +2930,7 @@ if summary.singularLocations > 0
 end
 
 if invalidMomentCount > 0
-    local_issue_warning( ...
+    hnf_issue_warning( ...
         verbosity, ...
         'nf_normbase:CPMInvalidMomentEstimate', ...
         ['%d negative finite-sample CPM moment estimate(s) were kept ' ...
@@ -2809,7 +2939,7 @@ if invalidMomentCount > 0
 end
 
 if invalidReferenceCount > 0
-    local_issue_warning( ...
+    hnf_issue_warning( ...
         verbosity, ...
         'nf_normbase:CPMInvalidBaselineReference', ...
         ['%d CPM baseline reference(s) were undefined, nonpositive for ' ...
@@ -2825,6 +2955,9 @@ function ledger = local_build_ledger( ...
     options, inputScale, outputScale, normalizationIndex, ...
     normalizationTimesApplied, baselineIndex, baselineTimesApplied, ...
     conditions, trialCounts, transformationApplied)
+% Record the effective methods, order, arithmetic, units, requested and applied
+% sample windows, condition labels and trial counts in the dataset's normalization
+% history.
 
 [outputMeasure, outputUnits, percentConvention] = ...
     local_output_description(options, inputScale);
@@ -2992,6 +3125,8 @@ end
 
 
 function order = local_operation_order(options)
+% Describe in processing order which trial normalization, condition aggregation,
+% baseline correction and dB representation steps were selected.
 
 order = {};
 
@@ -3019,6 +3154,8 @@ end
 
 function [measure, units, percentConvention] = ...
     local_output_description(options, inputScale)
+% Return the scientific measure, units and percent convention implied by the input
+% scale and the effective normalization, aggregation and baseline methods.
 
 singleTrialMethod = options.SingleTrialNormalization;
 baselineMethod = options.BaselineMethodEffective;
@@ -3088,6 +3225,7 @@ end
 
 
 function powerFields = nf_find_power_fields_local(TF)
+% Find the primary power and its named numeric power variants in processing order.
 
 powerFields = local_find_measure_fields(TF, 'power');
 
@@ -3095,6 +3233,8 @@ end
 
 
 function phaseFields = nf_find_phase_fields_local(TF)
+% Find the primary phase and its named numeric phase variants for within-condition
+% ITPC calculation.
 
 phaseFields = local_find_measure_fields(TF, 'phase');
 
@@ -3102,6 +3242,8 @@ end
 
 
 function outputFieldName = local_itpc_field_name(phaseFieldName)
+% Map phase to itpc or phase_SUFFIX to itpc_SUFFIX so the output names preserve the
+% source component.
 
 if strcmpi(phaseFieldName, 'phase') == true
     outputFieldName = 'itpc';
@@ -3119,6 +3261,8 @@ end
 
 
 function fields = local_find_measure_fields(TF, prefix)
+% Select numeric fields matching a measurement name or its underscored variants.
+% Reject case-insensitive ambiguity and place the primary field first.
 
 names = fieldnames(TF);
 fields = {};
@@ -3160,6 +3304,8 @@ end
 
 function values4 = nf_as_canonical4_local( ...
     values, fieldName, nSensors, nFrequencies, nTimes, nTrials)
+% Validate storage against the declared sensor/frequency/time/trial shape, including
+% supported singleton layouts, and return a four-axis working view.
 
 logicalSize = [nSensors, nFrequencies, nTimes, nTrials];
 expectedElements = prod(logicalSize);
@@ -3200,6 +3346,8 @@ end
 
 
 function itpc = nf_phase_itpc_local(phaseValues, trialDimension)
+% Compute the modulus of the mean unit phasor over finite trial phases in radians.
+% Zero contributing trials yield NaN and the output retains phase precision.
 
 validPhase = isfinite(phaseValues);
 unitPhasors = exp(1i .* phaseValues);
@@ -3215,6 +3363,8 @@ end
 
 
 function TF = nf_powerfront_local(TF)
+% Reorder numeric power fields to the front of the returned TF structure with
+% primary power first, preserving measurement data.
 
 names = fieldnames(TF);
 powerFields = {};
@@ -3268,7 +3418,7 @@ for fieldIndex = 1:numel(names)
             continue
         end
 
-        local_issue_warning( ...
+        hnf_issue_warning( ...
             verbosity, 'nf_normbase:RemovedBehaviorMetadata', ...
             ['Removing behavior field %s from the averaged output: ' ...
              'nonnumeric or nonscalar values vary within condition %g.'], ...
@@ -3282,6 +3432,8 @@ end
 
 
 function output = local_average_behavior(structures)
+% Average scalar numeric behavior fields within a condition and carry forward fields
+% whose values are identical across its trials.
 
 names = fieldnames(structures);
 output = struct();
@@ -3315,6 +3467,9 @@ end
 
 
 function value = nanmean(values)
+% Compute a NaN-omitting mean for a vector of trial behavior values. The
+% compatibility fallback averages finite entries and an empty effective sample
+% yields NaN.
 
 if nargin < 1
     error('nf_normbase:NanmeanInput', ...

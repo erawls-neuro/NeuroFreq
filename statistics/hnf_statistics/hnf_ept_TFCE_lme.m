@@ -14,6 +14,8 @@ Results = local_compute(data1, data2, subID, varargin{:});
 end
 
 function Results = local_compute(data1, data2, subID, chanlocs, varargin)
+% Fit the subject-aware mixed model and compare its enhanced t maps with
+% maxima from the joint randomization of the fixed design.
 E_H = [0.66 2];
 nPerm = 1000;
 flag_ft = 0;
@@ -233,6 +235,9 @@ end
 % ====================================================================== %
 
 function [Regs2, fixedNames, permInfo] = local_prepare_design(Regs, subID, fixedNamesIn)
+% Prepare the fixed effects, labels and exchangeability information for a
+% subject-aware mixed-model randomization. Preserve the correspondence
+% between design columns and reported coefficients.
 
 if isempty(fixedNamesIn) == 0
     if iscell(fixedNamesIn) == 0
@@ -323,6 +328,9 @@ end
 end
 
 function RegsP = local_permute_design_subjectaware(Regs, subID, permInfo)
+% Draw a joint randomization of the fixed design, respecting subject grouping
+% and compatible trial counts. All map locations receive the same randomized
+% design.
 
 % Preserve design rows, including computed interactions. All between-subject
 % values move together. In a mixed design, move whole predictor profiles
@@ -354,6 +362,9 @@ end
 end
 
 function [B, T] = local_lme_stats_mass(Dmat, Regs, subID, fixedNames, randomSlopes, fitMethod, uncorrelated, par, backend)
+% Fit the whole observation-by-location response matrix against one design.
+% Return non-intercept fixed-effect betas and t statistics as effects by
+% locations.
 
 if ~strcmp(backend,'MATLAB fitlme')
     [B,T] = hnf_lme_octave(Dmat,Regs,subID,randomSlopes,fitMethod,uncorrelated,backend);
@@ -389,6 +400,9 @@ end
 end
 
 function [bVec, tVec] = local_lme_stats_single(y, Regs, subID, fixedNames, randomSlopes, fitMethod, uncorrelated)
+% Fit one MATLAB mixed-effects model at one map location. Use the selected
+% random slopes and covariance pattern and extract the requested fixed
+% effects.
 
 nFix = size(Regs, 2);
 
@@ -430,6 +444,8 @@ tVec = tVec(:);
 end
 
 function type = local_infer_type_from_shape(flag_ft, siTail)
+% Select the historical plotting type string from grid versus channel
+% adjacency and the number of remaining map axes.
 
 if flag_ft == 1
     if numel(siTail) == 2

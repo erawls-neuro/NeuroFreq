@@ -1,4 +1,6 @@
 function test_nf_compensated_sum()
+% Test signed subnormal residuals and tie-to-even rounding after cancellation near
+% realmax in single and double precision, including complex-valued sums.
 root=fileparts(fileparts(mfilename('fullpath')));
 old=path; restore=onCleanup(@()path(old)); %#ok<NASGU>
 addpath(fullfile(root,'helpers','robustarithmetic'));

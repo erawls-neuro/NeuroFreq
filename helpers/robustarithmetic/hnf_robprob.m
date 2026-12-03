@@ -1,6 +1,9 @@
 function [P, info] = hnf_robprob(X, varargin)
 % HNF_ROBPROB  Scale-safe normalization of nonnegative weights.
 %   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Standard arithmetic adds the pseudocount and sums weights in the
+%   original units. Robust mode rescales weights and pseudocount together
+%   before normalizing.
 %   P = hnf_robprob(X,dim,opts) normalizes along dim (first nonsingleton).
 %   opts.pseudocount = 0: additive count in the SAME UNITS as X.
 %   opts.negative = 'error' | 'clip': negative weights require explicit repair.
@@ -52,9 +55,13 @@ end
 end
 
 function mask = repmat_mask(mask, target, dim)
+% Broadcast a reduced mass/validity mask along its normalization dimension
+% to match the original probability array.
 rep = ones(1,max(numel(target),dim)); rep(dim) = size_along(target,dim);
 mask = repmat(mask,rep);
 end
 function n = size_along(sz,dim)
+% Return the supplied shape's length along dim. Implicit trailing singleton
+% axes have length one.
 if dim > numel(sz), n = 1; else, n = sz(dim); end
 end

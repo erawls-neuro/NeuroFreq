@@ -1,4 +1,7 @@
 function inverse = hnf_ica_pinv(matrix, varargin)
+% Return the inverse mixing estimate for ICA reconstruction. For ordinary
+% dense numeric input, match the cutoff convention of the current
+% interpreter when using the scaled pseudoinverse.
 % Retain the host pinv cutoff for reconstruction of an ICA mixing matrix.
 % Full CPU single/double matrices use the scaled Moore-Penrose solver. The
 % original host function owns dispatch for sparse/GPU/toolbox classes.

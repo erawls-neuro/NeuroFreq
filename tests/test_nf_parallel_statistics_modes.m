@@ -2,6 +2,9 @@ function test_nf_parallel_statistics_modes()
 % Requires MATLAB Parallel Computing Toolbox. Worker defaults are set to
 % the opposite of each public request, exposing a missing mode transfer.
 % All possible 2+2 label allocations have known one-voxel Welch/TFCE nulls.
+%
+% Exercise propagation of arithmetic selection across a MATLAB worker pool and restore
+% each worker's pre-test state on exit.
 if exist('OCTAVE_VERSION','builtin') || isempty(ver('parallel')) || ...
         ~license('test','Distrib_Computing_Toolbox')
     return
@@ -18,6 +21,9 @@ function exercise_workers(pool)
 % Snapshot the RNG and arithmetic mode ON EACH worker before its first
 % mutation. Constant's destructor restores that worker's own snapshot,
 % including if an assertion or a worker call throws.
+%
+% Evaluate parallel permutation fixtures under controlled worker defaults to check
+% that the initiating arithmetic scope reaches the workers.
 state = parallel.pool.Constant(@save_worker,@restore_worker);
 restoreWorkers = onCleanup(@() delete(state)); %#ok<NASGU>
 clientRng = rng;
@@ -68,16 +74,22 @@ end
 end
 
 function saved = save_worker()
+% Snapshot the RNG and arithmetic mode on the worker where the parallel.pool.Constant
+% is initialized.
 saved.rng = rng;
 saved.mode = hnf_arithmetic_enabled();
 end
 
 function set_worker_default(state,mode)
+% Force creation of the worker-local snapshot before changing that worker's arithmetic
+% mode.
 saved = state.Value; %#ok<NASGU> % Initialize on this worker before changing it.
 hnf_arithmetic_enabled(mode);
 end
 
 function restore_worker(saved)
+% Restore the saved worker RNG and arithmetic preference when the worker-local fixture
+% is released.
 rng(saved.rng);
 hnf_arithmetic_enabled(saved.mode);
 end

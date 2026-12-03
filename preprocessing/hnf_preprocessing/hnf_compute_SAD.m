@@ -1,8 +1,8 @@
 function [rapp,var_front,var_back,mean_front,mean_back] = hnf_compute_SAD(topog, chanlocs, n, varargin)
-% computeSAD() - Computes Spatial Average Difference feature
+% hnf_compute_SAD() - Computes Spatial Average Difference feature
 %
 % Usage:
-%   >> [rapp,var_front,var_back,mean_front,mean_back]=computeSAD(topog,chanlocs,n);
+%   >> [rapp,var_front,var_back,mean_front,mean_back]=hnf_compute_SAD(topog,chanlocs,n);
 %
 % Inputs:
 %   topog      - topographies vector
@@ -19,6 +19,9 @@ function [rapp,var_front,var_back,mean_front,mean_back] = hnf_compute_SAD(topog,
 %
 %
 % Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+%
+% Return the signed difference of absolute regional means (frontal minus posterior)
+% for each IC. Variance outputs use the population normalization within each region.
 
 [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,3,0); %#ok<NASGU>
 nchannels=length(chanlocs);

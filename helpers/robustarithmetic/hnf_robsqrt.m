@@ -1,6 +1,9 @@
 function [y, info] = hnf_robsqrt(x, varargin)
 % HNF_ROBSQRT  Square root with explicit handling of negative values.
 %   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Standard arithmetic delegates the default domain to host sqrt,
+%   including complex results for negative inputs. An explicit domain
+%   policy is honored in either mode.
 %   Options: domainPolicy='nan'|'clip'|'complex'|'error' (default 'nan'),
 %   negativeTolerance=0, inputPolicy='propagate'|'fill'|'error', fillValue=0.
 %   Finite real values in [-negativeTolerance,0) become zero. Larger

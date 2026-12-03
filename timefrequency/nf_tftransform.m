@@ -12,20 +12,25 @@ function [tfRes, p] = nf_tftransform(EEG, varargin)
 % OUTPUT:
 % -------
 % 1) TF - a structure with information about the TF analysis, including
-%   a) Times - times returned
-%   b) Chanlocs - information about included channels
-%   c) Freqs - vector of frequencies
-%   d) Power - TF power
-%   e) Phase - TF phase
-%   f) Event - set of time-locking events (one per trial) from EEGLAB
-%   g) Behavior - EEG set of trial-by-trial behaviors (if present)
+%   a) times - time grid in seconds
+%   b) chanlocs - information about included channels
+%   c) freqs - vector of frequencies
+%   d) power - TF power
+%   e) phase - TF phase
+%   f) event and epoch - EEGLAB event metadata, when provided
+%   g) behavior - EEG set of trial-by-trial behaviors (if present)
 %
 % INPUT:
 % ------
 % 1) EEG - an eeglab structure, required
 % For wavelet/dcwt, pass 'ExecutionEnvironment','gpu' to process EEG.data
-% in GPU FFT batches. The default 'auto' follows the input data residency.
+% in GPU FFT batches. With accelerators enabled, 'auto' follows input residency.
 %
+% EEG.times is in milliseconds. TF.times is in seconds, including the epoch
+% offset. TF.freqs is in Hz. The result preserves method-specific phase
+% references. The optional second output is the populated inputParser object.
+% Its Results property contains the parsed options. CPU-only configuration
+% and an explicit local CPU setting apply to routed operations.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 
@@ -116,10 +121,14 @@ if verbose, disp(['[nf_tftransform]: beginning time-frequency transformation usi
 % OPTIONS
 method = lower(method);
 environment = p.Results.ExecutionEnvironment;
+if strcmpi(environment,'cpu')
+    cpuGuard = nf_compute('cpuScope'); %#ok<NASGU>
+end
 if ~any(strcmp(method,{'wavelet','dcwt'}))
-    if strcmpi(environment,'gpu')
-        error('nf_tftransform:UnsupportedGPU','GPU execution is available for the wavelet/dcwt method.');
-    elseif isa(data,'gpuArray') && strcmpi(environment,'cpu')
+    if strcmpi(environment,'gpu') && nf_compute('enabled')
+        error('nf_tftransform:UnsupportedGPU', ...
+            'Explicit MATLAB GPU execution is available for the wavelet/dcwt method.');
+    elseif isa(data,'gpuArray') && (strcmpi(environment,'cpu') || ~nf_compute('enabled'))
         data = gather(data);
     end
 end

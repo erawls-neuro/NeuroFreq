@@ -1,4 +1,8 @@
-#include "mex.h"
+/* Empirical two-sided absolute-statistic tail after TFCE permutation.
+ * Sort the supplied permutation maxima once. Each observed value retains
+ * its location in the p-value map. Apply the wrapper's tie tolerance and
+ * plus-one permutation correction at each lookup. */
+#include "hnf_mex_array.h"
 #include <float.h>
 #include <math.h>
 #include <stdlib.h>
@@ -16,14 +20,9 @@ static int compare_double(const void *first, const void *second)
     return (a > b) - (a < b);
 }
 
-static int dense_real_double(const mxArray *x)
-{
-    return mxIsDouble(x) && !mxIsSparse(x) && !mxIsComplex(x);
-}
-
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
-    if (nlhs != 1 || nrhs != 2 || !dense_real_double(prhs[0]) || !dense_real_double(prhs[1])) {
+    if (nlhs != 1 || nrhs != 2 || !hnf_full_real_double(prhs[0]) || !hnf_full_real_double(prhs[1])) {
         mexErrMsgIdAndTxt("NeuroFreq:TailInputs", "Use p = hnf_tfce_tail_mex(observed, maxima) with full real doubles.");
     }
     const double *observed = mxGetPr(prhs[0]);

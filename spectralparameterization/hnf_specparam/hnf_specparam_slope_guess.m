@@ -1,6 +1,10 @@
 function guess = hnf_specparam_slope_guess(freqs, spectrum, varargin)
 % Endpoint slope in log10-Hz. Take a log difference for very wide grids
 % and log1p for adjacent frequencies whose separately rounded logs coincide.
+%
+% Return the initial 1/f exponent from the decrease in log10 power divided
+% by the number of decades between the endpoint frequencies. Intermediate
+% frequencies do not enter this initial guess.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 if ~isempty(varargin)

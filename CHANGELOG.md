@@ -1,5 +1,9 @@
 # Changelog
 
+## Development branch (untested)
+
+Introduces the collision-aware installer, local initialization and sandbox, native repair, first-use compute calibration, and experimental GPU routing. See `docs/deployment/README.md` for supported operations and hardware validation status.
+
 ## 2026-12-01
 
 - Added the `arithmetic` keyword across numerical entry points. Select `'robust'` or `'standard'` for one call or a complete `nf_run` pipeline. Both modes retain the selected estimator, observation rules and permutation design.

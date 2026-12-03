@@ -1,6 +1,8 @@
 function [y, info] = hnf_robsum(x, varargin)
 % HNF_ROBSUM  Sum with selective scaled, compensated accumulation.
 %   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Standard arithmetic selects native accumulation. The nonfinite-input
+%   policy determines which values participate before the sums are taken.
 %   Y = HNF_ROBSUM(X,DIM,OPTS), DIM defaults to first nonsingleton axis.
 %   Options: method='auto' (default)|'compensated'|'native',
 %   nanPolicy='propagate'|'omit' (default 'propagate'),

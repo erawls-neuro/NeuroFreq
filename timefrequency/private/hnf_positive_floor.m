@@ -1,6 +1,10 @@
 function values = hnf_positive_floor(values, varargin)
 % Replace negative/zero RID values using the smallest positive value in
 % the same sensor/trial. A silent epoch has exactly zero power.
+%
+% Input and output have axes sensor x frequency x time x trial. Nonpositive
+% samples are replaced within each map. NaN entries retain their
+% missing-value status.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 if ~isempty(varargin)

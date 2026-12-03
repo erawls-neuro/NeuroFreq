@@ -6,7 +6,9 @@ function [quality, figureHandle] = nf_eegquality(EEG_preclean, EEG_postclean, va
 % nf_preprocess integration these are the selected raw input before any
 % filtering/artifact correction and the data after IC subtraction.
 % Paired changes are calculated only when sample rate, points per epoch, and
-% epoch count and limits match, and recorded original epoch IDs agree. All windowed calculations respect epoch boundaries.
+% epoch count and limits match. If both stages record original epoch IDs, the
+% IDs must also agree in order. Otherwise matching dimensions supply the
+% assumed lineage. All windowed calculations respect epoch boundaries.
 %
 % Name/value inputs:
 %   final        Final epoched EEG dataset. Default: [].
@@ -31,6 +33,10 @@ function [quality, figureHandle] = nf_eegquality(EEG_preclean, EEG_postclean, va
 % QUALITY preserves criterion-level measurements and flags. The dashboard
 % does not collapse recording quality into a single score.
 % Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+%
+% QUALITY carries per-criterion channel-by-window flags, spectral summaries and
+% processing-action evidence. Use 'plot',false for batch collection. Inspect
+% comparability and per-metric availability before interpreting stage differences.
 
 [varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
 nf_validate_eeg(EEG_preclean, 'EEG_preclean');
@@ -194,6 +200,8 @@ end
 end
 
 function defaults = nf_default_thresholds()
+% Set artifact thresholds in microvolts, Hz, dB or fractions as identified by the
+% field names. These feed both the numerical report and the dashboard.
 defaults = struct();
 defaults.amplitudeMicrovolts = 125;
 defaults.flatStandardDeviationMicrovolts = 0.5;
@@ -215,6 +223,8 @@ defaults.alertRejectedEpochFraction = 0.30;
 end
 
 function defaults = nf_report_threshold_defaults(defaults, report)
+% Recover compatible threshold settings from the preprocessing report before applying
+% user overrides. Missing settings retain the QC defaults.
 if ~isfield(report, 'options') || ~isstruct(report.options)
     return
 end
@@ -247,6 +257,8 @@ end
 end
 
 function defaults = nf_default_windows()
+% Specify artifact and PSD segment lengths in seconds and Welch overlap as a fraction
+% of segment length.
 defaults = struct();
 defaults.artifactSeconds = 1;
 defaults.psdSeconds = 2;
@@ -254,6 +266,8 @@ defaults.psdOverlap = 0.5;
 end
 
 function merged = nf_merge_options(defaults, supplied, optionName)
+% Overlay named fields from a caller-supplied options structure on the defaults.
+% Identify unknown names before measuring either stage.
 merged = defaults;
 suppliedNames = fieldnames(supplied);
 defaultNames = fieldnames(defaults);
@@ -269,6 +283,8 @@ end
 end
 
 function nf_validate_thresholds(thresholds)
+% Validate bands, voltages, ratios and decision cutoffs together before comparing the
+% stage data to them.
 nf_require_positive(thresholds.amplitudeMicrovolts, 'amplitudeMicrovolts');
 nf_require_positive(thresholds.flatStandardDeviationMicrovolts, ...
     'flatStandardDeviationMicrovolts');
@@ -316,6 +332,8 @@ nf_require_fraction(thresholds.alertRejectedEpochFraction, 'alertRejectedEpochFr
 end
 
 function nf_validate_windows(windows)
+% Check segment durations and allowable overlap before converting the requested
+% durations into samples.
 nf_require_positive(windows.artifactSeconds, 'windows.artifactSeconds');
 nf_require_positive(windows.psdSeconds, 'windows.psdSeconds');
 
@@ -330,6 +348,8 @@ end
 end
 
 function alignment = nf_align_channels(preclean, postclean)
+% Match channel labels across both stages and return aligned one-based indices so
+% paired metrics and spatial displays refer to the same electrodes.
 preLabels = nf_channel_labels(preclean, 'EEG_preclean');
 postLabels = nf_channel_labels(postclean, 'EEG_postclean');
 preLower = hnf_lower_labels(preLabels);
@@ -364,6 +384,8 @@ alignment.nPostOnly = numel(alignment.postOnlyLabels);
 end
 
 function labels = nf_channel_labels(EEG, variableName)
+% Extract each electrode's label and diagnose absent or ambiguous names using the
+% supplied dataset label.
 labels = cell(1, EEG.nbchan);
 for channelIndex = 1:EEG.nbchan
     if ~isfield(EEG.chanlocs(channelIndex), 'labels')
@@ -381,6 +403,8 @@ end
 end
 
 function comparability = nf_comparability(preclean, postclean, alignment)
+% Determine whether sample and epoch correspondence supports paired stage changes.
+% Store the reason when rates, timing, identities or alignment prevent pairing.
 comparability = struct();
 comparability.sameSampleRate = preclean.srate == postclean.srate;
 comparability.samePointsPerEpoch = preclean.pnts == postclean.pnts;
@@ -431,6 +455,9 @@ end
 end
 
 function windows = nf_build_windows(EEG, windowSeconds, overlapFraction, maxWindows)
+% Convert seconds and fractional overlap into sample intervals within each epoch.
+% Deterministically subsample an oversized window list and retain original epoch/start
+% coordinates.
 targetSamples = max(8, round(windowSeconds * EEG.srate));
 targetSamples = min(targetSamples, EEG.pnts);
 stepSamples = max(1, round(targetSamples * (1 - overlapFraction)));
@@ -485,6 +512,8 @@ end
 
 function metrics = nf_stage_metrics(EEG, channelIndices, channelLabels, windows, ...
         thresholds, windowOptions, maxWindows, frequencyRange, stageName)
+% Calculate artifact criteria and PSD summaries for the aligned channel set, labeling
+% the results with the stage and its dataset description.
 metrics = struct();
 metrics.available = true;
 metrics.stage = stageName;
@@ -498,6 +527,8 @@ metrics.psd = nf_psd_metrics(EEG, channelIndices, windowOptions.psdSeconds, ...
 end
 
 function description = nf_dataset_description(EEG)
+% Record dimensions, sampling rate and timing from the stage's EEG structure for the
+% QC report.
 description = struct();
 description.setname = '';
 if isfield(EEG, 'setname')
@@ -512,6 +543,9 @@ description.isContinuous = EEG.trials == 1;
 end
 
 function artifact = nf_artifact_metrics(EEG, channelIndices, windows, thresholds)
+% Summarize channel-by-window evidence for amplitude, flatness, muscle, line, spatial
+% correlation and nonfinite samples. flagBits can retain several simultaneous causes
+% in a single window.
 channelCount = numel(channelIndices);
 windowCount = windows.nAnalyzed;
 amplitude = nan(channelCount, windowCount);
@@ -549,6 +583,8 @@ muscleFlag(~isfinite(muscleRatioDb)) = false;
 lineFlag(~isfinite(lineRatioDb)) = false;
 correlationFlag(~isfinite(spatialCorrelation)) = true;
 
+% Store independent criteria in the same byte so an amplitude excursion and
+% line-noise flag in one channel-window remain attributable to both causes.
 flagBits = zeros(channelCount, windowCount, 'uint8');
 flagBits(amplitudeFlag) = bitor(flagBits(amplitudeFlag), uint8(1));
 flagBits(flatFlag) = bitor(flagBits(flatFlag), uint8(2));
@@ -614,6 +650,8 @@ artifact.spectralAvailability = spectralAvailability;
 end
 
 function severity = nf_add_severity(severity, flag, score)
+% Update each flagged channel-window cell with the larger normalized criterion score,
+% treating a NaN score as zero.
 score(isnan(score)) = 0;
 candidate = zeros(size(score));
 candidate(flag) = score(flag);
@@ -621,18 +659,20 @@ severity = max(severity, candidate);
 end
 
 function [features, availability] = nf_window_features(data, sampleRate, thresholds)
+% Measure voltage, RMS, spectral ratios, interchannel correlation and nonfinite
+% fractions from channels by samples. Report separately whether the frequency bins
+% support each spectral criterion.
 nonfinite = ~isfinite(data);
 nonfiniteFraction = mean(nonfinite, 2);
 native = false;
 robust = hnf_arithmetic_enabled();
 if robust && numel(data)>=1024 && ~any(nonfinite(:)) && max(abs(data(:)))<=realmax/4 && ...
-        exist('hnf_qc_window_mex','file')==3 && ...
-        (~exist('hnf_mex_available','file') || hnf_mex_available('hnf_qc_window_mex'))
+        hnf_mex_available('hnf_qc_window_mex')
     try
         [data,unreferencedStandardDeviation,amplitude,rmsValue] = hnf_qc_window_mex(data);
         native = true;
     catch err
-        if ~exist('hnf_mex_load_error','file') || ~hnf_mex_load_error(err), rethrow(err); end
+        if ~hnf_mex_load_error(err), rethrow(err); end
     end
 end
 if ~native
@@ -691,6 +731,8 @@ availability.lineNoise = lineAvailable;
 end
 
 function ratio = nf_power_ratio_db(power,reference,robust)
+% Convert a within-channel power ratio to decibels under the active arithmetic policy.
+% An intermediate linear ratio can overflow even when the dB difference is finite.
 power = max(power,realmin);
 reference = max(reference,realmin);
 if robust
@@ -701,6 +743,8 @@ end
 end
 
 function data = nf_common_average(data)
+% Subtract the across-channel mean of finite voltages at each sampled time point.
+% Convert nonfinite observations to NaN before referencing.
 data(~isfinite(data)) = NaN;
 reference = hnf_robmean(data,1,'omitnan');
 data = data - reference;
@@ -708,6 +752,10 @@ end
 
 function data = nf_fill_nonfinite(data)
 % Finite EEG windows need no replacement or per-channel mean.
+%
+% Replace each nonfinite sample by its channel's finite mean, using zero for an
+% entirely nonfinite channel. The window feature code records the original nonfinite
+% fraction separately.
 if all(isfinite(data(:))), return; end
 for channelIndex = 1:size(data, 1)
     row = data(channelIndex, :);
@@ -726,6 +774,10 @@ end
 function correlation = nf_spatial_correlation(data)
 % Per-channel scale cancels in Pearson correlations. Only exactly
 % constant rows have undefined energy, regardless of recording units.
+%
+% Return each channel's median absolute Pearson correlation with other channels;
+% diagonal autocorrelations are omitted and channels without estimable energy receive
+% zero.
 if hnf_arithmetic_enabled(), data = nf_scaled_rows(data); end
 data = data - mean(data,2);
 energy = sqrt(sum(data.^2,2));
@@ -740,12 +792,16 @@ correlation(~isfinite(correlation)) = 0;
 end
 
 function [scaled, scale] = nf_scaled_rows(data)
+% Normalize each channel by its maximum absolute sample. Use scale one for a zero row
+% and return the scale when physical units must be reconstructed.
 scale = max(abs(data),[],2);
 scale(scale==0) = 1;
 scaled = data./scale;
 end
 
 function [power, frequencies] = nf_unscaled_spectrum(data, sampleRate)
+% Detrend and Hann-taper each channel and return one-sided squared FFT magnitudes and
+% a frequency vector in Hz for within-channel band ratios.
 sampleCount = size(data, 2);
 if sampleCount < 2
     power = nan(size(data, 1), 1);
@@ -766,6 +822,8 @@ frequencies = (0:(oneSidedCount - 1)) .* (sampleRate / nfft);
 end
 
 function data = nf_linear_detrend(data)
+% Remove each channel's linear trend along the sample dimension before forming
+% spectral power.
 sampleCount = size(data, 2);
 data = data - mean(data, 2);
 time = (0:(sampleCount - 1));
@@ -778,6 +836,8 @@ end
 end
 
 function taper = nf_hann(sampleCount)
+% Construct the Hann taper as a function of the number of samples and handle the
+% short-window boundary separately.
 if sampleCount == 1
     taper = 1;
 else
@@ -788,6 +848,9 @@ end
 
 function psd = nf_psd_metrics(EEG, channelIndices, segmentSeconds, overlapFraction, ...
         maxWindows, frequencyRange)
+% Average one-sided, Hann-windowed segment PSDs within channel, then summarize across
+% channels in dB microvolts squared per Hz. The shaded bounds are the 10th and 90th
+% channel percentiles.
 segments = nf_build_windows(EEG, segmentSeconds, overlapFraction, maxWindows);
 segmentCount = segments.nAnalyzed;
 channelCount = numel(channelIndices);
@@ -862,12 +925,11 @@ channelDb(validSegmentCount == 0,:) = NaN;
 psd.frequencies = frequencies(frequencyMask);
 psd.channelDb = channelDb;
 envelopes = [];
-if robust && exist('hnf_qc_percentiles_mex','file') == 3 && ...
-        (~exist('hnf_mex_available','file') || hnf_mex_available('hnf_qc_percentiles_mex'))
+if robust && hnf_mex_available('hnf_qc_percentiles_mex')
     try
         envelopes = hnf_qc_percentiles_mex(channelDb);
     catch err
-        if ~exist('hnf_mex_load_error','file') || ~hnf_mex_load_error(err), rethrow(err); end
+        if ~hnf_mex_load_error(err), rethrow(err); end
     end
 end
 if ~isempty(envelopes)
@@ -882,6 +944,8 @@ end
 end
 
 function power = nf_periodogram(data, sampleRate, nfft)
+% Divide squared FFT magnitudes by sample rate and taper energy and double interior
+% positive-frequency bins. Keep DC and an even-length Nyquist bin unpaired.
 data = nf_linear_detrend(data);
 taper = nf_hann(size(data, 2));
 taperPower = sum(taper .^ 2);
@@ -903,6 +967,8 @@ end
 end
 
 function values = nf_percentile(data, percentile)
+% Calculate a percentile independently in each column from the valid observations.
+% Preserve the output frequency axis when summarizing channel spectra.
 values = nan(1, size(data, 2));
 for columnIndex = 1:size(data, 2)
     column = data(:, columnIndex);
@@ -925,6 +991,9 @@ end
 
 function pca = nf_fixed_pca(preclean, postclean, alignment, locations, ...
         comparability, maxSamples)
+% Fit the earlier-stage covariance eigenvectors to matched finite samples and project
+% both stages onto that same basis. Record availability when too few observations or
+% no usable variance remain.
 pca = struct();
 pca.available = false;
 pca.ocularSelectionAvailable = false;
@@ -940,6 +1009,8 @@ sampleCount = min(totalSamples, maxSamples);
 linearIndices = unique(round(linspace(1, totalSamples, sampleCount)), 'stable');
 preData = nf_sample_data(preclean, alignment.preIndices, linearIndices);
 postData = nf_sample_data(postclean, alignment.postIndices, linearIndices);
+% Use exactly the same observations in both covariances. Omitting samples
+% separately would confound stage differences with sampling differences.
 validSamples = all(isfinite(preData), 1) & all(isfinite(postData), 1);
 preData = preData(:, validSamples);
 postData = postData(:, validSamples);
@@ -1052,6 +1123,9 @@ function [data,scale] = nf_scaled_pca_data(data)
 % First remove the common offset in the original units. Scaling by a
 % large DC baseline before differencing would lose electrode contrasts.
 % Near realmax, scale first to keep opposite-sign differences representable.
+%
+% Return centered data with a stage scale for subsequent covariance and projection
+% calculations; restoring that scale recovers physical units.
 if ~hnf_arithmetic_enabled()
     scale = 1;
     data = nf_common_average(data);
@@ -1075,6 +1149,9 @@ data = data-mean(data,2);
 end
 
 function impact = nf_ica_spatial_impact(icaModel, report, maxSamples)
+% Recover sensor-space backprojections of rejected components on a deterministic
+% sample set. Report per-channel RMS in microvolts and distinguish ocular subsets when
+% supplied by the classifier.
 impact = struct();
 impact.available = false;
 impact.reason = '';
@@ -1173,7 +1250,7 @@ if any(~isfinite(data(:)))
     impact.reason = 'The sampled ICA-model data contain NaN or Inf values.';
     return
 end
-activations = unmixing * data;
+activations = nf_compute('mtimes', unmixing, data);
 if isempty(rejected)
     totalRemoved = zeros(numel(channelIndices), size(data, 2));
 else
@@ -1219,6 +1296,8 @@ impact.ocularFrontalPosteriorRmsRatio = ...
 end
 
 function [rejected, available, reason] = nf_ica_rejected_components(report)
+% Recover reported component indices and distinguish an explicitly empty rejection
+% list from missing classification records.
 rejected = [];
 available = false;
 reason = 'Rejected-component provenance was unavailable.';
@@ -1254,6 +1333,9 @@ end
 
 function [ocular, available, reason] = ...
     nf_ica_ocular_components(report, rejected, componentCount)
+% Identify the reported ocular subset of rejected components, respecting component
+% bounds. Return a reason when the selected classifier does not expose ocular
+% subclasses.
 ocular = [];
 available = false;
 reason = 'The selected classifier does not identify ocular subclasses.';
@@ -1327,6 +1409,8 @@ end
 end
 
 function sampled = nf_sample_data(EEG, channelIndices, linearIndices)
+% Map flattened one-based sample indices back to their epochs, copying only requested
+% channels into a channel-by-observation double array.
 sampled = zeros(numel(channelIndices), numel(linearIndices));
 for epochIndex = 1:EEG.trials
     firstLinear = ((epochIndex - 1) * EEG.pnts) + 1;
@@ -1342,6 +1426,8 @@ end
 end
 
 function ratio = nf_frontal_posterior_rms_ratio(values, locations)
+% Compare regional RMS in the frontal and posterior polar sectors. Return NaN if
+% position information, regional coverage or the denominator cannot support the ratio.
 ratio = NaN;
 if isempty(values) || numel(values) ~= numel(locations)
     return
@@ -1373,6 +1459,8 @@ if posteriorRms > 0, ratio = frontalRms / posteriorRms; end
 end
 
 function coordinates = nf_x_coordinates(locations)
+% Extract finite scalar X coordinates in montage order and leave missing positions as
+% NaN for the PCA topography check.
 coordinates = nan(numel(locations), 1);
 for channelIndex = 1:numel(locations)
     if isfield(locations(channelIndex), 'X') && ...
@@ -1385,6 +1473,8 @@ end
 end
 
 function report = nf_resolve_report(explicitReport, finalEEG, postclean)
+% Prefer the explicitly supplied preprocessing report, otherwise look for recorded
+% processing evidence in the available EEG stages.
 if ~isempty(fieldnames(explicitReport))
     report = explicitReport;
     return
@@ -1406,6 +1496,8 @@ report = struct();
 end
 
 function filter = nf_parse_filter_actions(report, preclean, postclean)
+% Reconstruct documented filter and resampling actions, including effective upper
+% frequency and output sampling rate used to judge metric support.
 filter = struct();
 filter.available = false;
 filter.source = 'unavailable';
@@ -1531,6 +1623,8 @@ filter.notch = filter.requested.notchHz;
 end
 
 function support = nf_filter_support(filter, thresholds)
+% Determine whether the line-noise criterion's center and side bands survive the
+% effective passband and Nyquist limit.
 support = struct();
 support.requiredLineUpperHz = thresholds.lineFrequencyHz + ...
     thresholds.lineSideOffsetsHz(2);
@@ -1558,6 +1652,8 @@ end
 end
 
 function context = nf_stage_context(report)
+% Recover the processing-stage descriptions from the report for labeling preclean and
+% postclean metrics.
 context = struct();
 context.preStage = 'selected raw input';
 context.postStage = 'post-preprocessing';
@@ -1574,6 +1670,8 @@ end
 end
 
 function actions = nf_parse_actions(report, preclean, postclean, finalEEG, filterActions)
+% Assemble channel, ICA, filter and epoch decisions from recorded pipeline actions,
+% keeping reported counts and stage-specific evidence available for display.
 actions = struct();
 actions.reportAvailable = ~isempty(fieldnames(report));
 actions.reportVersion = nf_get_text_field(report, 'schemaVersion', ...
@@ -1783,6 +1881,8 @@ end
 end
 
 function channels = nf_empty_channel_actions()
+% Initialize the channel-action ledger with separate categories for removal,
+% interpolation and detector evidence before parsing optional fields.
 channels = struct();
 channels.available = false;
 channels.detectionApplied = false;
@@ -1813,6 +1913,8 @@ channels.missingAtFinalization = nf_make_channel_category({}, [], 0);
 end
 
 function category = nf_make_channel_category(labels, indices, reportedCount)
+% Keep labels, source indices and reported counts together when a channel decision is
+% known through only part of that evidence.
 category = struct();
 category.labels = nf_unique_channel_labels(nf_to_cellstr(labels));
 if isnumeric(indices)
@@ -1832,6 +1934,8 @@ end
 end
 
 function prep = nf_empty_prep_channel_actions()
+% Allocate PREP-specific action categories before reading the reported channel
+% decisions.
 prep = struct();
 prep.available = false;
 prep.source = '';
@@ -1844,6 +1948,8 @@ end
 
 function channels = nf_add_prep_channel_actions( ...
         channels, report, preclean, finalEEG)
+% Incorporate PREP channel findings into the action ledger and retain channel identity
+% across raw and final montages.
 if ~isfield(report, 'preclean') || ~isstruct(report.preclean) || ...
         ~isfield(report.preclean, 'nativeNoiseDetectionSummary') || ...
         ~isstruct(report.preclean.nativeNoiseDetectionSummary)
@@ -1913,6 +2019,7 @@ end
 end
 
 function indices = nf_reported_channel_indices(value)
+% Normalize reported channel numbers to a usable collection of one-based indices.
 if ~isnumeric(value) || ~isreal(value)
     indices = [];
     return
@@ -1923,6 +2030,8 @@ indices = unique(indices, 'stable');
 end
 
 function category = nf_prep_channel_category(indices, rawLabels, finalLabels)
+% Resolve PREP indices against the original channel labels and record their
+% relationship to the final montage.
 indices = nf_reported_channel_indices(indices);
 labels = {};
 rawMappedIndices = [];
@@ -1951,6 +2060,8 @@ category.nMappedFromFinalFallback = finalMappedCount;
 end
 
 function merged = nf_merge_channel_categories(first, second)
+% Combine two sources of evidence for a channel action while preserving deduplicated
+% channel identities.
 labels = nf_union_channel_labels(first.labels, second.labels);
 indices = unique([first.indices(:); second.indices(:)])';
 reportedCount = max([first.n, second.n, numel(labels), numel(indices)]);
@@ -1958,6 +2069,8 @@ merged = nf_make_channel_category(labels, indices, reportedCount);
 end
 
 function channels = nf_finalize_channel_actions(channels, preclean)
+% Reconcile the collected action ledger with the earlier-stage EEG montage before
+% reporting channel counts and plotted sets.
 categories = channels.categories;
 channels.nDetected = categories.artifact.n;
 channels.nInterpolated = categories.interpolated.n;
@@ -1980,6 +2093,8 @@ end
 end
 
 function labels = nf_union_channel_labels(varargin)
+% Concatenate label groups and remove repeated electrode names for an action spanning
+% multiple reported categories.
 labels = {};
 for inputIndex = 1:nargin
     labels = [labels nf_to_cellstr(varargin{inputIndex})]; %#ok<AGROW>
@@ -1988,6 +2103,8 @@ labels = nf_unique_channel_labels(labels);
 end
 
 function labels = nf_unique_channel_labels(labels)
+% Remove repeated channel labels under the montage comparison convention, retaining
+% one display spelling.
 if isempty(labels)
     labels = {};
     return
@@ -2003,6 +2120,8 @@ labels = labels(sort(firstIndices));
 end
 
 function ica = nf_empty_ica_actions()
+% Initialize the ICA action ledger with availability and counts before reading an
+% optional decomposition or rejection report.
 ica = struct();
 ica.available = false;
 ica.method = '';
@@ -2022,6 +2141,8 @@ ica.aggressive = false;
 end
 
 function ica = nf_parse_ica_actions(icaReport)
+% Recover component classifications and rejection counts from the reported ICA stage
+% for interpretation alongside sensor-space changes.
 ica = nf_empty_ica_actions();
 ica.available = true;
 ica.method = nf_get_text_field(icaReport, 'method', 'unknown');
@@ -2085,6 +2206,8 @@ end
 end
 
 function epochs = nf_empty_epoch_actions()
+% Initialize the epoch-action ledger, including rejection and repair evidence and
+% per-detector records.
 epochs = struct();
 epochs.available = false;
 epochs.nCandidate = NaN;
@@ -2119,6 +2242,8 @@ epochs.detectorChannelEpochCounts = [];
 end
 
 function epochs = nf_parse_epoch_actions(epochReport)
+% Interpret reported epoch cleaning decisions, preserving detector-specific evidence
+% separately from aggregate rejection and repair counts.
 epochs = nf_empty_epoch_actions();
 epochs.available = true;
 wrapper = epochReport;
@@ -2220,6 +2345,8 @@ end
 end
 
 function metric = nf_empty_detector_metric()
+% Initialize a per-detector record with its identity, availability and affected
+% epoch/channel counts.
 metric = struct();
 metric.name = '';
 metric.displayName = '';
@@ -2236,6 +2363,8 @@ end
 
 function epochs = nf_parse_epoch_detector_attribution( ...
         epochs, epochReport, masks)
+% Relate detector-specific flags to the epoch ledger. Keep overlapping detector
+% evidence from being mistaken for independent rejected trials.
 activeDetectors = {};
 if isfield(epochReport, 'activeDetectors')
     activeDetectors = nf_to_cellstr(epochReport.activeDetectors);
@@ -2327,6 +2456,8 @@ end
 end
 
 function mask = nf_detector_mask(source, fieldName)
+% Read and normalize the requested detector mask when available, preserving an empty
+% result when its evidence was never recorded.
 mask = [];
 if ~isstruct(source) || ~isfield(source, fieldName)
     return
@@ -2340,6 +2471,7 @@ mask = logical(candidate);
 end
 
 function detector = nf_normalize_qc_detector_name(value)
+% Convert supported aliases to the canonical detector name used for QC attribution.
 detector = lower(regexprep(strtrim(hnf_scalar_text(value)), ...
     '[^a-zA-Z0-9]', ''));
 switch detector
@@ -2365,10 +2497,14 @@ end
 end
 
 function fieldName = nf_qc_detector_field(detector)
+% Convert a normalized detector identifier to the field spelling used in the report's
+% detector metadata.
 fieldName = lower(regexprep(char(detector), '[^a-zA-Z0-9]', ''));
 end
 
 function displayName = nf_detector_display_name(detector)
+% Translate internal detector names into the readable labels used by the figure and
+% action ledger.
 switch detector
     case 'amplitude'
         displayName = 'amplitude';
@@ -2397,6 +2533,8 @@ end
 
 function final = nf_final_metrics(finalEEG, baseLabelsLower, thresholds, windows, ...
         maxWindows, frequencyRange)
+% Describe the optional final stage on electrodes available relative to the baseline
+% montage and apply final-stage threshold support.
 final = struct();
 final.available = false;
 final.reason = 'No final dataset was supplied.';
@@ -2428,6 +2566,8 @@ final.reason = 'Final-stage descriptive metrics are available.';
 end
 
 function change = nf_change_metrics(pre, post, pca, comparability)
+% Form stage differences under the recorded comparability conditions. Keep descriptive
+% spatial summaries and paired changes distinguishable in the output.
 change = struct();
 change.available = comparability.paired;
 change.reason = comparability.reason;
@@ -2484,6 +2624,8 @@ end
 end
 
 function alerts = nf_quality_alerts(quality)
+% Apply the report's named criteria to observed absolute values and eligible paired
+% changes. Return threshold and measured value alongside each message.
 alerts = struct();
 alerts.available = true;
 alerts.comparativeAvailable = quality.comparability.paired;
@@ -2553,6 +2695,8 @@ end
 end
 
 function item = nf_alert_item(code, message, value, threshold)
+% Create one alert record containing its code, message, observed value and comparison
+% threshold.
 item = struct();
 item.code = code;
 item.message = message;
@@ -2562,6 +2706,8 @@ end
 
 function figureHandle = nf_quality_figure(quality, locations, ...
     actionLocations, actionLabels, visibility, suppliedTitle)
+% Construct the multi-panel dashboard from completed QUALITY metrics and stage
+% montages, honoring the supplied visibility and title.
 figureHandle = figure('Color', 'w', 'Visible', visibility, ...
     'Position', [40 40 1700 1050]);
 if exist('OCTAVE_VERSION','builtin')
@@ -2659,11 +2805,15 @@ end
 end
 
 function extra = nf_panel_extra(span)
+% Convert a horizontal tile span into the extra subplot indices needed by the Octave
+% panel layout.
 extra = 0;
 if nargin>0, extra = span(2)-1; end
 end
 
 function nf_plot_ledger(axisHandle, quality)
+% Display stage dimensions and recorded filter, channel, component and epoch decisions
+% in a text panel.
 axis(axisHandle, 'off');
 pre = quality.metrics.preclean.dataset;
 post = quality.metrics.postclean.dataset;
@@ -2831,6 +2981,8 @@ title(axisHandle, 'Preprocessing ledger');
 end
 
 function textValue = nf_upper_frequency_text(value)
+% Format a finite upper passband frequency and show an open endpoint when no finite
+% cutoff is available.
 if isnumeric(value) && isscalar(value) && isfinite(value)
     textValue = sprintf('%.3g', value);
 else
@@ -2839,6 +2991,7 @@ end
 end
 
 function textValue = nf_number_text(value)
+% Round a finite reported count for the dashboard or label unavailable counts as NA.
 if isnumeric(value) && isscalar(value) && isfinite(value)
     textValue = sprintf('%d', round(value));
 else
@@ -2847,6 +3000,8 @@ end
 end
 
 function textValue = nf_epoch_detector_ledger_text(epochs)
+% Format per-detector numbers of flagged epochs for the action ledger. A trial flagged
+% by multiple detectors can appear in several counts.
 textValue = '';
 if isempty(epochs.detectorMetrics)
     return
@@ -2861,6 +3016,8 @@ textValue = ['detector flagged epochs: ' strjoin(parts, '; ')];
 end
 
 function nf_plot_psd(axisHandle, pre, post, preStage, postStage)
+% Overlay comparable spectral summaries for the preclean and postclean stages,
+% displaying an explanatory message when either spectrum is unavailable.
 if ~pre.available || ~post.available
     nf_plot_message(axisHandle, 'Power spectral density', ...
         'One or both stage spectra were unavailable.');
@@ -2880,6 +3037,8 @@ grid(axisHandle, 'on');
 end
 
 function nf_plot_psd_band(axisHandle, psd, color)
+% Draw the median channel spectrum and its 10th-to-90th percentile envelope on the
+% supplied frequency axis.
 xValues = psd.frequencies;
 patchX = [xValues, fliplr(xValues)];
 patchY = [psd.lowerDb, fliplr(psd.upperDb)];
@@ -2889,6 +3048,8 @@ plot(axisHandle, xValues, psd.medianDb, 'Color', color, 'LineWidth', 1.5);
 end
 
 function nf_plot_ica(axisHandle, ica)
+% Draw the available component action summary or explain that the ICA action report is
+% absent.
 if ~ica.available
     nf_plot_message(axisHandle, 'Independent components', ...
         'No ICA action report was available.');
@@ -2913,6 +3074,8 @@ grid(axisHandle, 'on');
 end
 
 function nf_plot_heatmap(axisHandle, artifact, labels, severityCap, plotTitle)
+% Display artifact severity by channel and analyzed window, with the requested
+% severity cap applied to the color scale.
 imagesc(axisHandle, 1:artifact.windows.nAnalyzed, 1:numel(labels), artifact.severity);
 set(axisHandle, 'YDir', 'normal');
 caxis(axisHandle, [0 severityCap]);
@@ -2933,6 +3096,8 @@ set(axisHandle, 'YTick', tickIndices, 'YTickLabel', labels(tickIndices), ...
 end
 
 function nf_plot_topography(axisHandle, values, locations, plotTitle, limits)
+% Render per-channel measurements on the available montage or use the routine's
+% channel-index display when a scalp map cannot be drawn.
 if nf_topography_available(locations)
     try
         axes(axisHandle);
@@ -2957,6 +3122,9 @@ end
 function available = nf_topography_available(locations)
 % EEGLAB's nontriangular 3-D patches cannot be printed by gnuplot.
 % Use the indexed channel charts on that toolkit; Qt retains scalp maps.
+%
+% Check montage evidence, the available plotting implementation and runtime graphics
+% capabilities before choosing a scalp map.
 if exist('OCTAVE_VERSION','builtin') && strcmp(graphics_toolkit(),'gnuplot')
     available = false;
     return
@@ -2992,6 +3160,8 @@ available = hasCartesian || hasPolar;
 end
 
 function nf_plot_channel_actions(axisHandle, locations, labels, actions)
+% Display the spatial distribution of recorded channel actions, matching the ledger's
+% stored identifiers to the plotted montage.
 categoryNames = {'interpolated', 'artifact', 'reference', ...
     'icaPreparation', 'rankDependent', 'prepDetected'};
 displayNames = {'Interpolated', 'Artifact', 'Reference', ...
@@ -3083,10 +3253,14 @@ end
 end
 
 function handles = nf_empty_handles()
+% Create an empty graphics-handle collection using the handle representation available
+% in the current runtime.
 if exist('OCTAVE_VERSION','builtin'), handles = []; else, handles = gobjects(0,1); end
 end
 
 function indices = nf_channel_category_indices(category, labels)
+% Match an action category to one-based displayed montage indices for the spatial
+% action plot.
 indices = [];
 if ~isempty(category.labels)
     indices = find(ismember(hnf_lower_labels(labels), ...
@@ -3099,6 +3273,8 @@ indices = unique(round(indices(:)'));
 end
 
 function [xCoordinates, yCoordinates, available] = nf_topoplot_coordinates(locations)
+% Resolve electrode positions in topoplot display coordinates and report whether the
+% requested overlay can be drawn.
 xCoordinates = nan(1, numel(locations));
 yCoordinates = nan(1, numel(locations));
 available = false;
@@ -3156,6 +3332,8 @@ available = true;
 end
 
 function nf_plot_epochs(axisHandle, epochs)
+% Plot the available epoch actions and detector attribution, keeping missing report
+% evidence visible to the dashboard user.
 if ~epochs.available
     nf_plot_message(axisHandle, 'Epoch disposition', ...
         'No complete epoch action report was available.');
@@ -3208,6 +3386,7 @@ grid(axisHandle, 'on');
 end
 
 function lines = nf_epoch_detector_title_lines(epochs)
+% Assemble title lines summarizing each detector's contribution to the epoch panel.
 lines = {};
 if isempty(epochs.detectorMetrics)
     return
@@ -3232,6 +3411,8 @@ end
 end
 
 function name = nf_detector_short_name(detector)
+% Abbreviate canonical detector labels to fit the dashboard's epoch attribution
+% display.
 switch detector
     case 'amplitude'
         name = 'amp';
@@ -3253,6 +3434,8 @@ end
 end
 
 function nf_plot_alerts(axisHandle, alerts)
+% Display threshold-based alerts in the figure using the messages already computed in
+% the numerical report.
 axis(axisHandle, 'off');
 if ~alerts.available
     textValue = alerts.reason;
@@ -3271,6 +3454,8 @@ title(axisHandle, 'Transparent QC alerts');
 end
 
 function nf_text_lines(axisHandle,lines,varargin)
+% Draw a collection of text lines on an axes using an export-compatible representation
+% for the active graphics toolkit.
 if exist('OCTAVE_VERSION','builtin')
     % A multiline text primitive breaks EPS/PDF/PNG output on gnuplot.
     spacing = min(0.09,1/max(numel(lines),1));
@@ -3285,6 +3470,8 @@ end
 end
 
 function nf_plot_message(axisHandle, plotTitle, message)
+% Mark an unavailable panel with its title and reason so missing evidence does not
+% appear as an all-zero result.
 axis(axisHandle, 'off');
 text(axisHandle, 0.5, 0.5, message, 'HorizontalAlignment', 'center', ...
     'VerticalAlignment', 'middle', 'Interpreter', 'none');
@@ -3292,6 +3479,8 @@ title(axisHandle, plotTitle, 'Interpreter', 'none');
 end
 
 function value = nf_get_numeric_field(source, fieldName, defaultValue)
+% Read a numeric report field when present or use the supplied default for an
+% unsupported field type.
 if isfield(source, fieldName) && isnumeric(source.(fieldName))
     value = source.(fieldName);
 else
@@ -3300,6 +3489,8 @@ end
 end
 
 function value = nf_get_numeric_scalar(source, fieldName, defaultValue)
+% Read a finite real scalar as a double, retaining the fallback when a reported metric
+% is missing or malformed.
 value = defaultValue;
 if ~isfield(source, fieldName)
     return
@@ -3312,11 +3503,15 @@ end
 end
 
 function valid = nf_positive_setting(value)
+% Accept a finite real scalar above zero before using a reported setting to override
+% QC defaults.
 valid = isnumeric(value) && isreal(value) && isscalar(value) && ...
     isfinite(value) && value > 0;
 end
 
 function value = nf_get_array_field(source, fieldName, defaultValue)
+% Return reported numeric or logical arrays, falling back when the named field is
+% missing or has an incompatible type.
 if isfield(source, fieldName) && ...
         (isnumeric(source.(fieldName)) || islogical(source.(fieldName)))
     value = source.(fieldName);
@@ -3326,6 +3521,8 @@ end
 end
 
 function value = nf_get_text_field(source, fieldName, defaultValue)
+% Read a character or scalar-string report field as text for action records and
+% descriptive labels.
 if isfield(source, fieldName) && ...
         (ischar(source.(fieldName)) || ...
         (isstring(source.(fieldName)) && isscalar(source.(fieldName))))
@@ -3336,6 +3533,8 @@ end
 end
 
 function value = nf_get_logical_field(source, fieldName, defaultValue)
+% Interpret a scalar logical or numeric zero/one as a reported flag, preserving the
+% supplied default for other values.
 value = defaultValue;
 if ~isfield(source, fieldName)
     return
@@ -3352,6 +3551,8 @@ end
 end
 
 function value = nf_get_label_field(source, fieldName)
+% Return a row cell array of channel labels from a report field or an empty list when
+% the source omits it.
 if isfield(source, fieldName)
     value = nf_to_cellstr(source.(fieldName));
 else
@@ -3360,6 +3561,8 @@ end
 end
 
 function values = nf_to_cellstr(value)
+% Normalize supported label containers to a single row cell array before merging or
+% displaying channel actions.
 if isempty(value)
     values = {};
 elseif ischar(value)
@@ -3378,6 +3581,8 @@ values = values(:)';
 end
 
 function nf_validate_eeg(EEG, variableName)
+% Verify EEG geometry and sample metadata against the data array before extracting
+% aligned windows and channels. Errors identify the supplied stage.
 requiredFields = {'data', 'srate', 'nbchan', 'pnts', 'trials', ...
     'chanlocs', 'xmin', 'xmax'};
 for fieldIndex = 1:numel(requiredFields)
@@ -3417,15 +3622,18 @@ end
 end
 
 function valid = nf_optional_struct(value)
+% Permit an omitted or structure-valued ancillary EEG/report argument.
 valid = isempty(value) || isstruct(value);
 end
 
 function valid = nf_logical_scalar(value)
+% Accept a scalar zero or one for a binary QC option such as figure creation.
 valid = (islogical(value) || isnumeric(value)) && isscalar(value) && ...
     ismember(value, [0 1]);
 end
 
 function valid = nf_visibility(value)
+% Accept the on/off text choices understood by figure visibility.
 valid = nf_text_scalar(value);
 if valid
     valid = ismember(lower(char(value)), {'on', 'off'});
@@ -3433,32 +3641,42 @@ end
 end
 
 function valid = nf_positive_integer(value)
+% Require a finite positive whole-number limit for sampled windows or PCA
+% observations.
 valid = isnumeric(value) && isscalar(value) && isfinite(value) && ...
     value >= 1 && value == round(value);
 end
 
 function valid = nf_frequency_pair(value)
+% Require two finite, increasing Hz endpoints starting at or above DC for the
+% displayed PSD range.
 valid = isnumeric(value) && numel(value) == 2 && all(isfinite(value)) && ...
     value(1) >= 0 && value(1) < value(2);
 end
 
 function valid = nf_text_scalar(value)
+% Check text-valued dashboard options such as title or export filename before passing
+% them to graphics routines.
 valid = ischar(value) || (isstring(value) && isscalar(value));
 end
 
 function nf_require_positive(value, name)
+% Raise an InvalidOption diagnostic naming a threshold or duration that must be
+% positive and finite.
 if ~isnumeric(value) || ~isscalar(value) || ~isfinite(value) || value <= 0
     error('nf_eegquality:InvalidOption', '%s must be a positive scalar.', name);
 end
 end
 
 function nf_require_finite(value, name)
+% Require a finite scalar setting for signed QC thresholds, including dB limits.
 if ~isnumeric(value) || ~isscalar(value) || ~isfinite(value)
     error('nf_eegquality:InvalidOption', '%s must be a finite scalar.', name);
 end
 end
 
 function nf_require_fraction(value, name)
+% Require a finite scalar in [0,1] for proportions used in artifact decisions.
 if ~isnumeric(value) || ~isscalar(value) || ~isfinite(value) || ...
         value < 0 || value > 1
     error('nf_eegquality:InvalidOption', '%s must be in [0, 1].', name);
@@ -3466,6 +3684,8 @@ end
 end
 
 function nf_require_band(value, name)
+% Require a finite, increasing pair of nonnegative band edges in Hz before deriving
+% spectral bins.
 if ~isnumeric(value) || numel(value) ~= 2 || any(~isfinite(value)) || ...
         value(1) < 0 || value(1) >= value(2)
     error('nf_eegquality:InvalidOption', ...

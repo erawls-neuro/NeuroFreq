@@ -1,4 +1,4 @@
-#include "mex.h"
+#include "hnf_mex_array.h"
 #include <math.h>
 #include <float.h>
 #include <stdint.h>
@@ -7,15 +7,10 @@
  * hnf_tfce_integrate. The queue holds each active voxel at most once per
  * threshold, even when the montage lists duplicate neighbours. Coordinate
  * and queue indices use mwSize; there are no channel/sample short limits. */
-static int real_dense_double(const mxArray *value)
-{
-    return mxIsDouble(value) && !mxIsComplex(value) && !mxIsSparse(value);
-}
-
 void mexFunction(int nout, mxArray *out[], int nin, const mxArray *in[])
 {
-    if ((nin != 3 && nin != 4) || nout != 1 || !real_dense_double(in[0]) ||
-        !real_dense_double(in[1]) || !real_dense_double(in[2]))
+    if ((nin != 3 && nin != 4) || nout != 1 || !hnf_full_real_double(in[0]) ||
+        !hnf_full_real_double(in[1]) || !hnf_full_real_double(in[2]))
         mexErrMsgIdAndTxt("NeuroFreq:TFCEInputs",
                           "Supply a dense real double map, neighbour matrix and two exponents.");
     int robust = 1; /* Three-input callers use the range-preserving default. */

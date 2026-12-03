@@ -1,5 +1,8 @@
 function paths = hnf_which_all(name)
 % Resolve all vendor entry points so shadowed code cannot pass provenance checks.
+%
+% Return the visible implementations of a name in search order so the caller can
+% inspect possible provider shadows on the host runtime.
 if exist('OCTAVE_VERSION','builtin')
     suffix = {'.m','.oct',['.' mexext()]};
     paths = {};

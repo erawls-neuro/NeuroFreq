@@ -1,4 +1,7 @@
 function [H,defect] = hnf_unscaled_hermitian(A,policy,tolerance)
+% Measure symmetry in the original units for standard arithmetic. Return the
+% Hermitian matrix to factor and its relative defect under the selected
+% symmetry policy.
 % Check the requested Hermitian model and work directly in the input units.
 if size(A,1)~=size(A,2), error('hnf:Shape','Expected a square matrix.'); end
 if ~any(strcmp(policy,{'check','symmetrize'})), error('hnf:InvalidOption','Unknown symmetry policy.'); end

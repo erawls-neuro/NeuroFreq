@@ -6,3 +6,9 @@
 */dependencies/MADE*
 # Dependencies and machine-specific MATLAB paths maintained by nf_install.
 /dependencies/_nf_local/
+/dependencies/redundant/
+/sandbox/*
+!/sandbox/README.md
+
+# Local bytecode from the optional maintainer audit.
+/tools/__pycache__/

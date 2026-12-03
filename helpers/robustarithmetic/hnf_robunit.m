@@ -1,6 +1,9 @@
 function [y, info] = hnf_robunit(x, varargin)
 % HNF_ROBUNIT  Stable Euclidean normalization without forming large norms.
 %   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Standard arithmetic uses an unscaled Euclidean denominator. The robust
+%   path scales components before normalization, so a vector can be
+%   normalized even when its full norm exceeds the representable range.
 %   Y = HNF_ROBUNIT(X,DIM,OPTS); DIM defaults to first nonsingleton axis.
 %   Options: minimumNorm=0 (absolute units of X),
 %   zeroPolicy='nan' (default)|'zero'|'error',

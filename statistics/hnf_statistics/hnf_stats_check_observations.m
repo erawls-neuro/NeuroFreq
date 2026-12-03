@@ -1,4 +1,7 @@
 function hnf_stats_check_observations(tf, varargin)
+% Warn when known repeated observations from different subjects are pooled as
+% independent trials. The warning leaves the chosen analysis and its
+% observations intact.
 % Trials pooled across participants are identifiable in nf_aggregate output.
 % The simple tests cannot silently convert their null to a population null.
 [varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>

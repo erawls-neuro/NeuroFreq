@@ -1,4 +1,7 @@
 function [n,eigenvalues,tolerance] = hnf_ica_rank(data, centerForRank, varargin)
+% Return the minimum of SVD rank and covariance rank, plus the population-
+% covariance eigenvalues and the physical cutoff for diagnostics. Data rows
+% are channels and columns are observations.
 % Preserve the EEGLAB/NF ICA rule: min(SVD rank, population-covariance rank
 % at an absolute 1e-7 microvolt-squared cutoff). CenterForRank distinguishes
 % NF training rank from hnf_runica's original uncentered SVD rank.

@@ -1,6 +1,9 @@
 function test_nf_viewer()
 % App package integrity and numerical data mapping. In desktop MATLAB this
 % also opens the shipped app and executes callbacks after nf_run has returned.
+%
+% Check axis order, grouping, phase wrap, degenerate montages, and parity of editable
+% and runtime callback text in the packaged MATLAB app.
 root = fileparts(fileparts(mfilename('fullpath')));
 original = path;
 restore = onCleanup(@() path(original)); %#ok<NASGU>
@@ -56,7 +59,7 @@ D = struct('times',0,'freqs',5,'aggtype','avg','trial_condindex',[1 1 1], ...
 for robust = [false true]
     if robust, mode = 'robust'; else, mode = 'standard'; end
     byName = nf_viewer_data(D,'arithmetic',mode);
-    inherited = nf_run(@() nf_viewer_data(D),'arithmetic',mode);
+    inherited = nf_run(@scoped_viewer_data,D,fullfile(root,'private'),'arithmetic',mode);
     assert(byName.robust==robust && inherited.robust==robust);
     if robust, expected = 1/3; else, expected = mean(D.power,4,'omitnan'); end
     assert(abs(byName.ctf-expected)<1e-15 && isequal(byName.ctf,inherited.ctf));
@@ -100,4 +103,15 @@ else
     fprintf('Skipped MATLAB desktop GUI launch.\n');
 end
 fprintf('Viewer numerical and editable/runtime checks passed.\n');
+end
+
+
+function out = scoped_viewer_data(TF,privateDir)
+% Call the private viewer helper within the test's selected arithmetic scope.
+% The public runner removes inherited NF-private paths before executing a
+% pipeline. Expose this test-only entry point for the duration of the probe.
+prior=path;
+restore=onCleanup(@() path(prior)); %#ok<NASGU>
+addpath(privateDir,'-end');
+out=nf_viewer_data(TF);
 end

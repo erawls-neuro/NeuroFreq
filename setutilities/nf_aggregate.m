@@ -221,6 +221,8 @@ end
 
 % Local: parse args
 function opts = local_parse_args(varargin)
+% Parse paired aggregation options. The defaults validate strictly, suppress
+% progress output, and infer the aggregation type from the input datasets.
 
 opts = struct();
 opts.verbose = false;
@@ -269,6 +271,8 @@ end
 
 % Local: resolve files from dir() struct
 function [files, source_dir] = local_files_from_dirstruct(d)
+% Filter a dir listing to usable MAT files and return the first entry's folder or
+% the current directory as the path fallback.
 
 if isempty(d) == 1
     error('nf_aggregate:BadInputs', 'dir() struct input is empty.');
@@ -299,6 +303,8 @@ end
 
 % Local: GUI selection of .mat files
 function [files, source_dir] = local_select_matfiles_gui()
+% Obtain one or more MAT files interactively and return directory entries plus the
+% selected directory. Cancellation interrupts aggregation.
 
 [sel, pth] = uigetfile('*.mat', 'Select NeuroFreq TF file(s)', 'MultiSelect', 'on');
 
@@ -335,6 +341,8 @@ end
 
 % Local: filter dir-struct entries to usable .mat files
 function files = local_filter_dirstruct(files)
+% Retain nondirectory entries with a usable filename and a case-insensitive MAT
+% extension, preserving input order.
 
 if isempty(files) == 1
     return
@@ -378,6 +386,8 @@ end
 
 % Local: build a full path from a dir entry
 function fullp = local_direntry_to_fullpath(d, fallback_dir)
+% Resolve a directory entry using an embedded path, its folder, the supplied
+% fallback directory, or the current directory in that order.
 
 nm = d.name;
 
@@ -414,6 +424,8 @@ end
 
 % Local: common directory across all full paths
 function common = local_common_dir(fullPaths)
+% Return the containing directory when all input paths share it. An empty character
+% value represents no common directory or an empty input list.
 
 common = '';
 
@@ -446,6 +458,8 @@ end
 
 % Local: load tf set
 function tf = local_load_tfset(filepath)
+% Read a saved dataset. Use the sole MAT variable when there is one, otherwise look
+% for the supported tf or tfset variable.
 
 S = load(filepath);
 
@@ -476,6 +490,8 @@ end
 
 % Local: minimal validation (do NOT auto-insert .conds)
 function tf = local_validate_tfset_minimum(tf, filepath, opts)
+% Validate a file's time, frequency and channel metadata, normalize axis orientation
+% and reconcile the ntrls/ntrial naming used by different saved datasets.
 
 if isstruct(tf) == 0
     error('nf_aggregate:BadTF', 'TF set is not a struct. File: %s', filepath);
@@ -551,6 +567,8 @@ end
 
 % Local: detect agg type
 function aggType = local_detect_aggtype(tf)
+% Classify a dataset with stat scale as a statistical result, a dataset with
+% conditions as averaged, and the remaining case as single-trial data.
 
 aggType = '';
 
@@ -574,6 +592,8 @@ end
 
 % Local: enforce NF structural rules per mode (STRICT)
 function local_validate_tf_rules_per_mode(tf, aggType, filepath, opts)
+% Check the metadata required for the chosen statistical, condition-average or
+% single-trial mode when strict validation is enabled.
 
 if opts.strict == 0
     return
@@ -625,6 +645,8 @@ end
 
 % Local: validate layout match
 function valid = local_validate_layout_match(tfRef, tfCur, pathRef, pathCur, checkConds, strict)
+% Check ordered frequency and time grids, channels, and applicable condition/scale
+% labels against a reference file. Return true when the checks complete.
 
 tol = 1e-10;
 
@@ -644,8 +666,8 @@ if max(abs(tfRef.times(:) - tfCur.times(:))) > tol
     error('nf_aggregate:LayoutMismatch', 'time values mismatch: %s vs %s', pathRef, pathCur);
 end
 
-labelsRef = local_chan_labels(tfRef.chanlocs);
-labelsCur = local_chan_labels(tfCur.chanlocs);
+labelsRef = hnf_chan_labels(tfRef.chanlocs);
+labelsCur = hnf_chan_labels(tfCur.chanlocs);
 
 if numel(labelsRef) ~= numel(labelsCur)
     error('nf_aggregate:LayoutMismatch', 'chan count mismatch: %s vs %s', pathRef, pathCur);
@@ -680,29 +702,9 @@ valid = 1;
 end
 
 % Local: extract channel labels robustly
-function labels = local_chan_labels(chanlocs)
-
-nChan = numel(chanlocs);
-labels = cell(nChan, 1);
-
-for i = 1:nChan
-    if isstruct(chanlocs(i)) == 1
-        if isfield(chanlocs(i), 'labels') == 1
-            labels{i} = chanlocs(i).labels;
-        elseif isfield(chanlocs(i), 'label') == 1
-            labels{i} = chanlocs(i).label;
-        else
-            labels{i} = sprintf('Ch%d', i);
-        end
-    else
-        labels{i} = sprintf('Ch%d', i);
-    end
-end
-
-end
-
-% Local: prepare avg payload (TOP-LEVEL power*/phase* only)
 function payload = local_prepare_avg_payload(tf, filepath, opts)
+% Collect a subject's averaged power and phase-family measures, condition labels,
+% axes and optional behavior into the per-file payload.
 
 payload = struct();
 payload.filepath = filepath;
@@ -771,6 +773,8 @@ end
 
 % Local: prepare singletrial payload (TOP-LEVEL power*/phase* only)
 function payload = local_prepare_singletrial_payload(tf, filepath, opts)
+% Collect time-frequency arrays in the canonical trial layout with subject, trial
+% count and available trial-condition metadata for concatenation.
 
 payload = struct();
 payload.filepath = filepath;
@@ -851,6 +855,8 @@ end
 
 % Local: prepare stat payload (TOP-LEVEL measure structs + numeric stat arrays)
 function payload = local_prepare_stat_payload(tf, filepath, opts)
+% Collect a statistical dataset's arrays, nested measure structures, subject
+% identity, predictor names and model metadata for stacking across files.
 
 payload = struct();
 payload.filepath = filepath;
@@ -939,6 +945,8 @@ end
 
 % Local: standardize avg fields to chan x freq x time x cond (4D only)
 function X4 = local_standardize_avg_field(X, nConds, nChan, nFreq, nTime, filename, fname)
+% Resolve an averaged field against the declared channel, frequency, time and
+% condition counts. Include filename and field name in layout diagnostics.
 
 X4 = hnf_tf_grid(X,nChan,nFreq,nTime,nConds,[filename ' / ' fname]);
 
@@ -946,6 +954,8 @@ end
 
 % Local: standardize singletrial fields to chan x freq x time x trial (4D only)
 function X4 = local_standardize_singletrial_field(X, nTrial, nChan, nFreq, nTime, filename, fname)
+% Resolve a trial measurement to channel by frequency by time by trial using its
+% known sizes and the source field label.
 
 X4 = hnf_tf_grid(X,nChan,nFreq,nTime,nTrial,[filename ' / ' fname]);
 
@@ -954,6 +964,8 @@ end
 
 % Local: build singletrial aggregate (concat trials across subjects)
 function tfagg = local_build_singletrial_aggregate(payloads, opts)
+% Join per-file payloads on the trial axis and construct aligned trial-to-file,
+% trial-to-subject and condition indices for the pooled dataset.
 
 tfagg = struct();
 
@@ -1090,6 +1102,8 @@ end
 % - tfagg.stat.(numericStatField) stacked as subjects-first
 % - tfagg.(measureName).(metricName) stacked as subjects-first for numeric metrics
 function tfagg = local_build_stat_aggregate(payloads, opts)
+% Stack statistical arrays and nested numeric metrics across subject payloads.
+% Strict mode checks that the contributing files expose compatible fields.
 
 tfagg = struct();
 
@@ -1200,6 +1214,8 @@ end
 end
 
 function Y = local_move_subject_last_to_first(X,nd)
+% Move the declared subject axis to the front, keeping all other axes in order.
+% Explicit rank retains a single-subject axis omitted by size.
 
 
 if nd < 2
@@ -1210,11 +1226,13 @@ end
 perm = 1:nd;
 perm = [nd perm(1:(nd - 1))];
 
-Y = permute(X, perm);
+Y = nf_compute('permute',X, perm);
 
 end
 
 function mOut = local_stack_measure_struct_metrics(payloads, mName, opts)
+% Stack comparable numeric fields of one nested measure across subjects, exposing a
+% leading subject axis and preserving eligible reference metadata.
 
 nSub = numel(payloads);
 
@@ -1291,6 +1309,8 @@ end
 end
 
 function subid = local_get_subid_value(tf, filepath, fallbackIndex)
+% Resolve a subject label from recognized dataset metadata with a filename or
+% numbered subject label as fallback.
 
 subid = '';
 
@@ -1345,6 +1365,8 @@ end
 end
 
 function sub = local_make_subid_value(filename, fallbackIdx)
+% Choose a subject label from a BIDS-style filename token, filename stem, or
+% numbered index and normalize it to trimmed text.
 
 subParsed = local_parse_subid_from_filename(filename);
 
@@ -1370,6 +1392,8 @@ end
 end
 
 function sub = local_parse_subid_from_filename(filename)
+% Extract the alphanumeric token following sub- in the filename stem. Return empty
+% when there is no matching token.
 
 sub = [];
 
@@ -1386,6 +1410,9 @@ end
 % Collect top-level numeric TF fields whose names match power/phase prefixes.
 % Enforces "TOP-LEVEL SIBLINGS" convention and ignores any nested tf.power / tf.phase containers.
 function [outStruct, rawNames] = local_collect_top_level_tf_numeric(tf, prefixes, filepath, opts)
+% Select nonempty numeric measurements matching the requested prefixes. Return valid
+% struct field keys alongside the original names and apply strict collision
+% handling.
 
 outStruct = struct();
 rawNames = {};
@@ -1456,6 +1483,8 @@ end
 %   tf.power.type (string/char)
 % and similarly for tf.power_induced_ap, tf.phase_itc, etc.
 function measures = local_collect_top_level_measure_structs(tf)
+% Collect nonempty nested structures associated with power or phase, excluding the
+% separate stat container. Normalize their keys for the aggregate structure.
 
 measures = struct();
 

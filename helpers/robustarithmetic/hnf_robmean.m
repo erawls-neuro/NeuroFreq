@@ -37,7 +37,7 @@ if ~enabled
         % The MATLAB-style form omits only NaNs and retains infinities.
         if isempty(dim), dim=order(1); end
         direct = mean(x,dim,nanflag);
-        mu = reshape(permute(direct,order),1,[]);
+        mu = reshape(hnf_arithmetic_compute('permute',direct,order),1,[]);
     elseif strcmp(opts.method,'mean')
         raw(~v) = NaN;
         mu = mean(raw,1,'omitnan');

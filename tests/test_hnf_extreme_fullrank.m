@@ -1,6 +1,9 @@
 function result = test_hnf_extreme_fullrank()
 % Check retained directions in physical units. Scaling a residual by only
 % the largest singular value would allow the small direction to disappear.
+%
+% Test solutions against representable components of extreme-scale full-rank systems
+% to catch the loss of smaller directions.
 A = [1e200 1e-225;1e200 -1e-225];
 P = hnf_robpinv(A,1e-230);
 assert(norm(diag([1e200,1e-225])*P - [.5 .5;.5 -.5],inf) < 2e-13);

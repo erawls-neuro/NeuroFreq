@@ -1,6 +1,9 @@
 function [y, info] = hnf_robexp(x, varargin)
 % HNF_ROBEXP  Exponential with explicit range and missing-input policies.
 %   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Standard arithmetic evaluates exp(x) in the input precision and
+%   defaults to allowing overflow. Explicit range policies still apply to
+%   finite-source results.
 %   Options: overflow='error' (default)|'saturate'|'allow',
 %   underflow='allow' (default)|'error'|'floor',
 %   inputPolicy='propagate' (default)|'fill'|'error', fillValue=0.

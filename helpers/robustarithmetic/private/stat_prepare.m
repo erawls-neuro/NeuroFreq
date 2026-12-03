@@ -1,4 +1,7 @@
 function [a, valid, count, scale, origin, shape, order, invalid, raw] = stat_prepare(x, dim, nonfinite, allowComplex)
+% Lay out reduction slices as columns and keep the finite observations and
+% their mask. Robust arithmetic stores translated, scaled deviations plus
+% the scale and origin. Standard arithmetic keeps input units.
 % Real arrays: translate before scaling to preserve small within-slice spreads.
 if nargin < 4, allowComplex = false; end
 if ~any(strcmp(class(x),{'double','single'})) || (~allowComplex && ~isreal(x)) || issparse(x)
@@ -14,7 +17,7 @@ shape(end+1:dim) = 1;
 order = [dim, 1:dim-1, dim+1:numel(shape)];
 n = shape(dim);
 m = prod(shape(order(2:end)));
-x = reshape(permute(x,order),n,m);
+x = reshape(hnf_arithmetic_compute('permute',x,order),n,m);
 valid = isfinite(x);
 invalid = any(~valid,1);
 if strcmp(nonfinite,'error') && any(invalid)

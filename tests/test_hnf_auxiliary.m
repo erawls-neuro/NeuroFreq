@@ -1,5 +1,7 @@
 function test_hnf_auxiliary
 % Known-answer checks for probability, Fisher, RMS, and streaming helpers.
+%
+% Exercise extreme arguments and API error reporting alongside ordinary known values.
 P = hnf_robprob([realmax realmax],2);
 assert(isequal(P,[.5 .5]));
 assert(abs(hnf_robentropy(P,2,struct('base',2))-1)<1e-14);
@@ -57,6 +59,8 @@ Yc = (Xc-mu)*W';
 assert(norm(hnf_robcov(Yc)-eye(2),'fro')<1e-12);
 end
 function must_error(f,id)
+% Require the exact error identifier from a rejected helper call so an unrelated
+% runtime error cannot satisfy the check.
 try, f(); catch ME, assert(strcmp(ME.identifier,id)); return; end
 error('test:ExpectedError','Expected error was not raised.');
 end

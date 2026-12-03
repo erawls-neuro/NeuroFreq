@@ -1,0 +1,26 @@
+function folder=nf_fetch_package(url,stage)
+log=fopen(fullfile(pwd,'fetches.txt'),'a'); assert(log>=0); fprintf(log,'%s\n',url); fclose(log);
+folder=fullfile(stage,'release'); mkdir(folder);
+if strcmp(url,'https://fixture.local/eeglab')
+    for item={'eeglab','functions/adminfunc/eeg_checkset','functions/popfunc/pop_loadset','plugins/demo/eegplugin_demo'}
+        base=item{1}; [~,name]=fileparts(base); put([fullfile(folder,base) '.m'],['function x=' name '(); x=1; end']);
+    end
+    put(fullfile(folder,'Contents.m'),'% Version 2026.0');
+    return
+end
+catalog=nf_catalog(); idx=find(strcmp({catalog.url},url),1);
+assert(~isempty(idx),'Unexpected download from outside the catalog.');
+d=catalog(idx); for i=1:numel(d.paths)
+    p=fullfile(folder,d.paths{i}); if ~isfolder(p), mkdir(p); end
+end
+for i=1:numel(d.probes)
+    n=d.probes{i}; put(fullfile(folder,d.paths{1},[n '.m']),['function v=' n '(); v=1; end']);
+end
+for i=1:numel(d.requiredFiles), put(fullfile(folder,d.requiredFiles{i}),'test asset'); end
+if strcmp(d.key,'gedai'), put(fullfile(folder,'eegplugin_GEDAI.m'),'vers = ''GEDAI v1.7 '';'); end
+end
+
+function put(file,content)
+f=fileparts(file); if ~isfolder(f),mkdir(f);end
+fid=fopen(file,'wb'); assert(fid>=0); fprintf(fid,'%s\n',content); fclose(fid);
+end

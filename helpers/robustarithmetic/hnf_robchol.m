@@ -1,6 +1,10 @@
 function [L, info, Aused] = hnf_robchol(A, varargin)
 % HNF_ROBCHOL  Quiet Cholesky with bounded, reported diagonal-shift repair.
 %   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   For a standard positional call, the host factors A with the requested
+%   shift. Standard struct options form the Hermitian factorization in the
+%   original units. The bounded repair described below applies to the
+%   robust options interface.
 %   [L,INFO,AUSED] = hnf_robchol(A,OPTS) gives L*L' approximately AUSED.
 %   hnf_robchol(A,TOL) retains legacy meaning: add absolute TOL to diagonal.
 %   Options: shift=0; repair='shift' or 'none'; symmetry='check' (default)
@@ -139,6 +143,9 @@ if nargout>2, Aused=hnf_la_rescale(H,scale,1); end
 end
 
 function [L,info,Aused] = classic(A,shift,nout)
+% Preserve the legacy positional Cholesky interface: clear nonfinite
+% entries, symmetrize, add the physical shift and apply a ridge if required.
+% Return the actual matrix when requested.
 validateattributes(shift,{'numeric'},{'scalar','real','finite','nonnegative'});
 if ~ismatrix(A) || size(A,1)~=size(A,2), error('hnf:Shape','Expected a square matrix.'); end
 A(~isfinite(A)) = 0;

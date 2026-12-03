@@ -14,6 +14,9 @@ function atlas = nf_adjust_role_atlas()
 % azimuth convention. EEGLAB's 2-D polar theta has the opposite sign, so
 % anatomical left/right role pairs are exchanged once below.
 % SPDX-License-Identifier: GPL-2.0-or-later
+%
+% Use unit directions and role flags together when transferring regional labels to a
+% measured montage. The source coordinates, once decoded, use EEGLAB head axes.
 
 persistent cached
 if ~isempty(cached)

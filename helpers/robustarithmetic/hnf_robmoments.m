@@ -155,6 +155,9 @@ s.arithmetic='conventional';
 end
 
 function validate_state(s,stable)
+% Check the version and fields of a running moment state before combining it
+% with a new batch. A mismatched state would mix incompatible units or
+% counts.
 fields = {'version','count','origin','scale','meanScaled','m2Scaled'};
 if ~isstruct(s) || ~isscalar(s) || ~all(isfield(s,fields)) || ~isequal(s.version,2)
     error('hnf:State','Invalid running-moment state.');

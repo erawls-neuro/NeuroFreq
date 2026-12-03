@@ -1,7 +1,7 @@
 name: MATLAB numerical checks
 on:
   push:
-    branches: [main, validation/octave-arithmetic]
+    branches: [main, development, validation/octave-arithmetic]
   pull_request:
 permissions:
   contents: read
@@ -19,11 +19,4 @@ jobs:
         with:
           command: >-
             addpath(fullfile(pwd,'tests'));
-            cases = dir(fullfile(pwd,'tests','test_*.m'));
-            for k = 1:numel(cases),
-            [~,name] = fileparts(cases(k).name);
-            if strcmp(name,'test_nf_octave_preprocessing'), continue, end,
-            if strcmp(name,'test_nf_install'), test_nf_install();
-            elseif strcmp(name,'test_nf_statistics_modes'), nf_run(str2func(name),true);
-            else, nf_run(str2func(name)); end,
-            end
+            run_nf_branch_checks();

@@ -1,5 +1,10 @@
 function [peakParams, usedBounds] = hnf_fit_peak_guess(guess, freqs, flatSpec, guessWeight, widthLimits, useOptimizationToolbox, varargin)
 % HNF_FIT_PEAK_GUESS Jointly optimize a set of candidate spectral peaks.
+%
+% Each guess row is [center Hz,height in log10 power,width Hz]. widthLimits
+% controls admissible widths. Return the fitted peak rows and whether a
+% bounded solver was used. A worker can receive a client-approved kernel
+% path.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 
@@ -15,18 +20,16 @@ end
 
 % Choose the objective once per fit. Solver callbacks can run thousands of
 % times. Native and MATLAB paths use the same guesses, penalties and solver.
-useNative = hnf_arithmetic_enabled() && exist('hnf_mex_available','file') == 2 && ...
-    hnf_mex_available('hnf_peak_objective_mex') && ...
+if inputCount >= 8 && ischar(approvedPeakKernel)
+    % Workers inherit a client-approved binary path through the fit options.
+    nativeAvailable = hnf_mex_available('hnf_peak_objective_mex',approvedPeakKernel);
+else
+    nativeAvailable = hnf_mex_available('hnf_peak_objective_mex');
+end
+useNative = hnf_arithmetic_enabled() && nativeAvailable && ...
     isa(guess,'double') && isa(freqs,'double') && isa(flatSpec,'double') && ...
     isreal(guess) && isreal(freqs) && isreal(flatSpec) && ...
     ~issparse(guess) && ~issparse(freqs) && ~issparse(flatSpec);
-if inputCount >= 8 && ischar(approvedPeakKernel)
-    % An empty client path disables the worker kernel. A path mismatch can
-    % occur when a worker has a differently configured filesystem or path.
-    useNative = useNative && ~isempty(approvedPeakKernel) && ...
-        exist('hnf_peak_objective_mex','file') == 3 && ...
-        strcmp(which('hnf_peak_objective_mex'),approvedPeakKernel);
-end
 if useNative
     shape = double(strcmp(peakType,'cauchy'));
     penalty = 1e2 * strcmp(guessWeight,'weak') + 1e7 * strcmp(guessWeight,'strong');
@@ -97,6 +100,9 @@ peakParams(:,3) = abs(peakParams(:,3));
 end
 
 function available = specparam_has_fmincon_local()
+% Check whether the constrained solver resolves on this runtime. MATLAB
+% requires an available Optimization Toolbox license. In Octave the supplied
+% optim package can implement fmincon.
 
 % Paths and toolbox licenses may change between calls in one session.
 available = exist('fmincon', 'file') == 2 && ...
@@ -105,6 +111,10 @@ end
 
 function p = octave_peak_sqp(objective,p,lb,ub)
 % Eliminate parameters fixed by equal bounds (e.g., a prescribed width).
+%
+% Fit free parameters in Octave's SQP solver and reassemble the full vector,
+% including equal-bound parameters. Verify solver status, finite objective
+% and feasibility before returning.
 free = lb < ub;
 p(~free) = lb(~free);
 if ~any(free), return; end
@@ -125,11 +135,15 @@ end
 p(free) = min(ub(free),max(lb(free),x));
 
     function value = value_at(x)
+    % Embed the free SQP coordinates in the full peak parameter vector so
+    % objective evaluations retain fixed widths and centers.
         trial = p;
         trial(free) = x;
         value = objective(trial);
     end
     function gradient = gradient_at(x)
+    % Evaluate the objective on the full trial vector, then return the gradient
+    % entries for SQP's free coordinates only.
         trial = p;
         trial(free) = x;
         [~,g] = objective(trial);
@@ -138,6 +152,8 @@ p(free) = min(ub(free),max(lb(free),x));
 end
 
 function options = specparam_constrained_options_local()
+% Cache optimizer options for fmincon. The analytic objective gradient is
+% enabled, with the historical 3000-evaluation stopping budget.
 
 persistent cachedOptions
 
@@ -152,6 +168,8 @@ options = cachedOptions;
 end
 
 function options = specparam_requested_fallback_options_local()
+% Cache derivative-free options for the fallback after bounded fitting was
+% requested. Its stopping budget matches the requested constrained path.
 
 persistent cachedOptions
 
@@ -165,6 +183,8 @@ options = cachedOptions;
 end
 
 function options = specparam_unconstrained_options_local()
+% Cache the explicit unconstrained fminsearch settings, including its
+% tighter parameter tolerance and 5000-evaluation budget.
 
 persistent cachedOptions
 

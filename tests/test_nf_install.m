@@ -3,6 +3,9 @@ function test_nf_install()
 % From the repository root, run: addpath(fullfile(pwd,'tests')); test_nf_install
 % All changes take place in a temporary directory. The private fixture
 % functions below replace GitHub and the desktop dialogs only in that copy.
+%
+% Build a disposable checkout with locally controlled repository and provider fixtures
+% so installer decisions have reproducible outcomes.
 repo = fileparts(fileparts(mfilename('fullpath')));
 previousPath = path;
 previousFolder = pwd;
@@ -16,6 +19,8 @@ fprintf('NeuroFreq installer regression tests passed.\n');
 end
 
 function checkUpdate(repo, work)
+% Exercise the update path with staged files, checking retention of old contents and
+% publication of the expected replacement installer.
 root = fullfile(work, 'NeuroFreq');
 private = fullfile(root, 'private');
 mkdir(private);
@@ -88,6 +93,8 @@ cd(work);
 end
 
 function checkRuntime(repo, work)
+% Give competing providers distinct return values and check temporary path precedence
+% on a normal call and an exception.
 root = fullfile(work,'runtime');
 mkdir(root);
 copyfile(fullfile(repo,'nf_run.m'),root);
@@ -124,6 +131,9 @@ end
 function checkOctave(repo, work)
 % Configure an intact checkout without GitHub, SCCN, EEGLAB, or a compiler.
 % The MATLAB configuration belongs to the other interpreter on a shared tree.
+%
+% Check the configured Octave installation and verify package-load state after
+% installer scopes are restored.
 root = fullfile(work,'NeuroFreq-octave');
 mkdir(root);
 copyfile(fullfile(repo,'private'),fullfile(root,'private'));
@@ -139,7 +149,7 @@ config = struct('scopePaths',{{}},'eeglabRoot','','original',true);
 save(fullfile(cache,'runtime.mat'),'config','-v7');
 cd(root);
 clear nf_install nf_run
-report = nf_install('Native','off');
+report = nf_install('Native','off','Dependencies','existing');
 assert(report.configured && strcmp(report.repository,'unverified'));
 assert(isfile(fullfile(cache,'runtime-octave.mat')));
 saved = load(fullfile(cache,'runtime.mat'));
@@ -161,6 +171,9 @@ end
 
 function writeText(file, text)
 % Write binary so fixture hashes are identical on Windows, macOS and Linux.
+%
+% Accept a character sequence or source lines and write identical fixture bytes across
+% platforms.
 fid = fopen(file,'wb');
 assert(fid >= 0);
 closeFile = onCleanup(@() fclose(fid)); %#ok<NASGU>
@@ -169,6 +182,8 @@ fwrite(fid,text,'char');
 end
 
 function finish(previousFolder, previousPath, work)
+% Leave the temporary checkout before restoring the path, clearing cached entry points
+% and removing the fixture.
 cd(previousFolder);
 path(previousPath);
 clear nf_install nf_run

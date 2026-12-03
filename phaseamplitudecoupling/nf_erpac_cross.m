@@ -12,6 +12,11 @@ function PAC = nf_erpac_cross(phas, pow, varargin)
 %   PAC : [nPhaseChan x nAmpChan x nLoF x nHiF x nTimes]
 %         If nperm == 0  -> raw ERPAC (rho)
 %         If nperm  > 0  -> z-scored ERPAC
+%
+% Angles are radians. Each sample time receives a circular-linear
+% correlation over trials. Selections may repeat channel indices. Trial
+% permutations share an order across high-frequency and amplitude-channel
+% comparisons for a given phase series.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 
@@ -21,14 +26,6 @@ if inputCount < 3 || isempty(nperm)
     nperm = 0;
 end
 
-if inputCount < 4 || isempty(phaseCh)
-    phaseCh = [];
-end
-
-if inputCount < 5 || isempty(ampCh)
-    ampCh = [];
-end
-
 if inputCount < 6 || isempty(use_mex)
     use_mex = true;
 end
@@ -36,45 +33,15 @@ end
 validateattributes(nperm, {'numeric'}, {'real','scalar','finite','integer','nonnegative'});
 validateattributes(use_mex, {'numeric','logical'}, {'real','scalar','binary'});
 
-if ndims(phas) > 4 || isempty(phas) || ~isreal(phas)
-    error('nf_erpac_cross: phas must be [nChan x nLoF x nTimes x nTrial].');
-end
-
-if ndims(pow) > 4 || isempty(pow) || ~isreal(pow)
-    error('nf_erpac_cross: pow must be [nChan x nHiF x nTimes x nTrial].');
-end
-
-[nChanPhaseTotal, nLoF, nTimes1, nTrial1] = size(phas);
-[nChanAmpTotal,   nHiF, nTimes2, nTrial2] = size(pow);
-
-if nTimes1 ~= nTimes2
-    error('nf_erpac_cross: phas and pow must share the same nTimes.');
-end
-
-if nTrial1 ~= nTrial2
-    error('nf_erpac_cross: phas and pow must share the same nTrial.');
-end
-
-if isempty(phaseCh)
-    phaseCh = 1:nChanPhaseTotal;
-end
-
-if isempty(ampCh)
-    ampCh = 1:nChanAmpTotal;
-end
-
-validateattributes(phaseCh, {'numeric'}, {'real','vector','integer','positive','<=',nChanPhaseTotal});
-validateattributes(ampCh, {'numeric'}, {'real','vector','integer','positive','<=',nChanAmpTotal});
+[phaseCh,ampCh,nLoF,nHiF,nTimes,nTrial] = hnf_pac_grid(phas,pow,phaseCh,ampCh,false);
 nPhaseChan = numel(phaseCh);
-nAmpChan   = numel(ampCh);
-nTimes     = nTimes1;
-nTrial     = nTrial1;
+nAmpChan = numel(ampCh);
 
 PAC = zeros(nPhaseChan, nAmpChan, nLoF, nHiF, nTimes);
 
 % Precompute amplitude side: flatten all amp channels and hi-freqs
 pow_sel = pow(ampCh, :, :, :);
-pow_all = permute(pow_sel, [4, 3, 2, 1]);
+pow_all = nf_compute('permute',pow_sel, [4, 3, 2, 1]);
 nVars   = nTimes * nHiF * nAmpChan;
 pow_long = reshape(pow_all, [nTrial, nVars]);
 
@@ -82,8 +49,7 @@ for iPhase = 1:nPhaseChan
     chP = phaseCh(iPhase);
     
     for f1 = 1:nLoF
-        phase_cf = squeeze(phas(chP, f1, :, :));
-        phase_cf = reshape(phase_cf, [nTimes, nTrial]);
+        phase_cf = reshape(phas(chP,f1,:,:), [nTimes,nTrial]);
         phase_cf = phase_cf.';
         phase_rep = repmat(phase_cf, [1, 1, nHiF, nAmpChan]);
         phase_long = reshape(phase_rep, [nTrial, nVars]);
@@ -97,16 +63,9 @@ for iPhase = 1:nPhaseChan
         end
         
         out_3d = reshape(out_flat, [nTimes, nHiF, nAmpChan]);   % [time x hiF x ampChan]
-        out_3d = permute(out_3d, [3, 2, 1]);                    % [ampChan x hiF x time]
+        out_3d = nf_compute('permute',out_3d, [3, 2, 1]);                    % [ampChan x hiF x time]
         PAC(iPhase, :, f1, :, :) = out_3d;
         
     end
 end
 end
-
-
-
-
-
-
-

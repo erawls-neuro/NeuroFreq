@@ -15,22 +15,26 @@ function tfRes = nf_stft(data, Fs, varargin)
 %
 % OUTPUT
 % ------
-% tfRes: structure with fields
-%   1) power
-%   2) phase
-%   3) frequencies
-%   4) times
-%   5) sampling rate
+% tfRes.power uses sensor x frequency x time x trial order. NF omits the
+% sensor axis when there is only one sensor. freqs is in Hz, times is in
+% seconds from the start of the record, and Fs is the output time-grid rate.
+% nsensor and ntrls retain channel and trial counts.
+% phase has the same axes as power and is in radians. See phaseReference
+% for the convention used by this transform.
 %
 % INPUT
 % -----
-% 1) data: 1D(time), 2D(channelXtime) or 3D(channelXtimesample) (REQUIRED)
+% 1) data: 1D(time), 2D(channelXtime) or 3D(channel x time x trial) (REQUIRED)
 % 2) Fs: sampling rate of signal, in Hz (REQUIRED)
 % 3) window: window width, in s (Hamming), defaults to 0.5
 % 4) overlap: overlap of STFTs in percent, defaults to 80%
 % 5) fRes: frequency resolution, defaults to 1 Hz
 % 6) verbose: print verbose output? 0 or 1, defaults to 0
 %
+% times locates the midpoint of each complete frame in seconds. window is
+% stored in samples and Fs is the frame-rate Fs_input/hop. The DFT phase is
+% referenced to the start of each frame. hnf_phase_at_sample converts it to
+% the timestamp convention used by PAC.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 
@@ -71,8 +75,7 @@ if isreal(data)
 end
 % Optional native packing batches the same MATLAB FFT across frames; single
 % precision and installations without the binary use the direct frame loop.
-useNative = isa(data,'double') && isa(taper,'double') && isa(gain,'double') && numel(starts)>1 && exist('hnf_stft_mex','file')==3 && ...
-        exist('hnf_mex_available','file')==2 && hnf_mex_available('hnf_stft_mex');
+useNative = isa(data,'double') && isa(taper,'double') && isa(gain,'double') && numel(starts)>1 && hnf_mex_available('hnf_stft_mex');
 if useNative
     try
         [power,phase] = hnf_stft_mex(data,taper,double(nfft),double(hop),gain);

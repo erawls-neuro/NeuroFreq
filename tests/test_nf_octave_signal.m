@@ -1,10 +1,13 @@
 function test_nf_octave_signal()
 % Standalone checks of Octave-specific transform and spectral fitting paths.
+%
+% Compare analytic Morlet output, bounded peak fits and returned transform metadata in
+% the Octave code paths.
 if ~exist('OCTAVE_VERSION','builtin'), return; end
 root = fileparts(fileparts(mfilename('fullpath')));
 oldPath = path;
 restore = onCleanup(@() path(oldPath)); %#ok<NASGU>
-addpath(fullfile(root,'helpers','robustarithmetic'));
+addpath(root,fullfile(root,'helpers','robustarithmetic'));
 addpath(fullfile(root,'timefrequency'),fullfile(root,'spectralparameterization'), ...
     fullfile(root,'spectralparameterization','hnf_specparam'));
 

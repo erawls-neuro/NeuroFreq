@@ -1,5 +1,8 @@
 function test_nf_signal_arithmetic_modes()
 % Public options, nested worker dispatch, conventional formulas and range.
+%
+% Use seeded signal fixtures and compare reconstructed conventional formulas with the
+% public transform and coupling outputs.
 root = fileparts(fileparts(mfilename('fullpath')));
 oldPath = path;
 state = rng;
@@ -7,7 +10,7 @@ cleanup = onCleanup(@() restore(oldPath,state)); %#ok<NASGU>
 for name = {'timefrequency','phaseamplitudecoupling','spectralparameterization','setutilities'}
     addpath(genpath(fullfile(root,name{1})));
 end
-addpath(fullfile(root,'helpers','robustarithmetic'));
+addpath(root,fullfile(root,'helpers','robustarithmetic'));
 Fs = 128;
 t = (0:255)/Fs;
 x = cos(2*pi*8*t);
@@ -178,6 +181,8 @@ fprintf('Signal arithmetic modes passed, including conventional and scaled nativ
 end
 
 function restore(p,r)
+% Reinstate the original search path and random stream after changing arithmetic and
+% dispatch state inside the fixture.
 path(p);
 rng(r);
 end

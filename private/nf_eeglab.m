@@ -1,22 +1,17 @@
-function [eeglabRoot, privateEEGLAB, detail] = nf_eeglab(root)
+function [eeglabRoot, privateEEGLAB, detail] = nf_eeglab(root, mode)
 % Find EEGLAB without running its startup script or changing the active path.
 % A selected installation is used by nf_run. A private installation is a
 % complete SCCN release kept alongside the NF dependency downloads.
+%
+% Return the selected EEGLAB root, whether NF manages it privately, and a diagnostic
+% describing the choice or missing capabilities.
 eeglabRoot = '';
 privateEEGLAB = false;
 detail = 'EEGLAB skipped. Functions that call EEGLAB may be unavailable.';
-fprintf('\n[EEGLAB] Looking for eeglab.m and checking the current SCCN release.\n');
+if nargin < 2, mode='select'; end
+fprintf('\n[EEGLAB] Looking for eeglab.m.\n');
 cache = fullfile(root,'dependencies','_nf_local','eeglab');
 current = struct('version','','url','');
-try
-    entries = nf_eeglab_releases();
-    release = entries(find(strcmpi({entries.plugin},'EEGLAB'),1));
-    current.version = release.curversion;
-    current.url = regexprep(release.link,'^http:','https:');
-    fprintf('[EEGLAB] SCCN currently offers %s.\n',current.version);
-catch err
-    fprintf('[EEGLAB] Could not determine the current release: %s\n',err.message);
-end
 
 % Remember the last selected distribution, including one that was never
 % put on the user's global path. Store private paths relative to NF so the
@@ -35,9 +30,28 @@ if isfile(settings)
         fprintf('[EEGLAB] Could not read the last selection: %s\n',err.message);
     end
 end
-if ~nf_valid_eeglab(candidate), candidate = fileparts(which('eeglab')); end
+if ~nf_allowed_eeglab(candidate,root), candidate = nf_active_eeglab(root); end
 if ~nf_valid_eeglab(candidate), candidate = nf_cached_eeglab(cache); end
-if isempty(candidate)
+if strcmp(mode,'select') || (isempty(candidate) && strcmp(mode,'all'))
+    try
+        entries=nf_eeglab_releases();
+        release=entries(find(strcmpi({entries.plugin},'EEGLAB'),1));
+        current.version=release.curversion;
+        current.url=regexprep(release.link,'^http:','https:');
+        fprintf('[EEGLAB] SCCN currently offers %s.\n',current.version);
+    catch err
+        fprintf('[EEGLAB] Could not determine the current release: %s\n',err.message);
+    end
+end
+if ~strcmp(mode,'select')
+    if ~isempty(candidate)
+        choice='Use this copy';
+    elseif strcmp(mode,'all')
+        choice='Install NF-only copy';
+    else
+        detail='Unavailable in existing installations.'; return
+    end
+elseif isempty(candidate)
     choice = nf_choose('No complete EEGLAB installation was found on the MATLAB path.', ...
         'Find EEGLAB',{'Locate EEGLAB','Install NF-only copy','Skip EEGLAB'},'Skip EEGLAB');
 else
@@ -49,7 +63,7 @@ else
 end
 if strcmp(choice,'Locate EEGLAB')
     candidate = nf_pick_folder('Select the EEGLAB folder containing eeglab.m',pwd);
-    if ~nf_valid_eeglab(candidate)
+    if ~nf_allowed_eeglab(candidate,root)
         fprintf('[EEGLAB] No folder with eeglab.m and its core functions was selected.\n');
         return
     end
@@ -83,7 +97,8 @@ if isOld || ~isfinite(year)
     warning('NeuroFreq:EEGLABAge','%s',message);
     choices = {'Install NF-only copy','EEGLAB updater','Keep this copy'};
     if nf_under(candidate,cache), choices(2) = []; end
-    answer = nf_choose(message,'EEGLAB compatibility',choices,'Keep this copy');
+    answer = 'Keep this copy';
+    if strcmp(mode,'select'), answer=nf_choose(message,'EEGLAB compatibility',choices,answer); end
     if strcmp(answer,'Install NF-only copy')
         [installed,detail] = nf_private_eeglab(cache,current);
         if ~isempty(installed)
@@ -110,10 +125,41 @@ if ~isfinite(year) || today(1)-year > 3
 end
 end
 
+function folder=nf_active_eeglab(root)
+% Look for a resolvable EEGLAB distribution and accept it only if its contents and
+% ownership make it eligible.
+folder='';
+if exist('OCTAVE_VERSION','builtin')
+    hits=file_in_loadpath('eeglab.m','all');
+else
+    hits=which('eeglab','-all');
+end
+if ischar(hits), hits=cellstr(hits); end
+for k=1:numel(hits)
+    candidate=fileparts(hits{k});
+    if nf_allowed_eeglab(candidate,root)
+        folder=nf_canonical(candidate); return
+    end
+end
+end
+
+function yes=nf_allowed_eeglab(folder,root)
+% Exclude quarantined trees and embedded copies of EEGLAB from independent provider
+% selection.
+yes=nf_valid_eeglab(folder) && ~nf_under(folder,fullfile(root,'dependencies','redundant'));
+if yes
+    [owner,~]=nf_provider_bundle_owner(folder);
+    yes=isempty(owner);
+end
+end
+
 
 function [candidate,detail] = nf_private_eeglab(cache,current)
 % Install side-by-side. An interrupted download or invalid ZIP never
 % replaces an existing distribution (including a user-modified copy).
+%
+% Leave an existing generation available if staging or validation of the requested
+% release fails.
 candidate = '';
 try
     if isempty(current.version)
@@ -167,6 +213,8 @@ end
 
 function candidate = nf_cached_eeglab(cache)
 % Sort version components numerically (2024.10 should follow 2024.2).
+%
+% Select the most recent valid cached version using numeric version components.
 candidate = '';
 if ~isfolder(cache), return; end
 folders = dir(cache);
@@ -191,6 +239,9 @@ end
 function yes = nf_valid_eeglab(folder)
 % An EEGLAB root needs both its entry point and the core functions that NF
 % calls. Checking just the folder name would accept incomplete source trees.
+%
+% Test for the entry script and expected core functions before treating a directory as
+% a candidate distribution.
 yes = ischar(folder) && ~isempty(folder) && isfile(fullfile(folder,'eeglab.m')) && ...
     isfile(fullfile(folder,'functions','adminfunc','eeg_checkset.m')) && ...
     isfile(fullfile(folder,'functions','popfunc','pop_loadset.m'));
@@ -200,6 +251,9 @@ end
 function yes = nf_complete_private_eeglab(folder,version)
 % An SCCN release ZIP includes plugins. Its core version should also match
 % the catalog label (or its retained version folder during an offline run).
+%
+% Confirm the private archive has the advertised version, expected core layout and
+% bundled plugin entry points.
 yes = nf_valid_eeglab(folder);
 if yes
     [installed,~] = nf_eeglab_version(folder);
@@ -213,6 +267,9 @@ function [label,year] = nf_eeglab_version(folder)
 % Read metadata from the *selected* installation. Calling eeg_getversion
 % on the current path can instead report another copy. Modification times
 % (including the date the ZIP was unpacked) do not establish release age.
+%
+% Return the inspected version label and a release year estimate for the compatibility
+% notice.
 label = 'unknown'; year = NaN;
 versionFile = fullfile(folder,'functions','adminfunc','eeg_getversion.m');
 if isfile(versionFile)
@@ -245,6 +302,9 @@ end
 function selected = nf_update_eeglab(original)
 % This option delegates the update to the same command used by EEGLAB's
 % Help menu. Its own dialog controls the destination, path and old version.
+%
+% Scope the upstream updater to the chosen installation and restore current directory
+% and path on return.
 selected = original;
 startingPath = path; startingFolder = pwd;
 restoreFolder = onCleanup(@()nf_restore_eeglab_cwd(startingFolder)); %#ok<NASGU>
@@ -288,6 +348,9 @@ end
 
 function nf_restore_eeglab_cwd(folder)
 % The updater can optionally rename the user's original working directory.
+%
+% Recover the closest existing ancestor when an upstream update has renamed the
+% original working directory.
 while ~isfolder(folder)
     parent = fileparts(folder);
     if isempty(parent) || strcmp(parent,folder), return; end

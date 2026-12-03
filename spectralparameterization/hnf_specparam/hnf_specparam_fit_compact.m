@@ -9,6 +9,10 @@ function [apFit, periodicFit, apData, periodicData, rSquare, mae, apParms, peakP
 % repeated callers are then responsible for validating the frequency grid.
 % Set the optional fifth input to false when goodness-of-fit metrics will be
 % discarded. All fitted signals and parameters remain unchanged.
+%
+% Fit one spectrum against the shared positive-Hz grid. Return component
+% fits and data in log10 units, optional fit metrics, and aperiodic and peak
+% parameter arrays for the caller's storage layout.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 
@@ -129,6 +133,9 @@ end
 end
 
 function rSquare = specparam_rsquare_local(observed, fitted)
+% Return squared Pearson correlation across frequency bins, not one minus
+% SSE/SST. Constant or nonfinite observed/fitted spectra yield NaN. Scaling
+% in robust mode bounds the intermediate products.
 
 if any(~isfinite(observed)) || any(~isfinite(fitted))
     rSquare = NaN;

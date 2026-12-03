@@ -2,6 +2,9 @@ function elapsed = bench_nf_qc(root,bin)
 % Public QC, exact fixture and per-kernel dispatch policy. Run after nf_run.
 % Supply a directory with current-runtime builds of hnf_qc_window_mex and
 % hnf_qc_percentiles_mex (or use build_nf_bench_kernels).
+%
+% Time repeated QC runs with the selected native target policy and use the same data
+% and seed for within-host comparisons.
 orig=path; state=rng;
 addpath(bin,genpath(fullfile(root,'helpers')),genpath(fullfile(root,'preprocessing')), ...
     fullfile(root,'phaseamplitudecoupling','hnf_phaseamplitudecoupling'));
@@ -40,5 +43,7 @@ fprintf('QC seconds: M-files %.4f, percentile MEX %.4f, both MEX %.4f; fused-to-
 end
 
 function restore(paths,state,old)
+% Restore the kernel scope before replacing the benchmark path, then reset the random
+% generator state.
 hnf_mex_available('scope',old);rng(state);path(paths);
 end

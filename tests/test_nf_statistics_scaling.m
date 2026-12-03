@@ -1,6 +1,9 @@
 function test_nf_statistics_scaling()
 % Unit changes should preserve observed and randomized effects and restore
 % physical-unit beta. Use paired seeds so the same null draws are compared.
+%
+% Use the same randomized designs after changes in measurement units to test
+% correlation, regression and Student and Welch statistics.
 rng(918);
 n = 24;
 Y = randn(n,3);

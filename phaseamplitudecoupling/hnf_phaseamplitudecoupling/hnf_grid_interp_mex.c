@@ -2,12 +2,7 @@
  * Compute the bracket and weight once per target coordinate, reuse them for
  * all columns, and never expand either to a query-by-traces matrix. MATLAB
  * handles phase unwrapping/rewrapping and all nonfinite input data. */
-#include "mex.h"
-
-static int realDouble(const mxArray *a)
-{
-    return mxIsDouble(a) && !mxIsSparse(a) && !mxIsComplex(a);
-}
+#include "hnf_mex_array.h"
 
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
@@ -15,8 +10,8 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     double *out, *weight;
     mwSize n, nq, cols, k, col, left = 0;
     mwIndex *bracket;
-    if (nrhs != 3 || nlhs != 1 || !realDouble(prhs[0]) ||
-        !realDouble(prhs[1]) || !realDouble(prhs[2]) ||
+    if (nrhs != 3 || nlhs != 1 || !hnf_full_real_double(prhs[0]) ||
+        !hnf_full_real_double(prhs[1]) || !hnf_full_real_double(prhs[2]) ||
         mxGetNumberOfDimensions(prhs[2]) != 2)
         mexErrMsgIdAndTxt("NeuroFreq:GridArguments", "Expected a real double grid, query and matrix of traces.");
     n = mxGetNumberOfElements(prhs[0]);

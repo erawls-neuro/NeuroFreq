@@ -48,8 +48,8 @@ function [EEG, rejected, info] = nf_thresh(EEG, varargin)
 %                           accepts rejectepoch or mark. epochAction
 %                           accepts reject or mark.
 %
-% Explicit vendor detectors are strict contracts: the installed EEGLAB or
-% FASTER functions are called directly and missing dependencies are errors.
+% EEGLAB and FASTER detectors call the active provider directly. INFO records
+% its path and decision rule. Deployment checks run at NF initialization.
 % NeuroFreq behavior in EEG.etc.behav is validated and subset in exact
 % lockstep with retained trials. EEG.etc.behavior remains a synchronized
 % compatibility alias, and conflicting aliases are rejected.
@@ -306,7 +306,7 @@ for trialIndex = 1:originalTrials
     end
     singleEpoch = pop_select(EEG, 'trial', trialIndex, 'sorttrial', 'off');
     if hasBehavior
-        singleEpoch = nf_set_eeg_behavior( ...
+        singleEpoch = hnf_set_eeg_behavior( ...
             singleEpoch, behavior(trialIndex));
     end
     if ~isfield(singleEpoch, 'etc') || isempty(singleEpoch.etc)
@@ -322,7 +322,7 @@ localInterpolationMask = vendorFasterInterpolationMask | ...
     neuroFreqInterpolationMask;
 icaInvalidated = false;
 if any(localInterpolationMask(:))
-    EEG = nf_clear_ica(EEG);
+    EEG = hnf_clear_ica(EEG);
     icaInvalidated = true;
     EEG = eeg_checkset(EEG);
 end
@@ -362,7 +362,7 @@ if ~isfield(EEG, 'etc') || isempty(EEG.etc)
     EEG.etc = struct();
 end
 if hasBehavior
-    EEG = nf_set_eeg_behavior(EEG, behavior);
+    EEG = hnf_set_eeg_behavior(EEG, behavior);
 end
 EEG.etc.nf_epoch_ids = retainedEpochIds;
 
@@ -495,6 +495,8 @@ end
 
 function settings = nf_resolve_detector_settings(EEG, options, ...
     voltageThreshold, powerThreshold, frequencyRange, times)
+% Combine the amplitude, frequency and timing settings with detector-specific
+% options on the current EEG grid.
 allChannels = 1:EEG.nbchan;
 settings = struct();
 
@@ -762,6 +764,8 @@ end
 end
 
 function repair = nf_resolve_repair_settings(overrides, interpolate)
+% Resolve sparse, frontal and widespread artifact actions before combining
+% detector masks.
 defaults = struct();
 if interpolate
     defaults.sparseChannelAction = 'interpolate';
@@ -786,6 +790,8 @@ end
 
 function [EEG, channelMask, epochMask, detail, contract] = ...
         nf_run_detector(EEG, detector, settings)
+% Dispatch one detector and return its electrode-by-trial mask, whole-trial flags,
+% measurements and provider.
 switch detector
     case 'amplitude'
         contract = nf_vendor_contract(detector, 'EEGLAB', ...
@@ -855,11 +861,15 @@ epochMask = reshape(logical(epochMask), 1, EEG.trials);
 end
 
 function repairable = nf_detector_channels_are_repairable(detector)
+% Determine whether this detector's channel-level flags can drive local epoch
+% interpolation.
 repairable = ismember(detector, {'amplitude', 'fft', 'peak2peak', ...
     'step', 'gradient', 'flatline', 'clipping', 'faster'});
 end
 
 function capable = nf_has_repairable_detector(detectors, settings)
+% Determine whether any selected detector can contribute repairable local channel
+% flags.
 nativeDetectors = {'amplitude', 'fft', 'peak2peak', 'step', ...
     'gradient', 'flatline', 'clipping'};
 capable = any(ismember(detectors, nativeDetectors));
@@ -872,6 +882,8 @@ end
 
 function required = nf_repair_requires_interpolation( ...
         detectors, settings, repair)
+% Determine whether the selected action policy can request local channel
+% interpolation.
 if ~nf_has_repairable_detector(detectors, settings)
     required = false;
     return
@@ -887,7 +899,9 @@ end
 
 function [EEG, mask, epochMask, detail] = nf_detect_amplitude(EEG, ...
     settings)
-nf_require_functions({'pop_eegthresh'}, 'amplitude', 'EEGLAB');
+% Run EEGLAB amplitude thresholding in microvolts over the selected electrodes and
+% time interval.
+
 EEG = nf_clear_rejection_fields(EEG, {'rejthresh', 'rejthreshE'});
 EEG = pop_eegthresh(EEG, 1, settings.channelIndices, ...
     -settings.thresholdUV, settings.thresholdUV, ...
@@ -904,7 +918,9 @@ detail.nFlaggedChannelEpochs = sum(mask(:));
 end
 
 function [EEG, mask, epochMask, detail] = nf_detect_fft(EEG, settings)
-nf_require_functions({'pop_rejspec'}, 'fft', 'EEGLAB');
+% Run EEGLAB spectral thresholding over the requested bands and combine their
+% channel-by-trial flags.
+
 numberBands = numel(settings.bands);
 bandMasks = false(EEG.nbchan, EEG.trials, numberBands);
 for bandIndex = 1:numberBands
@@ -932,6 +948,8 @@ detail.nFlaggedChannelEpochs = sum(mask(:));
 end
 
 function [mask, detail] = nf_detect_peak2peak(EEG, settings)
+% Flag channel/trial windows whose maximum minus minimum exceeds the voltage
+% limit.
 [data, selectedTimes] = nf_selected_data(EEG, ...
     settings.channelIndices, settings.timesSeconds);
 windowSamples = nf_seconds_to_samples(settings.windowSeconds, ...
@@ -964,6 +982,7 @@ detail.nFlaggedChannelEpochs = sum(mask(:));
 end
 
 function [mask, detail] = nf_detect_step(EEG, settings)
+% Compare the voltage on either side of a step within each selected moving window.
 [data, selectedTimes] = nf_selected_data(EEG, ...
     settings.channelIndices, settings.timesSeconds);
 windowSamples = nf_seconds_to_samples(settings.windowSeconds, ...
@@ -1004,6 +1023,8 @@ detail.nFlaggedChannelEpochs = sum(mask(:));
 end
 
 function [mask, detail] = nf_detect_gradient(EEG, settings)
+% Flag runs that exceed the configured voltage change per millisecond on each
+% selected channel/epoch.
 [data, selectedTimes] = nf_selected_data(EEG, ...
     settings.channelIndices, settings.timesSeconds);
 sampleIntervalMs = 1000 / EEG.srate;
@@ -1034,6 +1055,8 @@ detail.nFlaggedChannelEpochs = sum(mask(:));
 end
 
 function [mask, detail] = nf_detect_flatline(EEG, settings)
+% Flag channel/epoch windows whose voltage range stays below the flatline
+% criterion.
 [data, selectedTimes] = nf_selected_data(EEG, ...
     settings.channelIndices, settings.timesSeconds);
 windowSamples = nf_seconds_to_samples(settings.windowSeconds, ...
@@ -1066,6 +1089,8 @@ detail.nFlaggedChannelEpochs = sum(mask(:));
 end
 
 function [mask, detail] = nf_detect_clipping(EEG, settings)
+% Flag sufficiently long runs at the configured voltage rails, allowing the
+% specified tolerance.
 [data, selectedTimes] = nf_selected_data(EEG, ...
     settings.channelIndices, settings.timesSeconds);
 lower = settings.limitsUV(1) + settings.toleranceUV;
@@ -1094,8 +1119,8 @@ end
 
 function [channelMask, epochMask, detail] = nf_detect_faster(EEG, ...
     settings)
-functionNames = nf_faster_function_names(settings);
-nf_require_functions(functionNames, 'faster', 'FASTER');
+% Apply FASTER epoch properties and optional within-epoch channel detection,
+% preserving whole-trial and local flags separately.
 properties = epoch_properties(EEG, settings.channelIndices);
 if size(properties, 1) ~= EEG.trials && ...
         size(properties, 2) == EEG.trials
@@ -1187,6 +1212,8 @@ detail.contractScope = ...
 end
 
 function functionNames = nf_faster_function_names(settings)
+% List the FASTER stage functions required by the selected local
+% detection/interpolation settings.
 functionNames = {'epoch_properties', 'min_z'};
 if settings.localChannelDetection
     functionNames{end + 1} = 'single_epoch_channel_properties';
@@ -1198,7 +1225,9 @@ end
 
 function [EEG, channelMask, epochMask, detail] = ...
         nf_detect_joint_probability(EEG, settings)
-nf_require_functions({'pop_jointprob'}, 'jointprobability', 'EEGLAB');
+% Collect EEGLAB joint-probability channel and trial decisions using the requested
+% standard-deviation limits.
+
 EEG = nf_clear_rejection_fields(EEG, {'rejjp', 'rejjpE'});
 EEG = nf_clear_stat_fields(EEG, {'jp', 'jpE'});
 EEG = pop_jointprob(EEG, 1, settings.channelIndices, ...
@@ -1221,6 +1250,8 @@ end
 
 function [EEG, channelMask, epochMask, detail, functionNames] = ...
         nf_detect_eeglab_stats(EEG, settings)
+% Combine selected EEGLAB probability/kurtosis masks and record the contribution
+% from each method.
 channelMask = false(EEG.nbchan, EEG.trials);
 epochMask = false(1, EEG.trials);
 detail = struct();
@@ -1233,8 +1264,7 @@ for methodIndex = 1:numel(settings.methods)
                 nf_detect_joint_probability(EEG, settings);
             functionNames{end + 1} = 'pop_jointprob'; %#ok<AGROW>
         case 'kurtosis'
-            nf_require_functions({'pop_rejkurt'}, 'eeglabstats', ...
-                'EEGLAB');
+
             EEG = nf_clear_rejection_fields(EEG, ...
                 {'rejkurt', 'rejkurtE'});
             EEG = nf_clear_stat_fields(EEG, {'kurt', 'kurtE'});
@@ -1274,6 +1304,8 @@ end
 
 function [candidateRejected, actions] = nf_select_epoch_actions( ...
     channelMask, directEpochMask, frontalMask, excessMask, repair)
+% Translate electrode- and whole-trial flags into the configured repair, rejection
+% or marking decisions.
 trials = size(channelMask, 2);
 candidateRejected = false(1, trials);
 actions = repmat({'clean'}, 1, trials);
@@ -1302,6 +1334,7 @@ end
 end
 
 function action = nf_most_conservative_action(applicable)
+% Choose the action with precedence when several policies apply to the same trial.
 if any(strcmp(applicable, 'rejectepoch'))
     action = 'rejectepoch';
 elseif any(strcmp(applicable, 'interpolate'))
@@ -1312,6 +1345,8 @@ end
 end
 
 function merged = nf_merge_known_options(defaults, overrides, optionName)
+% Apply a detector's overrides while rejecting names outside its declared
+% settings.
 if ~isstruct(overrides) || numel(overrides) ~= 1
     error('nf_thresh:InvalidOptionStruct', ...
         '%s must be one scalar structure.', optionName);
@@ -1331,6 +1366,8 @@ end
 
 function merged = nf_merge_override_aliases(primary, alias, ...
     primaryName, aliasName)
+% Reconcile legacy and current option aliases before constructing detector
+% settings.
 if ~isstruct(primary) || numel(primary) ~= 1 || ...
         ~isstruct(alias) || numel(alias) ~= 1
     error('nf_thresh:InvalidOptionStruct', ...
@@ -1350,6 +1387,7 @@ end
 end
 
 function nf_validate_amplitude_options(EEG, settings)
+% Validate amplitude bounds, selected channels and the active time interval.
 if ~nf_is_positive_scalar(settings.thresholdUV)
     error('nf_thresh:InvalidAmplitudeOptions', ...
         'amplitudeOptions.thresholdUV must be positive.');
@@ -1361,6 +1399,8 @@ nf_validate_channel_indices(settings.channelIndices, EEG.nbchan, ...
 end
 
 function nf_validate_window_detector_options(EEG, settings, optionName)
+% Validate the moving-window parameters and thresholds of a channel-by-trial
+% detector.
 if ~nf_is_positive_scalar(settings.windowSeconds)
     error('nf_thresh:InvalidWindowOptions', ...
         '%s.windowSeconds must be positive.', optionName);
@@ -1381,6 +1421,8 @@ end
 end
 
 function nf_validate_point_detector_options(EEG, settings, optionName)
+% Check the settings of a detector that thresholds samples or differences on the
+% EEG grid.
 nf_validate_time_range(EEG, settings.timesSeconds, ...
     [optionName '.timesSeconds']);
 nf_validate_channel_indices(settings.channelIndices, EEG.nbchan, ...
@@ -1388,6 +1430,8 @@ nf_validate_channel_indices(settings.channelIndices, EEG.nbchan, ...
 end
 
 function nf_validate_eeglab_stat_options(EEG, settings, optionName)
+% Check EEGLAB probability/kurtosis thresholds, channel selections and output
+% settings.
 nf_validate_channel_indices(settings.channelIndices, EEG.nbchan, ...
     [optionName '.channelIndices']);
 if ~nf_is_positive_scalar(settings.localThresholdSD)
@@ -1409,6 +1453,7 @@ end
 end
 
 function nf_validate_time_range(EEG, value, fieldName)
+% Check requested times in seconds against the available epoch.
 if ~nf_is_increasing_pair(value) || value(1) < EEG.xmin || ...
         value(2) > EEG.xmax
     error('nf_thresh:InvalidDetectorTimeRange', ...
@@ -1417,6 +1462,7 @@ end
 end
 
 function nf_validate_channel_indices(value, numberChannels, fieldName)
+% Require whole, in-bounds sensor indices before indexing channel-by-sample data.
 if ~(isnumeric(value) && isreal(value) && isvector(value) && ...
         ~isempty(value) && all(isfinite(value)) && ...
         all(value == round(value)) && all(value >= 1) && ...
@@ -1429,6 +1475,8 @@ end
 
 function bands = nf_normalize_fft_bands(value, legacyRange, ...
     legacyPower, samplingRate)
+% Convert supported band input formats into frequency bounds and dB thresholds,
+% respecting sampling support.
 if isempty(value)
     bands = struct();
     bands.frequencyRangeHz = reshape(legacyRange, 1, 2);
@@ -1510,6 +1558,7 @@ end
 end
 
 function methods = nf_normalize_eeglab_stat_methods(value)
+% Convert EEGLAB statistical method aliases into the supported detector set.
 if ischar(value)
     value = {value};
 elseif isstring(value)
@@ -1542,6 +1591,7 @@ methods = unique(methods, 'stable');
 end
 
 function functionNames = nf_eeglab_stat_function_names(methods)
+% Identify the actual EEGLAB functions used by the requested statistical methods.
 functionNames = cell(1, numel(methods));
 for index = 1:numel(methods)
     switch methods{index}
@@ -1557,6 +1607,8 @@ end
 end
 
 function detectors = nf_normalize_detectors(value)
+% Normalize detector names and resolve aliases before building one report per
+% detector.
 if ischar(value)
     value = {value};
 elseif isstring(value)
@@ -1613,6 +1665,7 @@ end
 end
 
 function action = nf_normalize_channel_action(value, fieldName)
+% Validate the requested action for channel-level artifact flags.
 if ~nf_is_text(value)
     error('nf_thresh:InvalidRepairAction', ...
         '%s must be scalar text.', fieldName);
@@ -1633,6 +1686,7 @@ end
 end
 
 function action = nf_normalize_detected_epoch_action(value)
+% Validate the action applied to whole epochs flagged by a detector.
 if ~nf_is_text(value)
     error('nf_thresh:InvalidRepairAction', ...
         'repairOptions.detectedEpochAction must be scalar text.');
@@ -1651,6 +1705,7 @@ end
 end
 
 function action = nf_normalize_epoch_action(value)
+% Map supported epoch-action names to the pipeline's internal choices.
 if ~nf_is_text(value)
     error('nf_thresh:InvalidRepairAction', ...
         'repairOptions.epochAction must be scalar text.');
@@ -1669,6 +1724,8 @@ end
 
 function [data, actualTimes] = nf_selected_data(EEG, channelIndices, ...
     times)
+% Extract the specified electrodes and epoch time range while preserving trial
+% indices.
 sampleTimes = EEG.xmin + (0:EEG.pnts - 1) / EEG.srate;
 indices = find(sampleTimes >= times(1) - eps & ...
     sampleTimes <= times(2) + eps);
@@ -1681,11 +1738,13 @@ actualTimes = [sampleTimes(indices(1)) sampleTimes(indices(end))];
 end
 
 function samples = nf_seconds_to_samples(seconds, samplingRate, minimum)
+% Convert detector window durations from seconds to the recording's sampling grid.
 samples = max(minimum, round(seconds * samplingRate));
 end
 
 function starts = nf_window_starts(numberSamples, windowSamples, ...
     stepSamples)
+% Generate admissible start samples for a moving window at the configured step.
 if windowSamples > numberSamples
     error('nf_thresh:DetectorWindowTooLong', ...
         'A detector window exceeds the selected sample range.');
@@ -1698,6 +1757,8 @@ end
 end
 
 function matrix = nf_force_channel_trial_matrix(value, channels, trials)
+% Restore a detector output's channel-by-trial axes, including singleton
+% dimensions.
 if isequal(size(value), [channels trials])
     matrix = value;
 elseif channels == 1 && numel(value) == trials
@@ -1712,6 +1773,8 @@ end
 
 function mask = nf_expand_local_mask(localMask, channelIndices, ...
     numberChannels, trials)
+% Scatter a detector's subset-channel mask into the full montage at the original
+% indices.
 if ~isequal(size(localMask), [numel(channelIndices) trials])
     error('nf_thresh:InternalDetectorShape', ...
         'A detector produced an invalid local channel mask.');
@@ -1721,6 +1784,8 @@ mask(channelIndices, :) = logical(localMask);
 end
 
 function found = nf_has_run(values, minimumLength)
+% Detect whether a threshold mask contains a contiguous run of the required number
+% of samples.
 values = reshape(logical(values), 1, []);
 if minimumLength <= 1
     found = any(values);
@@ -1735,6 +1800,8 @@ found = any(counts >= minimumLength);
 end
 
 function vector = nf_expand_setting_vector(value, lengthNeeded, fieldName)
+% Expand a scalar per-measure option or validate an already supplied measure
+% vector.
 if isscalar(value)
     vector = repmat(value, 1, lengthNeeded);
 elseif isvector(value) && numel(value) == lengthNeeded
@@ -1747,6 +1814,8 @@ end
 end
 
 function EEG = nf_clear_rejection_fields(EEG, fields)
+% Clear prior EEGLAB rejection flags before collecting the next detector's
+% decisions.
 if ~isfield(EEG, 'reject') || isempty(EEG.reject)
     EEG.reject = struct();
 end
@@ -1756,6 +1825,7 @@ end
 end
 
 function EEG = nf_clear_stat_fields(EEG, fields)
+% Clear cached statistics before EEGLAB computes the requested measures again.
 if ~isfield(EEG, 'stats') || isempty(EEG.stats) || ...
         ~isstruct(EEG.stats)
     EEG.stats = struct();
@@ -1767,6 +1837,7 @@ end
 
 function mask = nf_get_channel_rejection_matrix(EEG, fieldName, ...
     channelIndices)
+% Read an EEGLAB flag field as a logical electrode-by-trial mask.
 if ~isfield(EEG, 'reject') || ~isfield(EEG.reject, fieldName)
     error('nf_thresh:MissingRejectionFlags', ...
         'EEGLAB did not create EEG.reject.%s.', fieldName);
@@ -1797,6 +1868,7 @@ error('nf_thresh:InvalidRejectionFlags', ...
 end
 
 function vector = nf_get_epoch_rejection_vector(EEG, fieldName, required)
+% Read a whole-trial flag field and enforce one logical value per epoch.
 if ~isfield(EEG, 'reject') || ~isfield(EEG.reject, fieldName) || ...
         isempty(EEG.reject.(fieldName))
     if required
@@ -1815,133 +1887,51 @@ vector = reshape(value, 1, EEG.trials);
 end
 
 function EEG = nf_eeg_checkset_if_available(EEG)
+% Use the active EEGLAB consistency checker when present after changing dataset
+% metadata.
 if exist('eeg_checkset', 'file') == 2
     EEG = eeg_checkset(EEG);
 end
 end
 
-function nf_require_functions(functionNames, detector, provider)
-missing = {};
-for index = 1:numel(functionNames)
-    fileType = exist(functionNames{index}, 'file');
-    if ~ismember(fileType, [2 3 6])
-        missing{end + 1} = functionNames{index}; %#ok<AGROW>
-    end
-end
-if ~isempty(missing)
-    error('nf_thresh:MissingVendorDependency', ...
-        ['Detector %s explicitly requires the installed %s functions: ' ...
-        '%s. No fallback was used.'], detector, provider, ...
-        strjoin(missing, ', '));
-end
-end
-
-function contract = nf_vendor_contract(detector, provider, ...
-    functionNames, level)
-nf_require_functions(functionNames, detector, provider);
+function contract = nf_vendor_contract(detector, provider, functionNames, level)
+% Record the stage's actual provider, entry points and scientific role in its
+% execution report.
+% Keep the same detector/report fields for every channel-by-epoch mask.
 contract = nf_empty_provenance();
 contract.detector = detector;
 contract.provider = provider;
 contract.contractLevel = level;
-contract.strict = true;
 contract.functions = functionNames;
-contract.paths = cell(1, numel(functionNames));
-for index = 1:numel(functionNames)
-    contract.paths{index} = nf_unique_function_path( ...
-        functionNames{index}, detector, provider);
-end
-nf_validate_provider_paths(provider, contract.paths, detector);
-contract.sha256 = cell(1, numel(contract.paths));
-for index = 1:numel(contract.paths)
-    contract.sha256{index} = hnf_file_sha256(contract.paths{index});
-    if isempty(contract.sha256{index})
-        error('nf_thresh:VendorHashFailed', ...
-            ['Detector %s could not calculate a SHA-256 identity for ' ...
-            '%s at %s.'], detector, functionNames{index}, ...
-            contract.paths{index});
-    end
-end
-contract.codeIdentityVerified = true;
-contract.version = nf_provider_version(provider, contract.paths);
-contract.definition = ...
-    ['Installed vendor function called directly with unique path and ' ...
-    'SHA-256 source-file identity; no fallback.'];
-end
-
-function path = nf_unique_function_path(functionName, detector, provider)
-allPaths = hnf_which_all(functionName);
-if ischar(allPaths) && size(allPaths, 1) > 1
-    allPaths = cellstr(allPaths);
-elseif ischar(allPaths)
-    allPaths = {strtrim(allPaths)};
-elseif isstring(allPaths)
-    allPaths = cellstr(allPaths(:));
-end
-allPaths = cellfun(@strtrim, allPaths, 'UniformOutput', false);
-allPaths = unique(allPaths, 'stable');
-if isempty(allPaths)
-    error('nf_thresh:MissingVendorDependency', ...
-        'Detector %s cannot resolve %s function %s.', detector, ...
-        provider, functionName);
-end
-if numel(allPaths) > 1
-    error('nf_thresh:ShadowedVendorDependency', ...
-        ['Detector %s found multiple %s implementations of %s. Remove ' ...
-        'path shadowing before running a strict vendor contract:\n%s'], ...
-        detector, provider, functionName, strjoin(allPaths, '\n'));
-end
-path = allPaths{1};
-end
-
-function nf_validate_provider_paths(provider, paths, detector)
-lowerPaths = cellfun(@lower, paths, 'UniformOutput', false);
-if strcmp(provider, 'FASTER')
-    providerPresent = cellfun(@(value) ~isempty(strfind(value, 'faster')), ...
-        lowerPaths);
-    providerDirectories = cellfun(@fileparts, lowerPaths, ...
-        'UniformOutput', false);
-    if numel(unique(providerDirectories)) ~= 1
-        error('nf_thresh:MixedVendorDependencies', ...
-            ['Detector %s resolved FASTER functions from more than one ' ...
-            'installation directory:\n%s'], detector, ...
-            strjoin(paths, '\n'));
-    end
-elseif strcmp(provider, 'EEGLAB')
-    providerPresent = cellfun(@(value) ~isempty(strfind(value, 'eeglab')), ...
-        lowerPaths);
-else
-    providerPresent = true(size(lowerPaths));
-end
-if any(~providerPresent)
-    error('nf_thresh:UnverifiedVendorDependency', ...
-        ['Detector %s resolved a function outside an identifiable %s ' ...
-        'installation. Resolved paths:\n%s'], detector, provider, ...
-        strjoin(paths, '\n'));
-end
+records = hnf_preprocessing_sources(functionNames);
+contract.paths = {records.path};
+contract.sha256 = {records.sha256};
+contract.definition = 'Installed detector called directly on the active path.';
 end
 
 function contract = nf_native_contract(detector, definition)
+% Describe a native detector's implementation and its mathematical decision rule.
 contract = nf_empty_provenance();
 contract.detector = detector;
 contract.provider = 'NeuroFreq';
 contract.contractLevel = 'native';
-contract.strict = true;
+contract.strict = false;
 contract.functions = {['nf_thresh>nf_detect_' ...
     nf_detector_field(detector)]};
 sourceFile = [mfilename('fullpath') '.m'];
 contract.paths = {sourceFile};
-contract.sha256 = {hnf_file_sha256(sourceFile)};
-contract.codeIdentityVerified = ~isempty(contract.sha256{1});
+contract.sha256 = {''};
 contract.version = 'nf_thresh schema 3.1.0';
 contract.definition = definition;
 end
 
 function contract = nf_empty_provenance()
+% Initialize the common report layout for native and vendor detector descriptions.
 contract = struct();
 contract.detector = '';
 contract.provider = '';
 contract.contractLevel = '';
-contract.strict = true;
+contract.strict = false;
 contract.functions = {};
 contract.paths = {};
 contract.sha256 = {};
@@ -1950,25 +1940,8 @@ contract.version = '';
 contract.definition = '';
 end
 
-function version = nf_provider_version(provider, paths)
-version = 'not-reported';
-if strcmp(provider, 'EEGLAB') && exist('eeg_getversion', 'file') == 2
-    try
-        version = eeg_getversion();
-    catch
-        version = 'installed-version-unavailable';
-    end
-elseif strcmp(provider, 'FASTER')
-    joined = strjoin(paths, filesep);
-    token = regexp(joined, ...
-        '(?i)faster[^/\\]*', 'match', 'once');
-    if ~isempty(token)
-        version = token;
-    end
-end
-end
-
 function fieldName = nf_detector_field(detector)
+% Convert a detector name into a valid key for masks and per-detector reports.
 fieldName = lower(regexprep(char(detector), '[^a-zA-Z0-9]', ''));
 if isempty(fieldName)
     error('nf_thresh:InvalidDetectorName', ...
@@ -1978,6 +1951,8 @@ end
 
 function mask = nf_legacy_detector_mask(channelMasks, detector, ...
     channels, trials)
+% Return an earlier-format detector mask or an all-false array of the expected
+% shape.
 fieldName = nf_detector_field(detector);
 if isfield(channelMasks, fieldName)
     mask = channelMasks.(fieldName);
@@ -1988,6 +1963,8 @@ end
 
 function masks = nf_detector_any_epoch_masks(channelMasks, epochMasks, ...
     trials)
+% Reduce channel-by-trial flags across electrodes and combine with whole-epoch
+% flags per detector.
 masks = struct();
 fields = fieldnames(channelMasks);
 for index = 1:numel(fields)
@@ -2008,6 +1985,7 @@ end
 end
 
 function EEG = nf_clear_threshold_marks(EEG)
+% Remove stale threshold decisions before applying the configured detectors.
 if ~isfield(EEG, 'reject') || isempty(EEG.reject)
     EEG.reject = struct();
 end
@@ -2021,52 +1999,9 @@ EEG.specdata = [];
 EEG = nf_clear_stat_fields(EEG, {'jp', 'jpE', 'kurt', 'kurtE'});
 end
 
-function EEG = nf_clear_ica(EEG)
-fields = {'icaact', 'icachansind', 'icasphere', 'icaweights', 'icawinv', ...
-    'stats', 'specicaact', 'dipfit'};
-for index = 1:numel(fields)
-    if isfield(EEG, fields{index})
-        EEG.(fields{index}) = [];
-    end
-end
-if isfield(EEG, 'reject') && isstruct(EEG.reject)
-    rejectionFields = fieldnames(EEG.reject);
-    for index = 1:numel(rejectionFields)
-        fieldName = rejectionFields{index};
-        if strcmpi(fieldName, 'gcompreject') || ...
-                strncmpi(fieldName, 'icarej', 6)
-            EEG.reject.(fieldName) = [];
-        end
-    end
-end
-if isfield(EEG, 'etc') && isfield(EEG.etc, 'ic_classification')
-    EEG.etc = rmfield(EEG.etc, 'ic_classification');
-end
-if isfield(EEG, 'etc') && isfield(EEG.etc, 'amica')
-    EEG.etc = rmfield(EEG.etc, 'amica');
-end
-if isfield(EEG, 'mods')
-    EEG = rmfield(EEG, 'mods');
-end
-end
-
-%WHY IS THIS FUNCTION UNUSED??????
-% function matrix = nf_get_rejection_matrix(EEG, fieldName, channels, trials)
-% if ~isfield(EEG, 'reject') || ~isfield(EEG.reject, fieldName)
-%     error('nf_thresh:MissingRejectionFlags', ...
-%         'EEGLAB did not create EEG.reject.%s.', fieldName);
-% end
-% matrix = logical(EEG.reject.(fieldName));
-% if trials ~= channels && isequal(size(matrix), [trials channels])
-%     matrix = matrix';
-% end
-% if ~isequal(size(matrix), [channels trials])
-%     error('nf_thresh:InvalidRejectionFlags', ...
-%         'EEG.reject.%s has unexpected dimensions.', fieldName);
-% end
-% end
-
 function [indices, labels, source] = nf_resolve_frontal_channels(EEG, requested)
+% Match requested or standard frontal labels to the montage and use geometry when
+% applicable.
 allLabels = {EEG.chanlocs.labels};
 for index = 1:numel(allLabels)
     if ~(ischar(allLabels{index}) || ...
@@ -2146,6 +2081,8 @@ end
 
 function nf_validate_settings(EEG, voltageThreshold, powerThreshold, ...
     frequencyRange, times, detectors)
+% Check global rejection thresholds, times and detector compatibility for this
+% dataset.
 if any(strcmp(detectors, 'amplitude')) && ...
         ~nf_is_positive_scalar(voltageThreshold)
     error('nf_thresh:InvalidVoltageThreshold', ...
@@ -2174,6 +2111,7 @@ end
 
 function nf_validate_repair_limits(EEG, maxBadChannels, capable, ...
         requiresInterpolation)
+% Check the number of channels that may be repaired within an epoch.
 if ~capable
     return
 end
@@ -2190,6 +2128,8 @@ end
 end
 
 function nf_validate_trial_metadata(value, trials, fieldName)
+% Check that trial-indexed metadata can be subset using the same indices as the
+% EEG data.
 if isa(value, 'table')
     count = height(value);
 elseif isvector(value)
@@ -2206,6 +2146,8 @@ end
 
 function [behavior, present, source] = ...
         nf_resolve_eeg_behavior(EEG, trials)
+% Reconcile explicit behavioral input with the metadata already attached to the
+% EEG dataset.
 behavior = struct([]);
 present = false;
 source = 'none';
@@ -2249,6 +2191,8 @@ end
 
 function behavior = nf_validate_behavior_metadata( ...
         behavior, trials, fieldName)
+% Check the count and organization of behavioral records before removing rejected
+% trials.
 if isa(behavior, 'table')
     behavior = table2struct(behavior, 'ToScalar', false);
 end
@@ -2265,16 +2209,9 @@ end
 behavior = reshape(behavior, 1, []);
 end
 
-function EEG = nf_set_eeg_behavior(EEG, behavior)
-if ~isfield(EEG, 'etc') || isempty(EEG.etc)
-    EEG.etc = struct();
-end
-behavior = reshape(behavior, 1, []);
-EEG.etc.behav = behavior;
-EEG.etc.behavior = behavior;
-end
-
 function value = nf_subset_trial_metadata(value, indices, trials, fieldName)
+% Apply retained epoch indices to aligned metadata in the same order as the
+% samples.
 nf_validate_trial_metadata(value, trials, fieldName);
 if isa(value, 'table')
     value = value(indices, :);
@@ -2288,6 +2225,8 @@ end
 end
 
 function nf_validate_epoched_eeg(EEG, minimumTrials)
+% Check sampling and epoch dimensions before using the third data axis as the
+% trial axis.
 if nargin < 2
     minimumTrials = 2;
 end
@@ -2324,16 +2263,13 @@ end
 end
 
 function EEG = nf_normalize_locations(EEG)
-if exist('convertlocs', 'file') ~= 2
-    error('nf_thresh:MissingLocationConverter', ...
-        'EEGLAB convertlocs.m is required for local interpolation.');
-end
+% Complete available channel-location representations for the selected montage.
 hasCartesian = true;
 hasTopographic = true;
 for index = 1:numel(EEG.chanlocs)
-    hasCartesian = hasCartesian && nf_has_xyz(EEG.chanlocs(index));
+    hasCartesian = hasCartesian && hnf_has_xyz(EEG.chanlocs(index));
     hasTopographic = hasTopographic && ...
-        nf_has_topography(EEG.chanlocs(index));
+        hnf_has_topography(EEG.chanlocs(index));
 end
 if hasCartesian
     EEG.chanlocs = convertlocs(EEG.chanlocs, 'cart2all');
@@ -2347,32 +2283,13 @@ end
 nf_validate_locations(EEG.chanlocs);
 end
 
-function valid = nf_has_xyz(chanloc)
-valid = isfield(chanloc, 'X') && isfield(chanloc, 'Y') && ...
-    isfield(chanloc, 'Z');
-if ~valid
-    return
-end
-coordinates = [chanloc.X chanloc.Y chanloc.Z];
-valid = isnumeric(coordinates) && isreal(coordinates) && ...
-    numel(coordinates) == 3 && all(isfinite(coordinates)) && ...
-    norm(double(coordinates)) > 0;
-end
-
-function valid = nf_has_topography(chanloc)
-valid = isfield(chanloc, 'theta') && isfield(chanloc, 'radius') && ...
-    isnumeric(chanloc.theta) && isreal(chanloc.theta) && ...
-    isscalar(chanloc.theta) && isfinite(chanloc.theta) && ...
-    isnumeric(chanloc.radius) && isreal(chanloc.radius) && ...
-    isscalar(chanloc.radius) && isfinite(chanloc.radius) && ...
-    chanloc.radius >= 0;
-end
-
 function nf_validate_locations(chanlocs)
+% Check the coordinates used by the selected spatial method before interpolation
+% or classification.
 coordinates = zeros(numel(chanlocs), 3);
 for index = 1:numel(chanlocs)
-    if ~nf_has_xyz(chanlocs(index)) || ...
-            ~nf_has_topography(chanlocs(index))
+    if ~hnf_has_xyz(chanlocs(index)) || ...
+            ~hnf_has_topography(chanlocs(index))
         error('nf_thresh:MissingChannelCoordinates', ...
             'Channel %s lacks complete interpolation geometry.', ...
             char(chanlocs(index).labels));
@@ -2395,6 +2312,7 @@ end
 end
 
 function method = nf_normalize_interpolation_method(value)
+% Map accepted interpolation names to the method string passed to EEGLAB.
 normalized = lower(regexprep(strtrim(char(value)), '[ _-]', ''));
 switch normalized
     case 'spherical'
@@ -2415,40 +2333,48 @@ end
 end
 
 function valid = nf_is_positive_scalar(value)
+% Test whether a scalar option falls strictly above zero.
 valid = isnumeric(value) && isreal(value) && isscalar(value) && ...
     isfinite(value) && value > 0;
 end
 
 function valid = nf_is_nonnegative_scalar(value)
+% Test whether a scalar option falls at or above zero.
 valid = isnumeric(value) && isreal(value) && isscalar(value) && ...
     isfinite(value) && value >= 0;
 end
 
 function valid = nf_is_positive_integer(value)
+% Accept positive whole-number counts and indices.
 valid = isnumeric(value) && isreal(value) && isscalar(value) && ...
     isfinite(value) && value >= 1 && value == round(value);
 end
 
 function valid = nf_is_increasing_pair(value)
+% Check that two endpoints appear in ascending order.
 valid = isnumeric(value) && isreal(value) && numel(value) == 2 && ...
     all(isfinite(value)) && value(1) < value(2);
 end
 
 function valid = nf_is_nonnegative_integer(value)
+% Accept zero and positive whole-number counts.
 valid = isnumeric(value) && isreal(value) && isscalar(value) && ...
     isfinite(value) && value >= 0 && value == round(value);
 end
 
 function valid = nf_is_logical_scalar(value)
+% Test the flag representation accepted by this parser.
 valid = (islogical(value) || isnumeric(value)) && isscalar(value) && ...
     isreal(value) && ismember(value, [0 1]);
 end
 
 function valid = nf_is_text(value)
+% Accept a row of text or a scalar string as an option name or label.
 valid = ischar(value) || (isstring(value) && isscalar(value));
 end
 
 function valid = nf_is_detector_list(value)
+% Check the accepted representations of one or several detector names.
 if nf_is_text(value)
     valid = true;
     return
@@ -2468,5 +2394,6 @@ end
 end
 
 function valid = nf_is_fft_band_input(value)
+% Test the accepted numeric or structured form for FFT detection bands.
 valid = isempty(value) || isnumeric(value) || isstruct(value);
 end

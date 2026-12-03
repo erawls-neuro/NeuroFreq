@@ -1,5 +1,9 @@
 function cache = hnf_specparam_frequency_cache(freqs, varargin)
 % HNF_SPECPARAM_FREQUENCY_CACHE Cache invariants for a repeated frequency grid.
+%
+% Require at least two strictly increasing positive frequencies in Hz. Cache
+% the natural/log10 grids and the centered fixed-model predictor and its sum
+% of squares. Reuse only for the same grid.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 

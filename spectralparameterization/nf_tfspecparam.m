@@ -16,7 +16,7 @@ function TF = nf_tfspecparam(TF, varargin)
 %
 % OUTPUT
 % ------
-% TF.specparam fields (all log10 scale)
+% TF.specparam fields on the sensor x time x observation grid
 %   Aperiodic:
 %     TF.specparam.rsquare     : C×T×R
 %     TF.specparam.mae         : C×T×R
@@ -49,6 +49,9 @@ function TF = nf_tfspecparam(TF, varargin)
 %                     optim fmincon or core sqp. Octave parfor runs serially.
 %   'FoD'           : 'fit' returns model fit; 'data' returns modeled data (default 'data')
 %
+% Component surfaces and MAE use log10-power units. rsquare, exponents and
+% counts are dimensionless. Peak centers and widths remain in Hz. Each fit
+% uses the frequency axis of exactly one sensor, time and series.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 
@@ -135,7 +138,7 @@ fitOptions.arithmetic = hnf_arithmetic_name(hnf_arithmetic_enabled());
 % Send the approved paths with the sliced input even when a path is empty.
 frequencyCache.approvedKneeKernel = '';
 fitOptions.approvedPeakKernel = '';
-if strcmp(fitOptions.arithmetic,'robust') && exist('hnf_mex_available','file') == 2
+if strcmp(fitOptions.arithmetic,'robust')
     if hnf_mex_available('hnf_knee_loss_mex')
         frequencyCache.approvedKneeKernel = which('hnf_knee_loss_mex');
     end
@@ -273,6 +276,10 @@ function [ap_log, osc_log, specparam, badTrials] = ...
     nf_tfspecparam_core_local( ...
     surf, freqs, opt, keepspecparam, nSensors, nSeries, ...
     frequencyCache, fitOptions)
+% Arrange sensor x frequency x time x series data as one spectrum per
+% column. Fit each selected frequency grid, then return the aperiodic and
+% periodic maps in their original axis order, parameter maps if requested
+% and one rejection flag per series.
 
 F = numel(freqs);
 if ~isreal(surf)
@@ -283,7 +290,7 @@ if ~isfloat(surf), surf = double(surf); end
 surf = nf_canonical_power_local( ...
     surf, F, nSensors, nSeries);
 
-[C, Fstored, T, R] = size4d_local(surf);
+[C, Fstored, T, R] = size(surf);
 
 if Fstored ~= F
     error('nf_tfspecparam:BadPowerSecondDim', ...
@@ -303,7 +310,7 @@ end
 nSpectra = C * T * R;
 
 spectra = reshape( ...
-    permute(surf, [2 1 3 4]), ...
+    nf_compute('permute',surf, [2 1 3 4]), ...
     [F nSpectra]);
 
 dataPrototype = surf(1);
@@ -464,11 +471,11 @@ end
 
 clear spectra
 
-ap_log = permute( ...
+ap_log = nf_compute('permute', ...
     reshape(apFlat, [F C T R]), ...
     [2 1 3 4]);
 clear apFlat
-osc_log = permute( ...
+osc_log = nf_compute('permute', ...
     reshape(oscFlat, [F C T R]), ...
     [2 1 3 4]);
 clear oscFlat
@@ -485,15 +492,15 @@ if storeParameters == true
     ap_exponent = reshape(apExponentFlat, [C T R]);
 
     pk_n = reshape(pkNFlat, [C T R]);
-    pk_f = double(permute( ...
+    pk_f = double(nf_compute('permute', ...
         reshape(pkFFlat, [K C T R]), ...
         [2 1 3 4]));
     clear pkFFlat
-    pk_aLog10 = double(permute( ...
+    pk_aLog10 = double(nf_compute('permute', ...
         reshape(pkAFlat, [K C T R]), ...
         [2 1 3 4]));
     clear pkAFlat
-    pk_sd = double(permute( ...
+    pk_sd = double(nf_compute('permute', ...
         reshape(pkSdFlat, [K C T R]), ...
         [2 1 3 4]));
     clear pkSdFlat
@@ -519,10 +526,13 @@ function [ap_log, osc_log, specparam, badTrials] = ...
     spectra, predictor, predictorCentered, ...
     predictorSumSquares, C, T, R, dataPrototype, ...
     returnFit, storeParameters)
+% Handle fixed aperiodic fits with zero requested peaks using the shared
+% predictor -log10(f). Columns are independent spectra. Restore their map
+% layout and return rejected series and optional scalar fit summaries.
 
 [F, ~] = size(spectra);
 useNative = hnf_arithmetic_enabled() && numel(spectra) >= 65536 && (isa(spectra,'single') || isa(spectra,'double')) && isreal(spectra) && ...
-    ~issparse(spectra) && exist('hnf_mex_available','file') == 2 && ...
+    ~issparse(spectra) && ...
     hnf_mex_available('hnf_fixed_spectra_mex');
 if useNative
     args = {spectra, predictor, predictorCentered, mean(predictor), ...
@@ -551,11 +561,11 @@ if ~useNative
 end
 clear spectra args
 
-ap_log = permute( ...
+ap_log = nf_compute('permute', ...
     reshape(apFlat, [F C T R]), ...
     [2 1 3 4]);
 clear apFlat
-osc_log = permute( ...
+osc_log = nf_compute('permute', ...
     reshape(oscFlat, [F C T R]), ...
     [2 1 3 4]);
 clear oscFlat
@@ -584,6 +594,10 @@ function [apFlat, oscFlat, badSlice, offsetFlat, exponentFlat, maeFlat, rsqFlat,
     nf_fixed_arrays_matlab_local(spectra, predictor, predictorCentered, ...
     predictorSumSquares, dataPrototype, returnFit, storeParameters)
 % Block the MATLAB implementation to bound temporary storage on large TF data.
+%
+% Fit the log10 power of each finite column against the centered predictor.
+% Exclude a whole column if a stored frequency is invalid. Preserve the map
+% precision while computing slopes and summaries in double.
 [F, nSpectra] = size(spectra);
 
 apFlat = nan(F, nSpectra, 'like', dataPrototype);
@@ -629,7 +643,7 @@ if any(goodSlice) == true
         responseCentered = blockSpectra - responseMean;
 
         predictorResponseProduct = ...
-            predictorCentered.' * responseCentered;
+            nf_compute('mtimes',predictorCentered.',responseCentered);
         exponent = predictorResponseProduct ./ predictorSumSquares;
         offset = responseMean - exponent .* predictorMean;
 
@@ -684,6 +698,9 @@ end
 end
 
 function fitOptions = nf_compact_options_local(opt)
+% Copy fit-related name-value settings once from the validated TF options.
+% Disable per-spectrum plots and allow the compact solver to derive its own
+% initial exponent.
 
 fitOptions = struct();
 fitOptions.peakWidthLims = opt.peakWidthLims;
@@ -701,6 +718,9 @@ end
 
 function surf = nf_canonical_power_local( ...
     surf, nFreqs, nSensors, nSeries)
+% Return sensor x frequency x time x series. Use TF metadata to distinguish
+% a one-sensor F-by-T map from a C-by-F spectrum and check ambiguous 2D or
+% 3D inputs against the expected axis counts.
 
 nDimensions = ndims(surf);
 
@@ -784,43 +804,18 @@ end
 end
 
 function tf = nf_valid_max_peaks_local(value)
+% An empty value selects the frequency-dependent default; zero requests an
+% aperiodic-only model. Otherwise require a finite nonnegative integer
+% scalar.
 
-if isempty(value) == true
-    tf = true;
-    return
-end
-
-tf = false;
-
-if isnumeric(value) == false
-    return
-end
-
-if isreal(value) == false
-    return
-end
-
-if isscalar(value) == false
-    return
-end
-
-if isnan(value) == true || isinf(value) == true
-    return
-end
-
-if value < 0
-    return
-end
-
-if value ~= fix(value)
-    return
-end
-
-tf = true;
-
+tf = isempty(value) || (isnumeric(value) && isreal(value) && isscalar(value) && ...
+    isfinite(value) && value >= 0 && value == fix(value));
 end
 
 function TF = nf_remove_trials_local(TF, keepIdx)
+% keepIdx is a logical vector over the incoming trials or conditions. Subset
+% parameter fields, behavioral metadata and events with the same observation
+% map, then update counts and CPM condition diagnostics.
 
 % Use the known series axis for each schema. A time or frequency axis
 % can have exactly the same length as the trial count.
@@ -875,12 +870,17 @@ end
 end
 
 function out = last_axis(val,keepIdx)
+% Subset the final storage axis by keepIdx while preserving all preceding
+% axes. The caller first identifies which fields encode trials or conditions
+% on that axis.
 index = repmat({':'},1,ndims(val));
 index{end} = keepIdx;
 out = val(index{:});
 end
 
 function s = subset_condition_fields(s,keepIdx)
+% Apply the same logical condition selection to stored condition values and
+% trialCounts when those optional metadata fields exist.
 for name = {'values','trialCounts'}
     k = name{1};
     if isfield(s,k), s.(k) = s.(k)(keepIdx); end
@@ -888,6 +888,8 @@ end
 end
 
 function cpm = subset_cpm(cpm,keepIdx)
+% Subset per-condition CPM quantities and validity maps. Recompute aggregate
+% diagnostic counts from the retained per-condition summaries.
 if isfield(cpm,'conditions')
     cpm.conditions = subset_condition_fields(cpm.conditions,keepIdx);
 end
@@ -918,6 +920,8 @@ end
 end
 
 function summary = sum_condition_counts(items)
+% Reduce a struct array of condition diagnostic counts field by field and
+% return the scalar summary for the retained conditions.
 summary = struct();
 names = fieldnames(items);
 for i = 1:numel(names)
@@ -927,6 +931,8 @@ end
 end
 
 function tf = nf_is_param_power_field_local(name)
+% Recognize derived _ap and _osc suffixes without regard to case. Such
+% fields already contain component surfaces.
 
 tf = 0;
 
@@ -941,6 +947,8 @@ end
 end
 
 function powFields = nf_find_power_fields_local(TF)
+% Collect numeric fields whose names contain power, retaining
+% structure-field order and putting the canonical power field first.
 
 fn = fieldnames(TF);
 
@@ -969,58 +977,9 @@ end
 end
 
 function TF = nf_powerfront_local(TF)
-
-fn = fieldnames(TF);
-
-pow = {};
-other = {};
-
-for i = 1:numel(fn)
-
-    name = fn{i};
-    val = TF.(name);
-
-    if isnumeric(val)
-        if ~isempty(strfind(lower(name), 'power'))
-            pow{end + 1, 1} = name; %#ok
-        else
-            other{end + 1, 1} = name; %#ok
-        end
-    else
-        other{end + 1, 1} = name; %#ok
-    end
-
-end
-
-idx = find(strcmpi(pow, 'power'));
-
-if ~isempty(idx)
-    pow(idx) = [];
-    pow = [{'power'}; pow];
-end
-
-order = [pow; other];
-
-TF = orderfields(TF, order);
-
-end
-
-function [C, F, T, R] = size4d_local(X)
-
-sz = size(X);
-
-C = sz(1);
-F = sz(2);
-
-T = 1;
-R = 1;
-
-if numel(sz) >= 3
-    T = sz(3);
-end
-
-if numel(sz) >= 4
-    R = sz(4);
-end
-
+% Put the original numeric power field and derived surfaces first in
+% display order. Other fields retain their existing relative ordering.
+powerFields = nf_find_power_fields_local(TF);
+otherFields = setdiff(fieldnames(TF),powerFields,'stable');
+TF = orderfields(TF,[powerFields(:); otherFields(:)]);
 end

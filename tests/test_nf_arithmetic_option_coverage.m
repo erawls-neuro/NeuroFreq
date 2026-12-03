@@ -1,6 +1,9 @@
 function test_nf_arithmetic_option_coverage()
 % Check the option parser independently of scientific fixture coverage. A
 % malformed named choice must fail before validating inputs or starting work.
+%
+% Use the committed option-coverage inventory to identify functions that must reject
+% an unsupported arithmetic value through the public runner.
 root = fileparts(fileparts(mfilename('fullpath')));
 ledger = fileread(fullfile(root,'docs','arithmetic','evidence','option-coverage.csv'));
 paths = regexp(ledger,'(?m)^([^,\r\n]+),[^,\r\n]+,public named option,','tokens');
@@ -9,6 +12,8 @@ nf_run(@check_public,paths);
 end
 
 function check_public(paths)
+% Invoke each listed public interface with an invalid mode and distinguish argument
+% validation from a silently ignored option.
 for k = 1:numel(paths)
     source = paths{k}{1};
     [~,name,extension] = fileparts(source);

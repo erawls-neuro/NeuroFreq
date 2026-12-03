@@ -17,33 +17,39 @@ function tfRes = nf_dcwt(data, Fs, varargin)
 %
 % OUTPUT
 % ------
-% tfRes: structure with fields 
-%   1) power
-%   2) phase
-%   3) frequencies
-%   4) times
-%   5) sampling rate
-%   6) cycles
+% tfRes.power uses sensor x frequency x time x trial order. NF omits the
+% sensor axis when there is only one sensor. freqs is in Hz, times is in
+% seconds from the start of the record, and Fs is the output time-grid rate.
+% nsensor and ntrls retain channel and trial counts.
+% phase has the same axes as power and is in radians. See phaseReference
+% for the convention used by this transform.
 %
 % INPUT
 % -----
-% 1) data: 1D(time), 2D(channelXtime) or 3D(channelXtimesample) (REQUIRED)
+% 1) data: 1D(time), 2D(channelXtime) or 3D(channel x time x trial) (REQUIRED)
 % 2) Fs: sampling rate of signal, in Hz (REQUIRED)
 % 3) freqs: requested frequencies in Hz, defaults to 1:1:Fs/2
 % 4) cycles in wavelet, can be constant (3) or changing with frequency
-%       [3,8] for example, defaults to 3
+%       [3,8] for example, defaults to [3 8]
 % 5) verbose: print verbose output? 0 or 1, defaults to 0
+% 6) executionEnvironment: 'auto' follows the input, 'gpu' also accepts
+%    host input, and 'cpu' returns host maps. Power and phase from a host
+%    input stay on the host. Device input retains GPU maps when GPU execution is enabled.
 %
+% The linear convolution zero-pads each epoch on both sides. freqs is
+% returned in the supplied order. Power is squared magnitude and phase is in
+% radians. A CPU-only machine policy takes precedence over
+% executionEnvironment.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 
-% 6) executionEnvironment: 'auto' follows the input, 'gpu' also accepts
-%    host input, and 'cpu' returns host maps. Power and phase from a host
-%    input stay on the host. A gpuArray input normally retains GPU maps.
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,4); %#ok<NASGU>
 [freqs, cycles, verbose, executionEnvironment] = args{:};
 narginchk(2,Inf);
 if inputCount < 6 || isempty(executionEnvironment), executionEnvironment = 'auto'; end
+if strcmpi(executionEnvironment,'cpu')
+    cpuGuard = nf_compute('cpuScope'); %#ok<NASGU>
+end
 [useGPU, device, unavailable] = hnf_gpu_execution(data,executionEnvironment);
 if ~isempty(unavailable)
     warning('nf_dcwt:GPUUnavailable','GPU unavailable; evaluating Morlet transform on CPU. %s',unavailable);

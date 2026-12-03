@@ -1,6 +1,9 @@
 function [y, info] = hnf_robdiv(a, b, varargin)
 % HNF_ROBDIV  Safe elementwise division, including implicit expansion.
 %   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   In standard mode the no-options interface returns native A./B,
+%   including its behavior at zero denominators. Explicit policies can
+%   still restrict inputs and denominator handling.
 %   Y = HNF_ROBDIV(A,B,OPTS) supports real/complex full CPU float arrays.
 %   Two inputs preserve NeuroFreq's original contract: invalid operands or
 %   a zero denominator return zero. Finite real overflow returns signed Inf.
@@ -110,6 +113,9 @@ end
 end
 
 function risk = elem_extreme(x,lo,hi)
+% Mark finite-magnitude ranges that may lose precision in complex division.
+% Inspect real and imaginary components separately before choosing exponent-
+% scaled arithmetic.
 r = abs(real(x)); i = abs(imag(x));
 risk = (r > 0 & r < lo) | r > hi | (i > 0 & i < lo) | i > hi;
 end

@@ -2,7 +2,7 @@ function [art, horiz, vert, blink, disc] = hnf_ADJUST(EEG, developmental, vararg
 % HNF_ADJUST  NF Adapted Automatic EEG artifact Detector with Joint Use of Spatial and Temporal features
 %
 % Inputs:
-%   EEG            - current dataset structure or structure array (has to be epoched)
+%   EEG            - One EEGLAB dataset with ICA fields and at least two epochs.
 %   developmental  - is the dataset developmental (adjusted-ADJUST?)? 1 if
 %                        yes
 %
@@ -19,6 +19,10 @@ function [art, horiz, vert, blink, disc] = hnf_ADJUST(EEG, developmental, vararg
 %   for the classic blink detector. Preserve the existing decision rules.
 %
 % Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+%
+% Identify IC artifact candidates from spatial and temporal features using the selected
+% adult or developmental policy. The four class outputs identify retained members of
+% the final artifact list and can overlap.
 
 [~, ~, arithmeticGuard, robust] = hnf_arithmetic_arguments(varargin,2,0); %#ok<NASGU>
 num_epoch = size(EEG.data,3);

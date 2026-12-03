@@ -1,5 +1,8 @@
 function absolute = nf_canonical(filename)
 % Resolve dot components, symlinks and relative path entries before comparing.
+%
+% Return the filesystem-resolved absolute name used when comparing installation roots,
+% provider ownership and path precedence.
 if exist('OCTAVE_VERSION','builtin')
     % Resolve existing parent links even for a cache directory that has not
     % been created yet. Plain NF execution does not require Octave's JVM.

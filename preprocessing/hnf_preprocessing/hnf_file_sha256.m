@@ -1,5 +1,8 @@
 function digest = hnf_file_sha256(path)
 % Hash exact vendor-file bytes. An empty result denotes an unreadable file.
+%
+% Used for an exact compatibility decision before adapting the known vendor entry
+% point. A missing hash cannot establish a compatible source version.
 digest = '';
 fid = fopen(path,'rb');
 if fid < 0, return; end

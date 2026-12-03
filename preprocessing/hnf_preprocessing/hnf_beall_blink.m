@@ -17,6 +17,9 @@ function blinks = hnf_beall_blink(cwb, topog, chanlocs, n, varargin)
 %   blinks     - list of detected blinks
 %
 % Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+%
+% Evaluate selected IC candidates using scalp-map z scores and frontal/electrode
+% geometry. The output contains component indices relative to the input decomposition.
 
 [~, ~, arithmeticGuard, robust] = hnf_arithmetic_arguments(varargin,4,0); %#ok<NASGU>
 blinks = [];

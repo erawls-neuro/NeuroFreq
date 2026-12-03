@@ -1,6 +1,9 @@
 function test_hnf_statistics
 % TEST_HNF_STATISTICS  Base-MATLAB assertions; invoke after addpath(module).
 % These cases check estimator contracts and difficult numerical regimes.
+%
+% Compare descriptive and inferential helpers on deterministic data, including failure
+% cases that must have stable identifiers.
 x = [1 4 7; 2 5 8; 3 6 9];
 assertClose(hnf_robmean(x),mean(x),1e-14);
 assertClose(hnf_robstd(x),std(x),1e-14);
@@ -125,6 +128,8 @@ assertThrows(@() hnf_robclip(x,[2 1]),'hnf:statistics:Limits');
 end
 
 function assertClose(actual, expected, tolerance)
+% Require expected and actual statistics to agree within the supplied tolerance using
+% the fixture's exceptional-value handling.
 assert(isequal(size(actual),size(expected)));
 if tolerance == 0
     assert(isequaln(actual,expected));
@@ -135,6 +140,8 @@ end
 end
 
 function assertThrows(action, identifier)
+% Execute the action and require its specific error identifier so an unexpected
+% dependency error fails the test.
 caught = false;
 try
     action();

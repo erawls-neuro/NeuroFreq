@@ -1,6 +1,9 @@
 function [Xi,Yi,Zi] = nf_viewer_scalp(x,y,values,xi,yi,angular,varargin)
 % Duplicate sensor coordinates provide one interpolation site. For phase,
 % interpolate unit phasors so neighbouring +/-pi values meet near pi.
+%
+% Return interpolation coordinates and values on meshgrid(xi,yi). Fewer than three
+% non-collinear unique sites yield a NaN grid. Angular values use radians.
 [~,robust] = nf_viewer_options(varargin,0);
 [sites,~,group] = unique([x(:),y(:)],'rows');
 if angular, values = exp(1i*values); end

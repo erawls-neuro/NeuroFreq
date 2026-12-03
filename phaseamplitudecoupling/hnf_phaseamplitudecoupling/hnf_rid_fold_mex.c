@@ -1,3 +1,7 @@
+/* Fold the lag rows of a complex ambiguity matrix into an nfft-row grid.
+ * The real kernel has matching lag/Doppler axes. Accumulate signed lags
+ * modulo nfft in original row order, retaining the Doppler columns for
+ * the caller's final two-dimensional transform. */
 #include "mex.h"
 #include <math.h>
 #include <stdint.h>

@@ -1,5 +1,5 @@
 function Xs = hnf_surr_timeshift_vec(X, varargin)
-% SURR_TIMESHIFT_VEC    Circular time-shift surrogates
+% HNF_SURR_TIMESHIFT_VEC    Circular time-shift surrogates
 %
 %   Xs = hnf_surr_timeshift_vec(X)
 %   Xs = hnf_surr_timeshift_vec(X, minShift)
@@ -30,6 +30,9 @@ function Xs = hnf_surr_timeshift_vec(X, varargin)
 %     series are preserved exactly; only the alignment along the
 %     time axis is changed.
 %
+% Each trailing-axis combination uses one independently sampled offset. An
+% axis with zero or one sample returns unchanged. For longer series the
+% computation returns a double array with the original shape.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 
@@ -41,9 +44,6 @@ if ~isreal(X)
 end
 
 sz = size(X);
-if numel(sz) < 1
-    error('surr_timeshift_vec: input must have at least one dimension');
-end
 
 nSamples = sz(1);
 
@@ -75,11 +75,7 @@ if minShift > maxShift
 end
 
 % number of independent series (flatten trailing dims)
-if isscalar(sz)
-    nVars = 1;
-else
-    nVars = prod(sz(2:end));
-end
+nVars = prod(sz(2:end));
 
 % reshape to [nSamples x nVars]
 Xmat = reshape(double(X), [nSamples, nVars]);

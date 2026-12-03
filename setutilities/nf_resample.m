@@ -68,8 +68,11 @@ TF.power = double(TF.power);
 end
 
 function out = interpolate(X,axis,query,dim,isAngle)
+% Move the interpolated axis to rows and flatten the remaining axes into
+% independent traces. Unwrap phase before interpolation and restore NF's axis
+% order afterward.
 order = [dim,setdiff(1:4,dim,'stable')];
-X = permute(X,order);
+X = nf_compute('permute',X,order);
 dims = [size(X,2),size(X,3),size(X,4)];
 X = reshape(X,numel(axis),[]);
 if numel(axis)==1
@@ -79,14 +82,13 @@ else
     if isAngle, X = unwrap(X,[],1); end
     robust = hnf_arithmetic_enabled();
     native = robust && numel(X)>=2048 && isa(X,'double') && isreal(X) && ~issparse(X) && ...
-        exist('hnf_grid_interp_mex','file')==3 && ...
-        (~exist('hnf_mex_available','file') || hnf_mex_available('hnf_grid_interp_mex')) && ...
+        hnf_mex_available('hnf_grid_interp_mex') && ...
         all(isfinite(axis)) && all(diff(axis)>0) && all(isfinite(X(:)));
     if native
         try
             values = hnf_grid_interp_mex(axis,query,X);
         catch err
-            if ~exist('hnf_mex_load_error','file') || ~hnf_mex_load_error(err), rethrow(err); end
+            if ~hnf_mex_load_error(err), rethrow(err); end
             native = false;
         end
     end
@@ -115,5 +117,5 @@ else
     end
     if isAngle, values = angle(exp(1i*values)); end
 end
-out = ipermute(reshape(values,[numel(query),dims]),order);
+out = nf_compute('ipermute',reshape(values,[numel(query),dims]),order);
 end

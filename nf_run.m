@@ -20,6 +20,10 @@ function varargout = nf_run(target, varargin)
 % Paths inside NeuroFreq can be stored relative to its root so that moving
 % the toolbox does not break a local installation. Without that file, NF's
 % source folders and the user's current MATLAB dependencies are available.
+%
+% The temporary provider scope applies to nested calls made by the target. Returned
+% values and errors come from the target with the caller's original requested output
+% count.
 
 if isstring(target) && isscalar(target)
     target = char(target);
@@ -35,33 +39,32 @@ elseif ~isa(target, 'function_handle')
 end
 
 root = fileparts(mfilename('fullpath'));
+hasDeployment = isfile(fullfile(root,'nf_init.m'));
+if ~hasDeployment && isfile(fullfile(root,'nf_release_manifest.tsv'))
+    error('NeuroFreq:MissingStartup','Restore nf_init.m from the deployed NF release in %s.',root);
+end
+adminTarget = target;
+if ~named, adminTarget=func2str(target); end
+initializesResources = any(strcmp(adminTarget,{'nf_resources','nf_init'}));
 sourceDirs = nf_source_dirs(root);
-dependencyRoot = fullfile(root, 'dependencies');
-settings = nf_runtime_file(root);
+[providers,settings] = nf_runtime_config(root);
 eeglabRoot = '';
 providerDirs = {};
 nativeDirs = {};
-nativePolicy = []; % Prior configurations and direct calls keep normal MATLAB lookup.
-if isfile(settings)
-    saved = load(settings, 'config');
-    if ~isfield(saved, 'config') || ~isfield(saved.config, 'scopePaths') || ...
-            ~isfield(saved.config, 'eeglabRoot')
-        error('NeuroFreq:InvalidConfiguration', 'Run nf_install to rebuild %s.', settings);
-    end
-    providerDirs = cellfun(@(d) nf_resolve_dir(root, d), ...
-        saved.config.scopePaths(:)', 'UniformOutput', false);
+nativePolicy = [];
+if ~isempty(settings)
+    providerDirs = cellfun(@(d) nf_resolve_dir(root, d), providers.scopePaths(:)', 'UniformOutput', false);
     providerDirs = providerDirs(cellfun(@isfolder, providerDirs));
-    if isfield(saved.config,'native')
+    if ~hasDeployment && isfield(providers,'native')
         % Someone may explicitly keep an incomplete checkout. Without the
         % NF policy helper no installer-managed binary should be activated.
-        policyFile = fullfile(root,'phaseamplitudecoupling', ...
-            'hnf_phaseamplitudecoupling','hnf_mex_available.m');
+        policyFile = fullfile(root,'hnf_mex_available.m');
         if isfile(policyFile)
-            [nativeDirs,nativePolicy] = nf_native_paths(root,saved.config.native);
+            [nativeDirs,nativePolicy] = nf_native_paths(root,providers.native);
         end
     end
-    if ~isempty(saved.config.eeglabRoot)
-        eeglabRoot = nf_resolve_dir(root, saved.config.eeglabRoot);
+    if ~isempty(providers.eeglabRoot)
+        eeglabRoot = nf_resolve_dir(root, providers.eeglabRoot);
         if ~isfile(fullfile(eeglabRoot, 'eeglab.m'))
             error('NeuroFreq:MissingEEGLAB', ...
                 'The selected EEGLAB has moved from %s. Run nf_install again.', eeglabRoot);
@@ -78,13 +81,28 @@ end
 % A dormant cached copy must stay dormant even if the user previously
 % added the entire NF tree using genpath. Only the selected provider
 % directories below are reintroduced.
-priorDirs = nf_prior_dirs(path, pwd, dependencyRoot, eeglabRoot);
-if nf_under(pwd, dependencyRoot) && ~any(cellfun(@(d) nf_same_file(pwd, d), providerDirs))
-    error('NeuroFreq:ConflictingCurrentFolder', ...
-        'Change out of the inactive dependency folder %s before running NeuroFreq.', pwd);
+if hasDeployment, providers.sandboxRoot=nf_deploy_sandbox_dir(root,false); end
+[providerDirs,priorDirs] = nf_provider_scope(root,providerDirs,strsplit(path,pathsep),providers,pwd);
+if hasDeployment
+    protected={fullfile(root,'sandbox'),providers.sandboxRoot};
+    if any(cellfun(@(p) nf_under(pwd,p),protected))
+        error('NeuroFreq:SandboxCurrentFolder','Leave the sandbox folder before calling nf_run; use nf_sandbox(''run'',...) to run an edit.');
+    end
 end
 scope = unique([nativeDirs,sourceDirs,providerDirs,priorDirs(:)'], 'stable');
 nf_setpath(strjoin(scope, pathsep));
+
+if hasDeployment && ~initializesResources
+    if ~nf_same_file(which('nf_init'),fullfile(root,'nf_init.m'))
+        error('NeuroFreq:ShadowedStartup','An unrelated nf_init shadows the NF release in %s.',root);
+    end
+    startup=nf_init('session');
+    if ~startup.ready, error('NeuroFreq:ReleaseDrift','%s',nf_deploy_diagnostic(startup)); end
+    nativeDirs=startup.nativeDirs; nativePolicy=startup.nativePolicy;
+    if ~isempty(nativeDirs)
+        nf_setpath(strjoin(unique([nativeDirs(:)',scope],'stable'),pathsep));
+    end
+end
 
 if isstruct(nativePolicy)
     % Capture the actual function handle before any pipeline changes path.
@@ -108,6 +126,11 @@ if named
             target, root, resolved);
     end
 end
+% Partial installations may lack the optional resource module. In a full
+% distribution, evaluate the local policy at each initialization.
+if ~hasDeployment && ~initializesResources && isfile(fullfile(root,'nf_resources.m'))
+    nf_resources();
+end
 if isfile(fullfile(root,'helpers','robustarithmetic','hnf_arithmetic_scope.m'))
     [varargin, arithmeticScope] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
 end
@@ -116,6 +139,9 @@ end
 
 function folder = nf_resolve_dir(root, folder)
 % External choices are absolute paths; installer-owned choices are relative.
+%
+% Resolve an installer-relative directory against its NF root while retaining an
+% absolute provider location.
 if isempty(regexp(folder, '^([A-Za-z]:[/\\]|[/\\])', 'once'))
     folder = fullfile(root, folder);
 end
@@ -123,6 +149,8 @@ folder = nf_canonical(folder);
 end
 
 function same = nf_same_file(first, second)
+% Compare resolved files with the platform's case rules. An empty resolver result
+% cannot identify the selected implementation.
 same = false;
 if isempty(first) || isempty(second), return, end
 first = nf_canonical(first);
@@ -132,63 +160,4 @@ if ispc
 else
     same = strcmp(first, second);
 end
-end
-
-function keep = nf_prior_dirs(pathText, cwd, dependencyRoot, eeglabRoot)
-% Partial installations can expose popfunc or plugins without eeglab.m on
-% the path. Check each enclosing directory, then add back only explicitly
-% selected providers. Cache this scan for repeated calls from a pipeline.
-persistent previousPath previousCwd previousDeps previousEEG previousKeep
-if isequal(pathText, previousPath) && isequal(cwd, previousCwd) && ...
-        isequal(dependencyRoot, previousDeps) && isequal(eeglabRoot, previousEEG)
-    keep = previousKeep;
-    return
-end
-entries = strsplit(pathText, pathsep, 'CollapseDelimiters', false);
-entries = entries(~cellfun('isempty', entries));
-cache = containers.Map('KeyType', 'char', 'ValueType', 'char');
-allowed = true(size(entries));
-for i = 1:numel(entries)
-    directory = nf_canonical(entries{i});
-    allowed(i) = ~nf_under(directory, dependencyRoot) && ...
-        (isempty(eeglabRoot) || isempty(find_owner(directory)));
-end
-if ~isempty(eeglabRoot)
-    owner = find_owner(nf_canonical(cwd));
-    if ~isempty(owner) && ~nf_same_file(owner, eeglabRoot)
-        error('NeuroFreq:ConflictingCurrentFolder', ...
-            ['MATLAB searches its current folder first. Change out of %s ' ...
-             'before using the EEGLAB selected for NeuroFreq.'], owner);
-    end
-end
-keep = entries(allowed);
-previousPath = pathText;
-previousCwd = cwd;
-previousDeps = dependencyRoot;
-previousEEG = eeglabRoot;
-previousKeep = keep;
-
-    function owner = find_owner(directory)
-        % Visit each ancestor once, even for an EEGLAB installation with
-        % dozens of plugin directories or a large MATLAB toolbox tree.
-        visited = {};
-        owner = '';
-        while ~isempty(directory)
-            if isKey(cache, directory)
-                owner = cache(directory);
-                break
-            end
-            visited{end + 1} = directory; %#ok<AGROW>
-            if isfile(fullfile(directory, 'eeglab.m'))
-                owner = directory;
-                break
-            end
-            parent = fileparts(directory);
-            if strcmp(parent, directory), break, end
-            directory = parent;
-        end
-        for j = 1:numel(visited)
-            cache(visited{j}) = owner;
-        end
-    end
 end

@@ -1,5 +1,10 @@
 function aperiodicParams = hnf_robust_ap_fit(freqs, powerSpectrum, aperiodicMode, varargin)
 % HNF_ROBUST_AP_FIT Fit the aperiodic component while suppressing positive peaks.
+%
+% Fit log10 power against positive frequencies, clip negative residuals to
+% zero and refit the lowest residual bins. If too few bins remain for the
+% model parameters, keep the initial full-spectrum estimate. This peak
+% exclusion is part of the scientific estimator in both arithmetic modes.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 
@@ -48,29 +53,16 @@ switch aperiodicMode
             fitLog10Freqs, fitSpectrum);
 
         if fullRank == false
-            searchOptions = specparam_ap_search_options_local();
+            searchOptions = hnf_ap_search_options();
             loss = @(p) hnf_error_expo_nk_function(p,fitFreqs,fitSpectrum,fitLog10Freqs);
             aperiodicParams = fminsearch(loss,initialParams,searchOptions);
         end
 
     case 'knee'
-        searchOptions = specparam_ap_search_options_local();
+        searchOptions = hnf_ap_search_options();
         fitLogFreqs = frequencyCache.logFreqs(percentileMask);
         loss = hnf_knee_loss(fitFreqs,fitSpectrum,fitLogFreqs,initialParams,frequencyCache);
         aperiodicParams = fminsearch(loss,initialParams,searchOptions);
 end
-
-end
-
-function options = specparam_ap_search_options_local()
-
-persistent cachedOptions
-
-if isempty(cachedOptions)
-    cachedOptions = optimset('Display', 'off', 'TolX', 1e-4, ...
-        'TolFun', 1e-6, 'MaxFunEvals', 5000, 'MaxIter', 5000);
-end
-
-options = cachedOptions;
 
 end

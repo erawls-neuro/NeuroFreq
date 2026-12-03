@@ -1,5 +1,10 @@
 function [values,basis,u] = hnf_peak_values(freqs, centers, heights, widths, shape, varargin)
 % Evaluate Gaussian or Lorentzian peaks on compatible broadcast dimensions.
+%
+% centers and widths are in Hz. Return height-scaled peak values,
+% unit-height basis and standardized displacement u. Gaussian widths are SD,
+% Cauchy widths are half-width at half-height. Broadcast dimensions may
+% cover several peaks per frequency grid.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 if ~isempty(varargin)

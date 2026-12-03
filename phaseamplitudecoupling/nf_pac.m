@@ -72,6 +72,9 @@ function pac = nf_pac(TF, foiLow, foiHi, varargin)
 %   'ampCh'    : amplitude channel indices (cross mode; default = all)
 %   'use_mex'  : logical, enable MEX acceleration (default true)
 %
+% foiLow and foiHi are ranges in Hz. For carrier-referenced linear
+% transforms the selected phases are advanced to sample time before
+% coupling. Bilinear phase lacks this conversion and is rejected.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 
@@ -347,11 +350,3 @@ else
 end
 
 end
-
-
-
-
-
-
-
-

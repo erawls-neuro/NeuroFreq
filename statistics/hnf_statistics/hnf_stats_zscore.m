@@ -1,4 +1,7 @@
 function [z,constant] = hnf_stats_zscore(x, varargin)
+% Center and standardize each observation column using the sample standard
+% deviation. Return the constant-column mask so the testing routine can
+% reject undefined correlations.
 % Standardize finite observation columns without squaring large physical
 % units. Center the deviations from an observed value first, so a large
 % common offset does not absorb the mean of small representable changes.

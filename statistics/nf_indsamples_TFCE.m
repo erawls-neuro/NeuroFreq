@@ -1,7 +1,8 @@
 function tfce = nf_indsamples_TFCE(dataX, dataY, varargin)
+% NF_INDSAMPLES_TFCE  Welch t maps for exchangeable independent groups.
+%
 % Simple permutation tests assume independent, exchangeable observations.
 % Pooled repeated trials across participants require a subject-aware design.
-
 %
 % GENERAL
 % -------
@@ -11,6 +12,9 @@ function tfce = nf_indsamples_TFCE(dataX, dataY, varargin)
 % subjectXtime, subjectsXfrequencies, subjectsXchannelsXtimes,
 % subjectsXchannelsXfrequencies, or subjectsXchannelsXfrequenciesXtimes.
 % The code will determine from the other arguments what the dimensions are.
+%
+% Structured inputs may be two TF sets with matching measure/slice keys,
+% or one TF set plus a two-level group assignment for its observations.
 %
 % INPUTS
 % ------
@@ -23,14 +27,14 @@ function tfce = nf_indsamples_TFCE(dataX, dataY, varargin)
 % 3) chanlocs - channel locations (EEGLAB format; may be missing)
 % 4) faxis - frequency axis, may be missing, in Hz
 % 5) taxis - time points considered for testing, may be missing
-% 6) nperm - number of permutations for cluster testing, recommend 10,000
-% 7) par - parallelize? recommended. 0 = no, 1 = yes (default 0)
+% 6) nperm - number of permutations for cluster testing, default 1,000
+% 7) par - parallel draw loop. 0 = no, 1 = yes (default 0)
 %
 %
 % OUTPUTS
 % -------
 % 1) tfce - a structure containing results of testing. Can be passed
-% directly to nf_plottfce for plotting.
+% on to plotting routines. The p_vals field contains spatially corrected p-values.
 %
 % 'arithmetic','robust' or 'arithmetic','standard' selects the arithmetic used throughout this call.
 [varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
@@ -38,6 +42,9 @@ tfce = local_compute(dataX, dataY, varargin{:});
 end
 
 function tfce = local_compute(dataX,dataY,chanlocs,faxis,taxis,nperm,par,varargin)
+% Resolve the second group, axes and permutation controls. Dispatch numeric
+% groups, two matched TF structures or a grouped TF set to the
+% independent-sample test.
 if isstruct(dataX) == 1
     hnf_stats_check_observations(dataX);
     if nargin < 7 || isempty(par) == 1
@@ -182,6 +189,8 @@ end
 % -----------------------------
 
 function out = local_run_split(Xobs, group, chanlocs, faxis, taxis, nperm, par)
+% Split the leading observations into two groups according to their labels,
+% then pass the two arrays to the independent-sample test.
 
 if numel(group) ~= size(Xobs,1)
     error('nf_indsamples_TFCE:GroupMismatch','Supply one group assignment per observation.');
@@ -204,6 +213,8 @@ out = nf_indsamples_TFCE(X1, X2, chanlocs, faxis, taxis, nperm, par);
 end
 
 function tfce = local_apply_split_tf(tfIn, group, runnerSplit, varargin)
+% Apply a common two-level grouping vector to the observations of each
+% selected measure and slice in one TF structure.
 
 runner = @(Xobs) runnerSplit(Xobs, group);
 
@@ -212,6 +223,9 @@ tfce = nf_tfstats_apply(tfIn, runner, varargin{:});
 end
 
 function tfce = local_apply_pairwise_tf(tfA, tfB, runnerPair, varargin)
+% Match corresponding measures and slices from two TF sets. Apply the
+% independent-group runner only after checking that their non-observation
+% dimensions agree.
 
 % Use the same axis, slice and field rules as the one-sample path so
 % channels or conditions cannot silently become the independent samples.

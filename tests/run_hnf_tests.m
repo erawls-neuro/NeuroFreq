@@ -3,6 +3,9 @@ function report = run_hnf_tests
 %   R=run_hnf_tests; assert(all([R.passed]));
 %   Captured console/warning text fails a test, preserving the quiet API.
 %   Restores the caller's MATLAB path and random stream on exit.
+%
+% The result identifies the numerical contract suites exercised together. The runner
+% temporarily adds NF's arithmetic and test paths.
 folder = fileparts(mfilename('fullpath'));
 root = fileparts(folder); oldPath = path; oldRng = rng;
 cleanup = onCleanup(@() restore_environment(oldPath,oldRng)); %#ok<NASGU>
@@ -27,5 +30,7 @@ for k=1:numel(files)
 end
 end
 function restore_environment(oldPath,oldRng)
+% Restore the original test search path and RNG so subsequent analyses start from the
+% state present before the suite.
 path(oldPath); rng(oldRng);
 end

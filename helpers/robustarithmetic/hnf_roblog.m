@@ -1,6 +1,9 @@
 function [y, info] = hnf_roblog(x, varargin)
 % HNF_ROBLOG  Logarithm with explicit real-domain and floor policies.
 %   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Standard arithmetic uses the host real/complex logarithm with complex-
+%   domain behavior by default. An explicit domain or input policy still
+%   governs the inputs.
 %   Options: domainPolicy='nan'|'floor'|'complex'|'error' (default 'nan'),
 %   floorValue=realmin(class(X)), base=exp(1), inputPolicy='propagate'|
 %   'fill'|'error', fillValue=0, overflow='error'|'saturate'|'allow',

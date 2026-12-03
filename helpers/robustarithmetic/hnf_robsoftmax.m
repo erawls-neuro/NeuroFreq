@@ -1,6 +1,9 @@
 function [y, info] = hnf_robsoftmax(x, varargin)
 % HNF_ROBSOFTMAX  Stable softmax, with explicit infinite-logit conventions.
 %   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Standard arithmetic exponentiates the temperature-adjusted logits
+%   directly. Robust mode subtracts each slice maximum first, preserving
+%   probabilities when direct exponentiation would overflow.
 %   Options: temperature=1 (>0),
 %   infinityPolicy='nan' (default)|'equal'|'error',
 %   degeneratePolicy='nan' (default)|'uniform'|'error',

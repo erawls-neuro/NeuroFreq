@@ -1,6 +1,11 @@
 function [modelParams, peakFunction, usedBounds] = hnf_fit_peaks(freqs, flatIter, maxNPeaks, peakThreshold, ...
     minPeakHeight, widthLimits, guessWeight, useOptimizationToolbox, varargin)
 % HNF_FIT_PEAKS Detect candidate peaks and jointly optimize their parameters.
+%
+% Detect candidates on the peak-flattened log10 spectrum, estimate each
+% width from half-height crossings in Hz, and subtract each guess before
+% searching again. Return a peak-by-three matrix, the selected density and
+% the solver-bounds flag.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 

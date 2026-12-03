@@ -1,4 +1,7 @@
 function [g, factor, exponent, mu, n, omitted, propagated] = stat_covcore(x, opts)
+% Construct a covariance Gram matrix using common complete observations
+% across all variables. Return its per-variable factors and exponents
+% separately so rescaling can occur in output units.
 % Complete observations only: Gram matrices preserve Hermitian PSD structure.
 if ~any(strcmp(class(x),{'double','single'})) || ~ismatrix(x) || issparse(x)
     error('hnf:statistics:Input','X must be a dense CPU single/double observation-by-variable matrix.');

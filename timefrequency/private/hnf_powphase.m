@@ -1,6 +1,10 @@
 function [power,phase] = hnf_powphase(coefficients, varargin)
 % Double power permits squared single coefficients outside the single range.
 % For larger host arrays the compiled kernel produces both fields in one pass.
+%
+% Accept real or complex coefficient arrays of any shape. Return squared
+% magnitude in linear units and phase in radians with the same dimensions.
+% Standard arithmetic follows the input precision.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 if ~isempty(varargin)
@@ -12,7 +16,7 @@ if ~hnf_arithmetic_enabled()
     return
 end
 if ~isa(coefficients,'gpuArray') && numel(coefficients)>=4096 && ...
-        exist('hnf_mex_available','file')==2 && hnf_mex_available('hnf_powphase_mex')
+        hnf_mex_available('hnf_powphase_mex')
     try
         [power,phase] = hnf_powphase_mex(coefficients);
         return

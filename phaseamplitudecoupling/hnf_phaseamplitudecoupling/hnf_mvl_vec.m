@@ -1,5 +1,5 @@
 function mvl = hnf_mvl_vec(phas, pow, varargin)
-% MVL_VEC    Fully vectorized Mean Vector Length (MVL) computation.
+% HNF_MVL_VEC    Fully vectorized Mean Vector Length (MVL) computation.
 %
 % MVL = | mean( pow .* exp(1i * phas), 1 ) |
 %
@@ -18,6 +18,9 @@ function mvl = hnf_mvl_vec(phas, pow, varargin)
 %   - No NaN-handling beyond what MATLAB mean() does by default.
 %   - Designed to be MEX-friendly: no loops, no I/O, pure arithmetic.
 %
+% The first dimension is reduced to one. Trailing channel, frequency or
+% trial axes retain their original order. Weight rescaling in robust mode
+% keeps large finite means representable.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 
@@ -36,22 +39,14 @@ if ~isreal(pow)
     error('mvl_vec: pow must be real-valued');
 end
 sz = size(phas);
-if numel(sz) < 1
-    error('mvl_vec: inputs must have at least one dimension');
-end
 % Number of samples along first dimension
 nSamples = sz(1);
 if nSamples < 1
     error('mvl_vec: first dimension must have at least one sample');
 end
-% check complete - you passed!
 
 % Number of variables = product of trailing dimensions
-if isscalar(sz)
-    nVars = 1;
-else
-    nVars = prod(sz(2:end));
-end
+nVars = prod(sz(2:end));
 
 % Cast to double for numerical stability / MEX friendliness
 phas_d = double(phas);
@@ -84,11 +79,3 @@ out_sz(1) = 1;
 mvl       = reshape(mvl_vec, out_sz);
 
 end
-
-
-
-
-
-
-
-

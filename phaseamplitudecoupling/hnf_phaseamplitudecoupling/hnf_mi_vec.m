@@ -4,6 +4,10 @@ function mi = hnf_mi_vec(phas, weights, nbin, varargin)
 % channels/trials. An unobserved bin has no estimable mean amplitude. This,
 % nonfinite samples, negative weights or zero total weight yield NaN for
 % that series. A sampled bin with mean zero contributes 0*log(0) = 0.
+%
+% Empty bins, invalid weights and zero total amplitude make the modulation
+% index undefined and leave that series NaN. Other columns are evaluated
+% independently.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 if ~isempty(varargin)

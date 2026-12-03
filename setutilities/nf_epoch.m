@@ -90,7 +90,7 @@ end
 % -------------------------
 % Ensure continuous (no trials) for measured fields
 % -------------------------
-[powerFields, phaseFields, wpliFields] = local_discover_measured_fields(TFin);
+[powerFields, phaseFields, wpliFields] = hnf_measure_fields(TFin);
 
 if isempty(powerFields) && isempty(phaseFields) && isempty(wpliFields)
     error('nf_epoch:MissingData', 'No power/phase/wpli numeric fields found to epoch.');
@@ -422,42 +422,10 @@ end
 % Local helpers
 % ======================================================================
 
-function [powerFields, phaseFields, wpliFields] = local_discover_measured_fields(TF)
-
-fn = fieldnames(TF);
-
-powerFields = {};
-phaseFields = {};
-wpliFields = {};
-
-for i = 1:numel(fn)
-
-    name = fn{i};
-    val = TF.(name);
-
-    if ~isnumeric(val)
-        continue
-    end
-
-    lname = lower(name);
-
-    if ~isempty(regexp(lname,'^(power|pow)($|_)','once'))
-        powerFields{end + 1, 1} = name; %#ok<AGROW>
-    elseif ~isempty(regexp(lname,'^(phase|ph|itpc)($|_)','once'))
-        phaseFields{end + 1, 1} = name; %#ok<AGROW>
-    elseif ~isempty(regexp(lname,'^wpli($|_)','once'))
-        wpliFields{end + 1, 1} = name; %#ok<AGROW>
-    end
-
-end
-
-powerFields = sort(powerFields);
-phaseFields = sort(phaseFields);
-wpliFields = sort(wpliFields);
-
-end
 
 function local_error_if_epoched(TF, powerFields, phaseFields, wpliFields)
+% Reject any named measure with multiple epochs on dimension four or an additional
+% dimension. The caller cuts epochs from a continuous time axis.
 
 fields = [powerFields; phaseFields; wpliFields];
 
@@ -483,6 +451,8 @@ end
 end
 
 function tf = local_match_type(et, types)
+% Match an event against a list of allowed markers. Try native equality, numeric
+% equality and then a case-insensitive scalar text comparison.
 
 tf = false;
 
@@ -527,6 +497,8 @@ end
 end
 
 function TFout = local_epoch_fields(TFout, fields, epochWindows, L, nEp)
+% Copy each inclusive sample window into a new channels-by-frequencies-by-samples-
+% by-epochs array. Preserve the measured field's storage class.
 
 if isempty(fields)
     return
@@ -580,6 +552,8 @@ end
 end
 
 function tf = local_times_are_ms(times, Fs)
+% Compare median timestamp spacing to 1/Fs and 1000/Fs. A tie or a singleton time
+% axis uses milliseconds.
 
 tf = true; %#ok
 

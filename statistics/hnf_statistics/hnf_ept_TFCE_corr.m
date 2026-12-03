@@ -1,43 +1,23 @@
 function Results = hnf_ept_TFCE_corr(data1, data2, chanlocs, varargin)
+% HNF_EPT_TFCE_CORR  Spatially corrected Pearson correlations.
 %
-% ATTENTION: THIS FUNCTION IS NOT THE ORIGINAL ept_TFCE.m
-% IT HAS BEEN MODIFIED BY ERIC RAWLS 2023.
-% MANY ELEMENTS OF THE CODE WERE DELETED FOR THE NEUROFREQ USE CASE.
+%  DATA
+%  ----
+% Rows of both inputs correspond to the same independent observations.
+% 'corr_mode','predictors' computes a map per predictor. 'pointwise' pairs
+% corresponding columns of equal-shaped inputs. 'auto' chooses pointwise for
+% equal multi-column shapes. All tested columns must be finite and
+% nonconstant.
+% One random row permutation is shared across all locations of a map. The
+% largest absolute TFCE statistic from each draw forms that effect's
+% reference distribution. Results contains Obs, TFCE_Obs, sorted maxTFCE,
+% P_Values and predictorMode. A single predictor has no leading effect axis.
 %
-% ORIGINAL DOCUMENTATION FOLLOWS:
+% 'arithmetic','robust' uses stabilized column standardization. 'standard'
+% uses ordinary means and standard deviations. nperm, parallel, flag_ft, chn
+% and e_h follow hnf_tfce_options.
 %
-% ========================================================================
-%
-% EEG Permutation Test (ept) using Threshold-Free Cluster Enhancement
-% Copyright(C) 2012  Armand Mensen (14.12.2010)
-%
-% [Description]
-% This tests initially computes a r value for each channel and sample
-% These values are then enhanced or reduced depending on the size of
-% the T-value and the size of the cluster the channel belongs to at
-% various thresholds...
-%
-% TFCE is essentially the sum of the clusters to the power of 0.5 multiplied
-% by the height of the current threshold squared
-%
-% [Input]
-% Participant data should be organised into two factors
-%     e.g. Dataset 1 is controls while Dataset 2 is patients
-% Electrode locations file created using eeglab is required to
-% calculate channel neighbours
-%
-%
-% data1 should be a "Participants x Channels x Samples" or a
-%  "Participants x Channels x Frequencies X Samples" variable
-% - Channels must be in the same order as the corresponding electrodes file
-% - Samples should be in chronological order
-% data2 must be a matrix with one dimension of size "Participants".
-% ElecFile is not required. If not specified, must specify flag_ft = 1
-%
-%
-
-%defaults
-% 'arithmetic','robust' or 'arithmetic','standard' selects the arithmetic used throughout this call.
+% Adapted by Eric Rawls (2023) from ept-TFCE, copyright Armand Mensen (2012).
 [varargin, arithmeticGuard, useRobust] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
 [eh, count, grid, neighbours, parallel, corrMode] = hnf_tfce_options(data1, chanlocs, varargin{:});
 n = size(data1,1);
@@ -61,7 +41,7 @@ if pointwise
     corrMode = 'pointwise';
 else
     if ~ismatrix(data2), error('NeuroFreq:CorrelationDesign','Predictor design must be a matrix.'); end
-    r = X' * Z / (n-1);
+    r = hnf_arithmetic_compute('mtimes',X',Z) / (n-1);
     corrMode = 'predictors';
 end
 r = max(-1,min(1,r)); % Clamp floating-point excursions around exact +/-1.
@@ -95,9 +75,12 @@ end
 end
 
 function maximum = corr_draw(x, Z, spatial, neighbours, eh, grid,useRobust)
+% Permute predictor rows once for the complete map, standardize by n-1 and
+% return the largest absolute enhanced coefficient. The worker receives its
+% arithmetic mode explicitly.
 n = size(x,1);
 permuted = x(randperm(n),:);
-if size(x,2) == 1, coef = permuted' * Z / (n-1);
+if size(x,2) == 1, coef = hnf_arithmetic_compute('mtimes',permuted',Z) / (n-1);
 else, coef = sum(permuted .* Z,1) / (n-1); end
 coef = max(-1,min(1,coef));
 map = squeeze(reshape(coef,[1 spatial]));

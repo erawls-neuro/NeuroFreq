@@ -7,6 +7,9 @@ function [EEG, info] = nf_filter(EEG, varargin)
 % compatibility with the released NeuroFreq helper. Use 0 or [] to disable
 % an operation. NOTCH uses a +/-2-Hz stop band. A notch wholly above the
 % retained low-pass band is skipped and recorded as redundant.
+% Cutoffs and target rate are in Hz. Filtering proceeds in high-pass, notch,
+% low-pass order, then resamples the filtered data. INFO records which stages
+% ran and the final sampling grid.
 % Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
 
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,1,4); %#ok<NASGU>
@@ -110,6 +113,8 @@ EEG.etc.nf_filter_history{end + 1} = info;
 end
 
 function nf_validate_settings(EEG, lowpass, highpass, notch, targetRate)
+% Validate cutoff and transition settings against the recording sampling rate
+% before filter design.
 values = {lowpass, highpass, notch, targetRate};
 for valueIndex = 1:numel(values)
     value = values{valueIndex};
@@ -158,6 +163,7 @@ end
 end
 
 function nf_validate_eeg(EEG)
+% Require EEG fields and data dimensions compatible with the filtering stage.
 if ~isstruct(EEG) || numel(EEG) ~= 1 || ~isfield(EEG, 'data') || ...
         ~isfield(EEG, 'srate') || ~isfield(EEG, 'nbchan') || ...
         ~isfield(EEG, 'pnts') || ~isfield(EEG, 'trials')

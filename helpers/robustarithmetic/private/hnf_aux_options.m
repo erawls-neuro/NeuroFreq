@@ -1,4 +1,6 @@
 function opts = hnf_aux_options(opts, defaults)
+% Overlay a scalar options structure onto this helper's declared defaults.
+% Keep unknown-field errors local to the probability and moment API.
 % Internal strict, scalar-struct options for probability/moment helpers.
 if isempty(opts), opts = defaults; return; end
 if ~isstruct(opts) || ~isscalar(opts)

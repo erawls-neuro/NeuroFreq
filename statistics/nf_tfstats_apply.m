@@ -1,4 +1,22 @@
 function out = nf_tfstats_apply(tfIn, runner, varargin)
+% NF_TFSTATS_APPLY  Call a statistic on selected fields and slices of a TF
+% set.
+%
+%  GENERAL
+%  -------
+% out = nf_tfstats_apply(tf,runner) reorganizes each selected array with
+% observations first and stores runner(Xobs) in
+% out.results.<group>.<field>.tfce, one cell per selected slice. A callback
+% can return a scalar, an array or a structure. Average and statistic sets
+% may supply multiple conditions or coefficients. Single-trial data supply
+% one set of trials.
+%
+%  OPTIONS
+%  -------
+% Use 'groups' to choose measure families, 'slices' to request indices,
+% 'labelmode' to select slice labels, and 'metric' to select a nested
+% statistic field (default 'corrcoeff', also recognized as 'corrcoef'). The
+% callback inherits the enclosing arithmetic mode.
 % 'arithmetic','robust' or 'arithmetic','standard' selects the arithmetic used throughout this call.
 [varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
 groups = {'power', 'phase'};
@@ -227,6 +245,8 @@ end
 % ---------------------------
 
 function scale = local_detect_scale(tf)
+% Determine whether TF input represents trials, averages or statistics before
+% interpreting its trailing axes.
 
 scale = '';
 
@@ -262,6 +282,8 @@ end
 end
 
 function candidates = local_select_candidates(tf, gtoken)
+% Collect the measure fields belonging to the requested group. Candidate
+% names determine the keys used in the output structure.
 
 candidates = struct('name', {}, 'value', {});
 fns = fieldnames(tf);
@@ -393,6 +415,8 @@ end
 end
 
 function [ok, realName] = local_find_field_ci(S, want)
+% Resolve a field name case-insensitively and return its stored spelling.
+% Treat corrcoef as an accepted spelling of the requested corrcoeff metric.
 
 ok = 0;
 realName = '';
@@ -434,6 +458,9 @@ end
 end
 
 function [sliceCount, sliceLabels] = local_slice_info(tf, X, scale, labelMode)
+% Infer the number of condition or coefficient slices and obtain their
+% labels. Account for the implicit singleton fifth dimension in subject-first
+% aggregates.
 
 sliceCount = 1;
 sliceLabels = {''};
@@ -454,7 +481,7 @@ if strcmpi(scale, 'singletrial') == 1
 
     if nd == 5
         sliceCount = size(X, 5);
-        sliceLabels = local_default_slice_labels(sliceCount);
+        sliceLabels = hnf_design_labels('slice',sliceCount).';
     end
 
     return
@@ -503,8 +530,10 @@ end
 end
 
 function labels = local_cond_labels(tf, sliceCount, labelMode)
+% Select condition labels from average metadata when their count matches the
+% slice count; use fallback labels as required by labelMode.
 
-labels = local_default_slice_labels(sliceCount);
+labels = hnf_design_labels('slice',sliceCount).';
 
 if strcmpi(labelMode, 'auto') == 1
     if isfield(tf, 'conds') == 1
@@ -520,8 +549,10 @@ end
 end
 
 function labels = local_stat_labels(tf, sliceCount, labelMode)
+% Generate coefficient-slice labels using statistic metadata or the requested
+% fallback label mode.
 
-labels = local_default_slice_labels(sliceCount);
+labels = hnf_design_labels('slice',sliceCount).';
 
 if strcmpi(labelMode, 'auto') == 1
     if isfield(tf, 'prednames') == 1
@@ -545,17 +576,9 @@ end
 
 end
 
-function labels = local_default_slice_labels(sliceCount)
-
-labels = cell(sliceCount, 1);
-
-for i = 1:sliceCount
-    labels{i} = ['slice' num2str(i)];
-end
-
-end
-
 function Xslice = local_get_slice(X, scale, sIdx, sliceCount)
+% Select one condition or coefficient from the representation indicated by
+% scale, retaining observation and spatial axes for the callback.
 
 Xslice = X;
 
@@ -630,6 +653,8 @@ end
 end
 
 function Xobs = local_obs_first(X, scale)
+% Move the trials of a single-trial grid to the first dimension. Other
+% applicable layouts already have observations first.
 
 Xobs = X;
 
@@ -647,12 +672,12 @@ nd = ndims(X);
 if strcmpi(scale, 'singletrial') == 1
 
     if nd == 4
-        Xobs = permute(X, [4 1 2 3]);
+        Xobs = hnf_arithmetic_compute('permute',X, [4 1 2 3]);
         return
     end
 
     if nd == 5
-        Xobs = permute(X, [4 1 2 3 5]);
+        Xobs = hnf_arithmetic_compute('permute',X, [4 1 2 3 5]);
         return
     end
 
@@ -663,6 +688,8 @@ end
 end
 
 function keyOut = local_make_unique_key(S, keyIn)
+% Generate a structure field name without overwriting a previous result when
+% sanitized labels collide.
 
 keyOut = keyIn;
 

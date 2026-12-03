@@ -1,0 +1,20 @@
+# Historical installer review
+
+These results belong to the pre-integration review packet. The development branch has since changed. Use the [current audit](audit.md) for branch results.
+
+Tested December 3, 2026 on Linux x86-64 with GNU Octave 9.4.0 and 11.3.0. The staged release manifest contains 509 files. The deployable code uses MATLAB-compatible functions and the bundled C++ OpenCL calibrator. No Python runtime is required by these functions.
+
+| Area | Evidence |
+|---|---|
+| Preparing a review copy | Built a clean copy from the source baseline plus the overlay and checked SHA-256 for every listed file. A missing baseline input stopped publication. Public spectral parameterization on a prepared copy reproduced the known curve to an absolute error below 1e-10. |
+| Installer | The real installer requested, unpacked, selected and activated all 18 offline fixture archives (EEGLAB and 17 catalog entries). The external network layer supplied local ZIPs. Existing-only installs reused local providers and exposed unavailable entries. |
+| Collisions | Real file moves on fixture trees. Covered a bundled EEGLAB, full-directory equality including hidden/data files, individual exact and divergent files, a builtin name, symlinks, external owners, private and namespace context, repeated installs and preservation of indispensable provider files. Rollback restored displaced files on a failed configuration write. Restore refused to overwrite a replacement. |
+| Initialization and sandbox | SHA-256 checks found modified, added, missing or linked entries. Edits with preserved timestamp and byte count were detected. Tests ran a personal copy through NF, preserved caller path and folder, and retained edits to both settings and Slurm files. Removing a selected add-on entry changed its live status independently of official release integrity. |
+| MEX execution | Both runtimes compiled 24 C and one C++ kernel, executed a real native calculation, and reused all 25 verified binaries on subsequent initialization. Removing, replacing and corrupting binaries, an incompatible ABI receipt, or a modified source/header exercised repair and refusal paths. Two concurrent interpreters shared one build. |
+| Vendor native inventory | An independently compiled vendor-style test MEX was discovered on both runtimes, then explicitly smoke-tested to return 42. Tests detected a foreign extension, missing vendor assets, and selected scopes. Ordinary initialization reports vendor artifacts without executing them. |
+| Shared installation | Two independent interpreter processes using different temporary directories attempted to configure the same depot. The second process reported the active owner and obtained the lock after release. Both Octave versions passed. The shared filesystem must support file locking and atomic renames. |
+| Measurement persistence | New CPU profiles hold 18 measured signatures. Upgrading a previous 12-row profile preserved the original measurement bytes and created the missing Slurm fragments. Two first-use processes shared the same calibration. |
+| OpenCL | The production worker reported zero physical GPU devices on the test host. A CPU-device test build exercised the same OpenCL kernels under a real PoCL runtime and passed all 12 copy and GEMM cases. The AMD and NVIDIA synthetic native-driver tests cover allocation identity and restrict which device receives an execution context. |
+| Slurm | When the container only had a restricted view, the per-node files carried diagnostic comments. The earlier resource validation exercised Slurm 24.11.5 node discovery and offline CPU GRES validation. The exporter has fixture coverage for mixed models, manual mappings, topology overrides and incomplete scans. |
+
+On Octave 9.4, the installer also completed on a writable staging copy that was then made read-only. A second process verified it could not create a file in the release, created a fresh user profile and both Slurm fragments, built all 25 NF kernels in its user cache and executed a native sum that returned 6.

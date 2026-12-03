@@ -2,7 +2,7 @@ function res = hnf_compute_GD(topografie, canali, num_componenti, varargin)
 % HNF_COMPUTE_GD  Computes the Generic Discontinuity spatial feature.
 %
 % Usage:
-%   res = compute_GD_feat(topografie, canali, num_componenti);
+%   res = hnf_compute_GD(topografie, canali, num_componenti);
 %
 % Inputs:
 %   topografie     - Real IC topographies, components x channels.
@@ -21,6 +21,10 @@ function res = hnf_compute_GD(topografie, canali, num_componenti, varargin)
 %   This changes the feature relative to the released ten-neighbor code.
 %
 % Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+%
+% Compare each component's map value at an electrode with the distance-weighted
+% neighborhood values and retain the largest absolute discrepancy. Weights depend on
+% the units supplied in X, Y and Z.
 
 [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,3,0); %#ok<NASGU>
 nChan = numel(canali);

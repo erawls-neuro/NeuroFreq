@@ -1,5 +1,9 @@
 function aperiodicParams = hnf_simple_ap_fit(freqs, powerSpectrum, aperiodicMode, varargin)
 % SIMPLE_AP_FIT Fit the aperiodic component of a log10 power spectrum.
+%
+% The fixed model returns [offset,exponent] and the knee model returns
+% [offset,knee,exponent]. The optional initial exponent and matching
+% frequency cache may be reused across spectra.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 
@@ -21,30 +25,17 @@ switch aperiodicMode
             frequencyCache.log10Freqs, powerSpectrum, frequencyCache);
 
         if fullRank == false
-            searchOptions = specparam_ap_search_options_local();
+            searchOptions = hnf_ap_search_options();
             guessVector = [powerSpectrum(1) aperiodicGuess];
             loss = @(p) hnf_error_expo_nk_function(p,freqs,powerSpectrum,frequencyCache.log10Freqs);
             aperiodicParams = fminsearch(loss,guessVector,searchOptions);
         end
 
     case 'knee'
-        searchOptions = specparam_ap_search_options_local();
+        searchOptions = hnf_ap_search_options();
         guessVector = [powerSpectrum(1) 0 aperiodicGuess];
         loss = hnf_knee_loss(freqs,powerSpectrum,frequencyCache.logFreqs,guessVector,frequencyCache);
         aperiodicParams = fminsearch(loss,guessVector,searchOptions);
 end
-
-end
-
-function options = specparam_ap_search_options_local()
-
-persistent cachedOptions
-
-if isempty(cachedOptions)
-    cachedOptions = optimset('Display', 'off', 'TolX', 1e-4, ...
-        'TolFun', 1e-6, 'MaxFunEvals', 5000, 'MaxIter', 5000);
-end
-
-options = cachedOptions;
 
 end

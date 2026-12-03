@@ -1,6 +1,9 @@
 function unpacked = nf_fetch_package(url, stage)
 % Only extract into a new staging directory. Inspect all member names before
 % extraction so even a malformed archive cannot write above that directory.
+%
+% Download to a ZIP inside the supplied stage and return the extracted directory.
+% Reject unsafe member paths before extracting the first entry.
 archive = fullfile(stage, 'download.zip');
 unpacked = fullfile(stage, 'unpacked');
 if isfile(archive) || isfolder(unpacked)

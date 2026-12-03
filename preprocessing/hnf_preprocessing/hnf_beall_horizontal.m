@@ -7,11 +7,11 @@ function horizontal = hnf_beall_horizontal(cwb, topog, chanlocs, n, varargin)
 % Author: Daniel J. Beall
 % Email: DJBEALL1101@gmail.com
 %
-% beall_horizontal() - Returns list of ICA components marked with
+% hnf_beall_horizontal() - Returns list of ICA components marked with
 %                      horizontal eye movement
 %
 % Usage:
-%   >> [horizontal] = beall_horizontal(cwb,topog,chanlocs,n);
+%   >> [horizontal] = hnf_beall_horizontal(cwb,topog,chanlocs,n);
 %
 % Inputs:
 %   cwb        - list of components with bumps
@@ -22,6 +22,9 @@ function horizontal = hnf_beall_horizontal(cwb, topog, chanlocs, n, varargin)
 %   horizontal - list of detected blinks
 %
 % Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+%
+% Evaluate horizontal ocular candidates using standardized component maps and lateral
+% eye regions in EEGLAB polar coordinates (theta in degrees).
 
 [~, ~, arithmeticGuard, robust] = hnf_arithmetic_arguments(varargin,4,0); %#ok<NASGU>
 horizontal = [];

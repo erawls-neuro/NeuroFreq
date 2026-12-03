@@ -1,8 +1,9 @@
 function reg_out = nf_stregress(TF, regs, varargin)
-% Simple permutation tests assume independent, exchangeable observations.
-% Pooled repeated trials across participants require a subject-aware design.
-
 % NF_STREGRESS    Single-trial regression/correlation on NeuroFreq TF sets
+%
+% Power uses the chosen regression/correlation estimator. Phase uses a
+% circular association. Inference across trials assumes exchangeability.
+% Use subject-aware inference for repeated trials pooled across people.
 %
 % DESIGN
 % ------
@@ -16,6 +17,15 @@ function reg_out = nf_stregress(TF, regs, varargin)
 %   - numeric or logical matrix (trials x K) or (K x trials)
 %   - table with K numeric/logical columns; row count must match trials
 %     (table variable names are stored in reg_out.prednames)
+%
+% OPTIONS
+% -------
+% 'toi' and 'foi' select time and frequency ranges. 'method' selects
+% robust, pearson, spearman, kendall or tfce for power. 'permutations'
+% sets the draw count. A supplied 'perm_seed' seeds this invocation and
+% restores the caller's RNG when it returns or raises an error.
+% 'arithmetic','standard' or 'arithmetic','robust' selects arithmetic
+% independently of the method used to estimate the association.
 
 % ----------------------------
 % Parse options
@@ -425,6 +435,8 @@ end
 % =========================================================
 
 function fields = nf_find_top_numeric_fields_local(S, which)
+% Collect top-level numeric power or phase fields for trial-wise analysis.
+% Metadata and nested structures do not become dependent variables.
 
 fn = fieldnames(S);
 fields = {};
@@ -503,6 +515,8 @@ end
 end
 
 function fields = nf_force_first_local(fields, firstName)
+% Move a named measure to the front of the list when present. Preserve the
+% relative order of other fields.
 
 idx = find(strcmpi(fields, firstName), 1);
 
@@ -514,6 +528,9 @@ end
 end
 
 function [X4, C, F, T, R] = nf_tf_field_to_4d_local(X)
+% Interpret the input as channel-by-frequency-by-time-by-trial.
+% Three-dimensional fields have an implicit single channel. Return the
+% resolved axis lengths with the array.
 
 nd = ndims(X);
 
@@ -548,6 +565,8 @@ end
 end
 
 function local_progress(msg)
+% Print a progress update with a local wall-clock timestamp. The caller
+% controls whether messages are enabled.
 
 ts = datestr(now, 'HH:MM:SS'); %#ok
 fprintf('[%s] %s\n', ts, msg);
@@ -559,10 +578,13 @@ end
 % =========================================================
 
 function res = nf_regress_tf_map_tfce_local(Y, reg_used, chanlocs, freqs, times, nPerm, tfce_par, progress_cb)
+% Arrange trial data as observations first and call the TFCE GLM with the
+% supplied design. Reorder effect maps to align with the single-trial output
+% layout.
 
 [~, ~, ~, R] = size(Y);
 
-dataX = permute(Y, [4 1 2 3]);  % R x C x F x T
+dataX = hnf_arithmetic_compute('permute',Y, [4 1 2 3]);  % R x C x F x T
 
 if isempty(progress_cb) == 0
     progress_cb('TFCE: running nf_glm_TFCE...');
@@ -576,7 +598,7 @@ tfce = nf_glm_TFCE(dataX,X,chanlocs,freqs,times,nPerm,tfce_par);
 % Public single-trial fields are C x F x T x predictor across all methods.
 for name = {'beta','p_vals','tstat','z_vals'}
     map = tfce.(name{1});
-    tfce.(name{1}) = permute(map(keep,:,:,:),[2 3 4 1]);
+    tfce.(name{1}) = hnf_arithmetic_compute('permute',map(keep,:,:,:),[2 3 4 1]);
 end
 tfce.fixedNames = tfce.fixedNames(keep);
 if isfield(tfce, 'z_vals') == 1
@@ -607,6 +629,9 @@ end
 end
 
 function z = nf_tfce_p_to_z_local(p, tstat, nPerm)
+% Map two-sided spatially corrected probabilities to signed z scores, using
+% the attainable permutation tail and the sign of the corresponding
+% statistic.
 
 pmin = 1 ./ (nPerm + 1);
 
@@ -626,6 +651,9 @@ z = sgn .* hnf_stats_zfromp(p);
 end
 
 function res = nf_regress_tf_map_local(Y, reg_used, method, nPerm, progress_cb, progress_detail)
+% Flatten the spatial grid for trial-wise regression or correlation. Keep the
+% same assignment across locations within each permutation and reshape
+% results back to channel, frequency and time axes.
 
 [C, F, T, R] = size(Y);
 Kreg = size(reg_used, 2);
@@ -633,7 +661,7 @@ useRobust = hnf_arithmetic_enabled();
 
 P = C * F * T;
 
-Y2 = permute(Y, [4 1 2 3]);
+Y2 = hnf_arithmetic_compute('permute',Y, [4 1 2 3]);
 Y2 = reshape(Y2, [R P]);
 
 obs = nan(P, Kreg);
@@ -1008,6 +1036,9 @@ end
 end
 
 function res = nf_phase_cohen_tf_local(Phi, reg_used, nPerm, progress_cb, progress_detail, pfname)
+% Compute the circular association of trial phases with each covariate. Form
+% the complex resultant within each sensor-frequency-time bin and estimate a
+% permutation null when requested.
 
 [C, F, T, R] = size(Phi);
 Kreg = size(reg_used, 2);
@@ -1149,12 +1180,16 @@ end
 end
 
 function z = nf_zscore_vec_local(x,useRobust)
+% Standardize one trial covariate. The arithmetic flag selects the scale-safe
+% or ordinary standardization used by the regression.
 
 [z,constant] = hnf_stats_zscore(x(:),'arithmetic',hnf_arithmetic_name(useRobust));
 if constant, z(:) = 0; end
 end
 
 function Z = nf_zscore_mat_local(X,useRobust)
+% Standardize trial columns independently under the chosen arithmetic mode;
+% the resulting columns align with the response and permutation design.
 [Z,constant] = hnf_stats_zscore(X,'arithmetic',hnf_arithmetic_name(useRobust));
 Z(:,constant) = 0;
 end

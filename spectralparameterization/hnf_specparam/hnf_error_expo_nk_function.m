@@ -1,5 +1,9 @@
 function err = hnf_error_expo_nk_function(params, xs, ys, varargin)
 % HNF_ERROR_EXPO_NK_FUNCTION  Return the squared residual loss for a fixed aperiodic model.
+%
+% params is [offset,exponent]. xs is in Hz, ys contains matched log10 powers
+% and the optional cache is log10(xs). Sum squares over all observed
+% frequency bins.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 

@@ -25,13 +25,13 @@ end
 % QR avoids squaring the condition number as X''X would.
 [Q,R] = qr(X,0);
 inverse = R \ Q';
-B = inverse * Y;
+B = hnf_arithmetic_compute('mtimes',inverse,Y);
 if useRobust
     seFactor = hnf_robnorm(inverse,2,'includenan');
 else
     seFactor = sqrt(sum(inverse.^2,2));
 end
-rmse = residual_se(Y-X*B,df,useRobust);
+rmse = residual_se(Y-hnf_arithmetic_compute('mtimes',X,B),df,useRobust);
 T = B ./ (seFactor .* rmse);
 dims = size(data1);
 shape = [k dims(2:end)];
@@ -45,7 +45,7 @@ for j = 1:k
     if isempty(nuisance)
         fitted = zeros(size(Y));
     else
-        fitted = nuisance * (nuisance \ Y);
+        fitted = hnf_arithmetic_compute('mtimes',nuisance,nuisance \ Y);
     end
     residual = Y - fitted;
     flip = all(X(:,j) == X(1,j));
@@ -67,24 +67,32 @@ Results = struct('Beta',reshape(B,shape),'Obs',reshape(T,shape), ...
 end
 
 function maxVal = draw(fitted,residual,flip,X,inverse,j,seFactor,df,dims,neighbours,eh,grid,useRobust)
+% Generate one reduced-model GLM response under the tested null. A constant
+% column uses a sign flip; other columns shuffle residual rows. Return one
+% spatial maximum for the tested effect.
 n = size(X,1);
 if flip
     y = fitted + residual .* (2*(rand(n,1)>=0.5)-1);
 else
     y = fitted + residual(randperm(n),:);
 end
-b = inverse*y;
-rmse = residual_se(y-X*b,df,useRobust);
+b = hnf_arithmetic_compute('mtimes',inverse,y);
+rmse = residual_se(y-hnf_arithmetic_compute('mtimes',X,b),df,useRobust);
 map = enhance(b(j,:) ./ (seFactor*rmse), dims, neighbours, eh, grid,useRobust);
 maxVal = max(abs(map(:)));
 end
 
 function map = enhance(vector,dims,neighbours,eh,grid,useRobust)
+% Restore the statistic vector to its spatial grid and integrate TFCE using
+% the selected adjacency and worker arithmetic mode.
 map = squeeze(reshape(vector,[1 dims(2:end)]));
 map = hnf_tfce_transformation(map,neighbours,eh,grid,'arithmetic',hnf_arithmetic_name(useRobust));
 end
 
 function se = residual_se(residual,df,useRobust)
+% Return a residual standard error per dependent variable on the supplied
+% residual degrees of freedom. The robust path uses scaled RMS to avoid
+% squaring data in physical units.
 if useRobust
     se = hnf_robrms(residual,1,'includenan') * sqrt(size(residual,1)/df);
 else

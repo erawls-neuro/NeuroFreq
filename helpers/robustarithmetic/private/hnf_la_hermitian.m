@@ -1,4 +1,7 @@
 function [H, scale, defect] = hnf_la_hermitian(A, symmetry, symmetryTolerance)
+% Compute the relative Hermitian defect in normalized units. Check or
+% symmetrize as requested, returning the component scale needed to restore
+% physical units after factorization.
 % Internal: scale before Hermitian averaging to prevent A+A' overflow.
 hnf_la_check(A);
 if size(A,1) ~= size(A,2), error('hnf:Shape','Expected a square matrix.'); end

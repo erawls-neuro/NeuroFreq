@@ -3,6 +3,9 @@ function entries = nf_eeglab_releases()
 % itself) from this SCCN endpoint. "link" is the distribution ZIP. EEGLAB's
 % GitHub source ZIP omits submodules such as the bundled firfilt plugin.
 % Cache successful requests briefly so checking each plugin costs one fetch.
+%
+% Cache a successful registry response for five minutes within the session so multiple
+% package installations share the same lookup.
 persistent records fetched
 if isempty(records) || (now-fetched)*86400 > 300
     url = ['https://sccn.ucsd.edu/eeglab/plugin_uploader/' ...

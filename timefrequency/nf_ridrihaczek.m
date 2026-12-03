@@ -16,22 +16,25 @@ function tfRes = nf_ridrihaczek(data, Fs, varargin)
 %
 % OUTPUT
 % ------
-% tfRes: structure with fields
-%   1) power
-%   2) phase
-%   3) frequencies
-%   4) times
-%   5) sampling rate
+% tfRes.power uses sensor x frequency x time x trial order. NF omits the
+% sensor axis when there is only one sensor. freqs is in Hz, times is in
+% seconds from the start of the record, and Fs is the output time-grid rate.
+% nsensor and ntrls retain channel and trial counts.
+% phase has the same axes as power and is in radians. See phaseReference
+% for the convention used by this transform.
 %
 % INPUT
 % -----
-% 1) data: 1D(time), 2D(channelXtime) or 3D(channelXtimesample) (REQUIRED)
+% 1) data: 1D(time), 2D(channelXtime) or 3D(channel x time x trial) (REQUIRED)
 % 2) Fs: sampling rate of signal, in Hz (REQUIRED)
 % 3) fRes: frequency resolution of output in Hz, defaults to N(times) freqs
 % 4) cwkernel: Choi-Williams parameter, defaults to 0.001
 % 5) makePos: make distribution positive? 0 or 1, defaults to 0 
 % 6) verbose: print verbose output? 0 or 1, defaults to 0
 %
+% power is the signed real part of the bilinear distribution. phase is the
+% angle of that distribution in radians and cannot serve as instantaneous
+% oscillator phase for PAC. The optional positive floor changes only power.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 
@@ -55,10 +58,9 @@ phase = power;
 % DFT grid it preserves the time and frequency marginals.
 bins = ifftshift(-floor(nTimes/2):ceil(nTimes/2)-1);
 normalized = 2*bins/nTimes;
-kernel = exp(-((normalized.' * normalized)/cwkernel).^2);
+kernel = exp(-((nf_compute('mtimes',normalized.',normalized))/cwkernel).^2);
 shift = mod(bsxfun(@plus,bins.',0:nTimes-1),nTimes)+1;
-useNativeFold = nfft ~= nTimes && isa(kernel,'double') && exist('hnf_rid_fold_mex','file')==3 && ...
-        exist('hnf_mex_available','file')==2 && hnf_mex_available('hnf_rid_fold_mex');
+useNativeFold = nfft ~= nTimes && isa(kernel,'double') && hnf_mex_available('hnf_rid_fold_mex');
 for sensor = 1:nChan
     for trial = 1:nTrls
         x = reshape(double(data(sensor,:,trial)),1,[]);

@@ -8,13 +8,8 @@
  * The Matlab fallback implements the same formulas in hnf_error_model and
  * hnf_error_model_constr. The optimizer and its stopping conditions stay there.
  */
-#include "mex.h"
+#include "hnf_mex_array.h"
 #include "hnf_spectral_sse.h"
-
-static int fullRealDouble(const mxArray *a)
-{
-    return mxIsDouble(a) && !mxIsComplex(a) && !mxIsSparse(a);
-}
 
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
@@ -29,7 +24,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         mexErrMsgIdAndTxt("NeuroFreq:peakObjective:arity",
             "Expected six inputs and one or two outputs.");
     for (i = 0; i < nrhs; ++i)
-        if (!fullRealDouble(prhs[i]))
+        if (!hnf_full_real_double(prhs[i]))
             mexErrMsgIdAndTxt("NeuroFreq:peakObjective:type",
                 "All inputs must be full real double arrays.");
 

@@ -1,6 +1,9 @@
 function test_nf_arithmetic_primitives_modes()
 % Every public arithmetic primitive accepts the trailing option, independently
 % of its optional positional inputs. Ordinary results have independent oracles.
+%
+% Compare conventional results with MATLAB/Octave formulas and check that a local mode
+% override leaves the enclosing setting intact.
 x=[1;2;5;8]; a=[4 1;1 3]; X=[1 3;4 -1;2 2;5 4];
 w=[.1;.2;.7]; z=[-1;.5;1.5]; complexX=x+1i*(1:4)';
 [vectors,values]=eig(a);
@@ -92,6 +95,8 @@ assert(hnf_arithmetic_enabled());
 end
 
 function close_enough(actual,expected)
+% Compare shape and a magnitude-scaled elementwise tolerance for real or complex
+% results.
 assert(isequal(size(actual),size(expected)) && ...
     all(abs(actual(:)-expected(:))<=1e-10.*max(1,abs(expected(:)))));
 end

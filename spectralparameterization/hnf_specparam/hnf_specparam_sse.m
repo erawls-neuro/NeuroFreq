@@ -1,5 +1,9 @@
 function loss = hnf_specparam_sse(residual, differences, weight, varargin)
 % Weighted sum of squared real residuals and optional center/height penalties.
+%
+% residual contains the real fit errors; differences optionally contains
+% peak-center and peak-height deviations from guesses. Return their scalar
+% sum of squares with the supplied nonnegative penalty weight.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 if ~isempty(varargin)

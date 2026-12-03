@@ -282,7 +282,7 @@ for iF = 1:numel(allPowFields)
     expected = [nCh,numel(freqs),numel(times),nObs];
     stored = [size(Xraw) ones(1,max(0,4-ndims(Xraw)))];
     if isequal(stored,expected([4 1 2 3])) && ~isequal(stored,expected)
-        Xraw = permute(Xraw,[2 3 4 1]);
+        Xraw = nf_compute('permute',Xraw,[2 3 4 1]);
     end
     try
         Xraw = hnf_tf_grid(Xraw,nCh,numel(freqs),numel(times),nObs,powName);
@@ -293,7 +293,7 @@ for iF = 1:numel(allPowFields)
         if numel(stored)~=4, rethrow(shapeError); end
         matches = all(reshape(stored(candidates),size(candidates))==expected,2);
         if nnz(matches)~=1, rethrow(shapeError); end
-        Xraw = permute(Xraw,candidates(matches,:));
+        Xraw = nf_compute('permute',Xraw,candidates(matches,:));
     end
 
     for iR = 1:numel(roiResolved)
@@ -338,6 +338,8 @@ end
 % ====================================================================== %
 
 function powFields = local_find_top_power_fields(TF)
+% Find numeric top-level power* and pow_* measures in field order, placing the
+% canonical power field first when present.
 
 fn = fieldnames(TF);
 powFields = {};
@@ -405,6 +407,8 @@ end
 end
 
 function nObs = local_guess_nobs_from_field(X, nFreq, nTime)
+% Infer observation count by locating the frequency and time dimensions in one
+% measured array. An unrecognized shape returns zero.
 
 nObs = 0;
 
@@ -422,6 +426,8 @@ end
 end
 
 function chanIdx = local_resolve_chan_idx(TF, chansIn)
+% Convert ROI indices, a logical mask or case-insensitive electrode labels into
+% unique positive channel indices. Unknown labels raise an error.
 
 if isempty(chansIn) == 1
     error('nf_extractpower:BadChans', 'ROI chans cannot be empty.');
@@ -448,7 +454,7 @@ elseif ischar(chansIn) || isstring(chansIn) || iscell(chansIn)
         error('nf_extractpower:BadChans', 'Channel labels requested but TF.chanlocs is missing.');
     end
 
-    labels = local_chan_labels(TF.chanlocs);
+    labels = hnf_chan_labels(TF.chanlocs);
 
     want = chansIn(:);
     wantIdx = [];
@@ -484,32 +490,9 @@ chanIdx = chanIdx(chanIdx >= 1);
 
 end
 
-function labels = local_chan_labels(chanlocs)
-
-nChan = numel(chanlocs);
-labels = cell(nChan, 1);
-
-for i = 1:nChan
-
-    if isstruct(chanlocs(i)) == 1
-
-        if isfield(chanlocs(i), 'labels') == 1
-            labels{i} = chanlocs(i).labels;
-        elseif isfield(chanlocs(i), 'label') == 1
-            labels{i} = chanlocs(i).label;
-        else
-            labels{i} = sprintf('Ch%d', i);
-        end
-
-    else
-        labels{i} = sprintf('Ch%d', i);
-    end
-
-end
-
-end
-
 function idx = local_resolve_axis_idx(axisVals, spec, which)
+% A pair specifies an inclusive range on the supplied physical axis. Other numeric
+% requests select listed values within an absolute tolerance of 1e-8.
 
 if isempty(spec) == 1
     error('nf_extractpower:BadROI', '%s spec is empty.', which);
@@ -548,6 +531,8 @@ end
 end
 
 function idx = local_resolve_time_idx(times, toi, time_units,TF)
+% Convert the requested time window onto the dataset's time axis using Fs when
+% present, then apply the same inclusive lookup used for frequencies.
 
 if isempty(toi) == 1
     error('nf_extractpower:BadROI', 'toi is empty.');
@@ -588,6 +573,8 @@ idx = local_resolve_axis_idx(tAxis, toi_use, 'time');
 end
 
 function vals = local_extract_roi_mean(X,c,f,t,nObs)
+% Collapse selected channels, frequencies and samples to one finite-data mean per
+% observation. Replace infinities with NaN before the mode-aware reduction.
 roi = X(c,f,t,:);
 % Each column is an observation. Preserve a final singleton observation.
 values = reshape(double(roi),[],nObs).';
@@ -596,6 +583,8 @@ vals = hnf_robmean(values,2,'omitnan');
 end
 
 function nameOut = local_unique_fieldname(beh, nameIn)
+% Keep a proposed behavior field when available, or append the first available
+% integer suffix beginning with _2.
 
 nameOut = nameIn;
 

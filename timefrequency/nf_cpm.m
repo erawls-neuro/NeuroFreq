@@ -69,7 +69,7 @@ function model = nf_cpm(coefficients, varargin)
 %       'auto' (default) follows the input. 'gpu' also accepts ordinary
 %       arrays, sends each block to the GPU, and returns ordinary maps.
 %       If no GPU is available, host input uses the CPU. A gpuArray input
-%       retains GPU maps unless 'cpu' is selected. Summary counts and
+%       retains GPU maps when the device policy permits it. Summary counts and
 %       estimator metadata are always available on the host.
 %
 % MaxBlockLocations
@@ -99,6 +99,11 @@ function model = nf_cpm(coefficients, varargin)
 % Singhal S, Ghosh P, Kumar N, Banerjee A. J Neurophysiol.
 % 2023;129(1):199-210. doi:10.1152/jn.00467.2022
 % Supplement Eq. S1.3: doi:10.5281/zenodo.7315006
+%
+% A machine configured for CPU reference execution gathers resident input
+% and overrides a requested GPU. Choosing 'cpu' locally also applies to
+% nested layout operations. Model.executionEnvironment records the estimator
+% backend.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 
@@ -117,17 +122,20 @@ if nTrials < 2
         'CPM requires at least two trials.');
 end
 
-local_report( ...
+hnf_report('nf_cpm', ...
     options.Verbosity, ...
     'verbose', ...
     'Estimating CPM across %d trials in dimension %d.', ...
     nTrials, ...
     trialDimension);
 
+if strcmpi(options.ExecutionEnvironment,'cpu')
+    cpuGuard = nf_compute('cpuScope'); %#ok<NASGU>
+end
 resident = isa(coefficients, 'gpuArray');
 [useGPU, device, unavailable] = hnf_gpu_execution(coefficients,options.ExecutionEnvironment);
 if ~isempty(unavailable)
-    local_issue_warning(options.Verbosity, 'nf_cpm:GPUUnavailable', ...
+    hnf_issue_warning(options.Verbosity, 'nf_cpm:GPUUnavailable', ...
         'GPU unavailable; evaluating CPM on the CPU. %s', unavailable);
 end
 if resident && ~useGPU
@@ -150,20 +158,25 @@ else
     end
     % Place the full trial axis last for the original vectorized CPU kernel.
     order = [1:trialDimension-1,trialDimension+1:ndims(coefficients),trialDimension];
-    model = local_kernel(permute(coefficients,order), options, ...
+    model = local_kernel(nf_compute('permute',coefficients,order), options, ...
         outputSize, nTrials, precision);
 end
 if useGPU, model.executionEnvironment = 'gpu';
 else, model.executionEnvironment = 'cpu'; end
 model.validity.summary = local_summary(model, nTrials, resident);
 local_warnings(model.validity.summary, options);
-local_report(options.Verbosity,'verbose','Completed CPM estimation.');
+hnf_report('nf_cpm',options.Verbosity,'verbose','Completed CPM estimation.');
 end
 
 
 function model = local_kernel(canonical, options, outputSize, nTrials, precision)
 % Shared estimator for a whole array or an independent block of locations.
 % The trials at a location stay together, including missing coefficients.
+%
+% canonical contains one final trial axis. Compute location-wise complex
+% means, positive projections and second moments on finite trials. Invalid
+% locations are recorded in the validity masks. outputSize restores the
+% original order of the remaining axes.
 trialDimensionCanonical = ndims(canonical);
 valid = isfinite(real(canonical)) & isfinite(imag(canonical));
 validCount = sum(valid, trialDimensionCanonical);
@@ -319,66 +332,66 @@ model.numberOfTrials = nTrials;
 model.outputSize = outputSize;
 
 model.total = struct();
-model.total.powerMean = local_reshape_output(totalPowerMean, outputSize);
+model.total.powerMean = reshape(totalPowerMean, outputSize);
 
 model.phaseLocked = struct();
-model.phaseLocked.phase = local_reshape_output( ...
+model.phaseLocked.phase = reshape( ...
     phaseLockedPhase, outputSize);
-model.phaseLocked.amplitudeMean = local_reshape_output( ...
+model.phaseLocked.amplitudeMean = reshape( ...
     phaseLockedAmplitudeMean, outputSize);
-model.phaseLocked.amplitudeVariance = local_reshape_output( ...
+model.phaseLocked.amplitudeVariance = reshape( ...
     phaseLockedAmplitudeVariance, outputSize);
-model.phaseLocked.amplitudeSecondMoment = local_reshape_output( ...
+model.phaseLocked.amplitudeSecondMoment = reshape( ...
     phaseLockedSecondMoment, outputSize);
-model.phaseLocked.powerMean = local_reshape_output( ...
+model.phaseLocked.powerMean = reshape( ...
     phaseLockedSecondMoment, outputSize);
 
 model.nonPhaseLocked = struct();
-model.nonPhaseLocked.amplitudeMean = local_reshape_output( ...
+model.nonPhaseLocked.amplitudeMean = reshape( ...
     nonPhaseLockedAmplitudeMean, outputSize);
-model.nonPhaseLocked.amplitudeVariance = local_reshape_output( ...
+model.nonPhaseLocked.amplitudeVariance = reshape( ...
     nonPhaseLockedAmplitudeVariance, outputSize);
-model.nonPhaseLocked.amplitudeSecondMoment = local_reshape_output( ...
+model.nonPhaseLocked.amplitudeSecondMoment = reshape( ...
     nonPhaseLockedSecondMoment, outputSize);
-model.nonPhaseLocked.powerMean = local_reshape_output( ...
+model.nonPhaseLocked.powerMean = reshape( ...
     nonPhaseLockedSecondMoment, outputSize);
 
-model.leakageRatio = local_reshape_output(leakageRatio, outputSize);
+model.leakageRatio = reshape(leakageRatio, outputSize);
 
 model.raw = struct();
-model.raw.phaseLockedAmplitudeSecondMoment = local_reshape_output( ...
+model.raw.phaseLockedAmplitudeSecondMoment = reshape( ...
     rawPhaseLockedSecondMoment, outputSize);
-model.raw.nonPhaseLockedAmplitudeSecondMoment = local_reshape_output( ...
+model.raw.nonPhaseLockedAmplitudeSecondMoment = reshape( ...
     rawNonPhaseLockedSecondMoment, outputSize);
-model.raw.phaseLockedAmplitudeVariance = local_reshape_output( ...
+model.raw.phaseLockedAmplitudeVariance = reshape( ...
     rawPhaseLockedVariance, outputSize);
-model.raw.nonPhaseLockedAmplitudeVariance = local_reshape_output( ...
+model.raw.nonPhaseLockedAmplitudeVariance = reshape( ...
     rawNonPhaseLockedVariance, outputSize);
-model.raw.closureError = local_reshape_output( ...
+model.raw.closureError = reshape( ...
     closureError, outputSize);
 
 model.validity = struct();
-model.validity.validTrialCount = local_reshape_output( ...
+model.validity.validTrialCount = reshape( ...
     validCount, outputSize);
-model.validity.sufficientTrials = local_reshape_output( ...
+model.validity.sufficientTrials = reshape( ...
     sufficientTrials, outputSize);
-model.validity.phaseDefined = local_reshape_output( ...
+model.validity.phaseDefined = reshape( ...
     phaseDefined, outputSize);
-model.validity.positiveProjectionCount = local_reshape_output( ...
+model.validity.positiveProjectionCount = reshape( ...
     positiveProjectionCount, outputSize);
-model.validity.conditioningDenominator = local_reshape_output( ...
+model.validity.conditioningDenominator = reshape( ...
     conditioningDenominator, outputSize);
-model.validity.inverseAbsoluteDenominator = local_reshape_output( ...
+model.validity.inverseAbsoluteDenominator = reshape( ...
     inverseAbsoluteDenominator, outputSize);
-model.validity.nonsingular = local_reshape_output( ...
+model.validity.nonsingular = reshape( ...
     nonsingular, outputSize);
-model.validity.phaseLockedSecondMoment = local_reshape_output( ...
+model.validity.phaseLockedSecondMoment = reshape( ...
     phaseLockedSecondMomentValid, outputSize);
-model.validity.nonPhaseLockedSecondMoment = local_reshape_output( ...
+model.validity.nonPhaseLockedSecondMoment = reshape( ...
     nonPhaseLockedSecondMomentValid, outputSize);
-model.validity.phaseLockedAmplitudeVariance = local_reshape_output( ...
+model.validity.phaseLockedAmplitudeVariance = reshape( ...
     phaseLockedVarianceValid, outputSize);
-model.validity.nonPhaseLockedAmplitudeVariance = local_reshape_output( ...
+model.validity.nonPhaseLockedAmplitudeVariance = reshape( ...
     nonPhaseLockedVarianceValid, outputSize);
 
 
@@ -390,6 +403,11 @@ function model = local_tiled(coefficients, options, outputSize, nTrials, ...
 % The timing-critical array reductions take place on the device. A host
 % caller receives results in three bulk copies per block (floats, counts,
 % masks); a resident caller retains all scientific maps on the device.
+%
+% Each tile contains every trial at the selected output locations.
+% MaxBlockLocations and the available device budget limit tile width.
+% Scatter the completed moment, count and validity maps into the original
+% spatial/TF order.
 nLocations = prod(outputSize);
 blockSize = nLocations;
 if useGPU
@@ -486,6 +504,10 @@ end
 function [sections,fields,kinds] = local_map_layout(block)
 % Discover map fields once, excluding scalar estimator metadata. Keep
 % counts double and masks logical, independently of coefficient precision.
+%
+% Return parallel lists of section names, field names and indices grouped by
+% storage class. The two component powerMean aliases are filled from second
+% moments after packing.
 sections = {''};
 fields = {'leakageRatio'};
 types = {local_precision(block.leakageRatio)};
@@ -507,11 +529,17 @@ end
 
 
 function type = local_precision(x)
+% Return the scalar storage-class name of a host array or the underlying
+% element class of a gpuArray. Tile allocation uses this to preserve logical
+% masks and numeric map precision.
 if isa(x,'gpuArray'), type = classUnderlying(x); else, type = class(x); end
 end
 
 
 function summary = local_summary(model, nTrials, resident)
+% Reduce each validity condition over locations to a count. For resident
+% arrays gather the short vector of counts and return a host structure
+% suitable for reporting.
 v = model.validity;
 counts = [sum(~v.sufficientTrials(:)), ...
     sum(v.sufficientTrials(:) & v.validTrialCount(:)<nTrials), ...
@@ -532,6 +560,9 @@ end
 
 
 function local_warnings(summary,options)
+% Report the locations that lacked trials, phase, stable moment estimates or
+% other estimator prerequisites. The supplied verbosity controls whether
+% warnings are shown. The model arrays retain their validity flags.
 invalidMomentCount = ...
     summary.invalidPhaseLockedSecondMoments + ...
     summary.invalidNonPhaseLockedSecondMoments + ...
@@ -539,7 +570,7 @@ invalidMomentCount = ...
     summary.invalidNonPhaseLockedAmplitudeVariances;
 
 if summary.insufficientTrialLocations > 0
-    local_issue_warning( ...
+    hnf_issue_warning( ...
         options.Verbosity, ...
         'nf_cpm:InsufficientValidTrials', ...
         ['%d coefficient location(s) had fewer than two finite trials; ' ...
@@ -548,7 +579,7 @@ if summary.insufficientTrialLocations > 0
 end
 
 if summary.incompleteTrialLocations > 0
-    local_issue_warning( ...
+    hnf_issue_warning( ...
         options.Verbosity, ...
         'nf_cpm:IncompleteTrialEnsemble', ...
         ['%d coefficient location(s) omitted at least one nonfinite ' ...
@@ -557,7 +588,7 @@ if summary.incompleteTrialLocations > 0
 end
 
 if summary.undefinedPhaseLocations > 0
-    local_issue_warning( ...
+    hnf_issue_warning( ...
         options.Verbosity, ...
         'nf_cpm:UndefinedPhase', ...
         ['%d coefficient location(s) had no estimable phase-locked ' ...
@@ -566,7 +597,7 @@ if summary.undefinedPhaseLocations > 0
 end
 
 if summary.singularLocations > 0
-    local_issue_warning( ...
+    hnf_issue_warning( ...
         options.Verbosity, ...
         'nf_cpm:SingularMomentEquation', ...
         ['%d coefficient location(s) were at the original CPM formula''s ' ...
@@ -575,7 +606,7 @@ if summary.singularLocations > 0
 end
 
 if invalidMomentCount > 0
-    local_issue_warning( ...
+    hnf_issue_warning( ...
         options.Verbosity, ...
         'nf_cpm:InvalidMomentEstimate', ...
         ['%d negative finite-sample moment estimate(s) ' ...
@@ -590,6 +621,9 @@ end
 
 
 function options = local_parse_inputs(coefficients, varargin)
+% Validate coefficients and resolve the trial axis, estimator, verbosity,
+% execution environment and optional tile width. The default trial axis is
+% the last nonsingleton dimension.
 
 parser = inputParser;
 parser.FunctionName = mfilename;
@@ -647,6 +681,9 @@ end
 
 
 function valid = local_valid_coefficients(value)
+% InputParser predicate for a nonempty floating coefficient array. Query
+% classUnderlying for device input so validation can run without
+% transferring a trial map.
 
 if isa(value,'gpuArray')
     valid = any(strcmp(classUnderlying(value),{'single','double'})) && ~isempty(value);
@@ -658,6 +695,8 @@ end
 
 
 function valid = local_valid_dimension(value)
+% Return true for a finite positive integer scalar. Both the trial axis and
+% the optional maximum number of tile locations use this rule.
 
 valid = isnumeric(value) && isreal(value) && isscalar(value) && ...
     isfinite(value) && value >= 1 && value == fix(value);
@@ -666,6 +705,8 @@ end
 
 
 function valid = local_is_text_scalar(value)
+% Accept the character or scalar string form used by the CPM name-value
+% parser. The caller normalizes and validates the permitted option values.
 
 valid = ischar(value) || (isstring(value) && isscalar(value));
 
@@ -673,6 +714,9 @@ end
 
 
 function value = local_text_scalar(value, name)
+% Trim the parsed character or string option to one text value. Include its
+% option name in an error when conversion or an empty selection would make
+% the requested mode ambiguous.
 
 if local_is_text_scalar(value) == false
     error('nf_cpm:TextScalarRequired', ...
@@ -691,6 +735,10 @@ end
 
 function meanValue = local_stable_masked_mean( ...
     values, validCount, dimension)
+% Reduce values along the trial dimension after the caller zeroes missing
+% observations. Divide by the location-specific number of valid trials.
+% Robust arithmetic scales by the largest magnitude and returns NaN at empty
+% locations.
 
 if ~hnf_arithmetic_enabled()
     meanValue = sum(values,dimension) ./ validCount;
@@ -709,6 +757,9 @@ end
 
 function meanSquare = local_stable_square_mean( ...
     values, validCount, dimension)
+% Compute the mean squared amplitude along the trial axis from nonnegative
+% amplitudes and a valid-trial count. In robust mode, square relative
+% amplitudes before restoring the scale.
 
 if ~hnf_arithmetic_enabled()
     meanSquare = sum(values.^2,dimension) ./ validCount;
@@ -727,6 +778,9 @@ end
 
 function meanDifference = local_stable_quadratic_difference( ...
     values, validCount, dimension)
+% Compute the mean of real(z)^2-imag(z)^2 over retained trials. Normalize
+% complex coefficients by a common magnitude before squaring in robust mode
+% to preserve cancellations.
 
 if ~hnf_arithmetic_enabled()
     meanDifference = sum(real(values).^2-imag(values).^2,dimension) ./ validCount;
@@ -740,40 +794,5 @@ scaledDifference = real(scaled) .^ 2 - imag(scaled) .^ 2;
 scaledMeanDifference = sum(scaledDifference, dimension) ./ validCount;
 meanDifference = scale .* (scale .* scaledMeanDifference);
 meanDifference(validCount == 0) = NaN;
-
-end
-
-
-function output = local_reshape_output(value, outputSize)
-
-output = reshape(value, outputSize);
-
-end
-
-
-function local_report(verbosity, level, formatSpec, varargin)
-
-if strcmp(verbosity, 'silent') == true
-    return
-end
-
-if strcmp(level, 'verbose') == true && ...
-        strcmp(verbosity, 'verbose') == false
-    return
-end
-
-fprintf('[nf_cpm] ');
-fprintf([formatSpec, '\n'], varargin{:});
-
-end
-
-
-function local_issue_warning(verbosity, identifier, message, varargin)
-
-if strcmp(verbosity, 'silent') == true
-    return
-end
-
-warning(identifier, message, varargin{:});
 
 end

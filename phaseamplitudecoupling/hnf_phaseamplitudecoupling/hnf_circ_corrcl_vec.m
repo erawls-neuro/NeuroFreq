@@ -4,6 +4,10 @@ function [rho, pval] = hnf_circ_corrcl_vec(alpha, x, varargin)
 % With optional trial orders [samples, permutations], x is [samples,
 % times*blocks], alpha is [samples,times], and rho is [permutations,
 % times*blocks]. All blocks share phase and the same trial permutation.
+%
+% Angles are radians. rho is dimensionless. A second output gives the
+% chi-square(2) approximation for the unpermuted or requested trial orders.
+% Fewer than three samples produces NaNs.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,1); %#ok<NASGU>
@@ -73,6 +77,9 @@ end
 end
 
 function rho = project(X,U,V,phaseValid)
+% Project each centered, normalized linear series onto the orthonormal phase
+% columns U and V. Return their combined projection length, capped at one.
+% Invalid phase rank and constant weights yield NaN.
 X = center(X);
 xn = sqrt(sum(X.^2,1));
 Y = bsxfun(@rdivide,X,xn);
@@ -85,11 +92,17 @@ end
 function X = center(X)
 % Subtract the first observation before centering. Constant inputs then
 % have exactly zero variance even when a sum of identical floats rounds.
+%
+% X contains sample rows and independent series columns. The returned
+% columns are centered in double working precision.
 X = bsxfun(@minus,X,X(1,:));
 X = bsxfun(@minus,X,mean(X,1));
 end
 
 function rho = direct(X,S,C,ss,cc,rsc)
+% For standard arithmetic, combine correlations with centered sine and
+% cosine and their mutual correlation. Reject negative squared results and
+% linearly dependent phase components.
 X = X - mean(X,1);
 xx = sum(X.^2,1);
 rxs = sum(X.*S,1)./sqrt(xx.*ss);

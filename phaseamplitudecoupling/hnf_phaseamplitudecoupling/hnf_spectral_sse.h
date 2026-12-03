@@ -1,3 +1,6 @@
+/* Shared robust SSE accumulator for the native spectral objective functions.
+ * Initialize nf_sse to {0,0}, add one residual per bin, then recover one
+ * double sum with nf_sse_value after all residuals have been consumed. */
 #ifndef HNF_SPECTRAL_SSE_H
 #define HNF_SPECTRAL_SSE_H
 

@@ -4,6 +4,9 @@ function times = bench_nf_tfce_modes(root,bin)
 % Returned seconds are indexed by arithmetic (conventional, robust), cluster
 % backend (interpreted, native), and measured repeat. The other kernels
 % remain disabled so that each within-mode comparison isolates the cluster.
+%
+% Use one fixed permutation design in each backend comparison. Array dimensions
+% preserve arithmetic mode, clustering implementation and repeat.
 savedPath = path;
 savedRng = rng;
 addpath(root,genpath(fullfile(root,'helpers')),genpath(fullfile(root,'statistics')), ...
@@ -47,6 +50,8 @@ end
 end
 
 function restore(savedPath,savedRng,savedPolicy)
+% Reinstate the saved native dispatch settings, RNG and path after either benchmarking
+% or a failed parity check.
 hnf_mex_available('scope',savedPolicy);
 rng(savedRng);
 path(savedPath);

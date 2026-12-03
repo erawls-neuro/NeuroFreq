@@ -1,4 +1,4 @@
-#include "mex.h"
+#include "hnf_mex_array.h"
 #include <math.h>
 
 /* One observation-order-preserving two-pass t statistic per spatial voxel.
@@ -10,11 +10,6 @@
  *
  * First dimension is observations. Return [1, spatial dimensions...].
  */
-static int dense_real_double(const mxArray *x)
-{
-    return mxIsDouble(x) && !mxIsComplex(x) && !mxIsSparse(x);
-}
-
 /* Determine a common scale for a voxel before squaring. Keep ordinary
  * units on the fast path. Powers of two rescale without rounding the
  * significand, including inputs near DBL_MAX or the subnormal range. */
@@ -78,7 +73,7 @@ static double group_mean_delta(const double *x, const mwIndex *order,
 
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
-    if (nlhs != 1 || (nrhs != 2 && nrhs != 3) || !dense_real_double(prhs[0]) || !dense_real_double(prhs[1])) {
+    if (nlhs != 1 || (nrhs != 2 && nrhs != 3) || !hnf_full_real_double(prhs[0]) || !hnf_full_real_double(prhs[1])) {
         mexErrMsgIdAndTxt("NeuroFreq:PermutationInputs", "Use t = hnf_permuted_t_mex(data, signs) or t = hnf_permuted_t_mex(data, rowOrder, nA) with full real doubles.");
     }
     mwSize n = mxGetM(prhs[0]);
@@ -94,7 +89,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             if (draw[i] != -1.0 && draw[i] != 1.0) mexErrMsgIdAndTxt("NeuroFreq:InvalidSigns", "Signs must be -1 or +1.");
         }
     } else {
-        if (!dense_real_double(prhs[2]) || mxGetNumberOfElements(prhs[2]) != 1) {
+        if (!hnf_full_real_double(prhs[2]) || mxGetNumberOfElements(prhs[2]) != 1) {
             mexErrMsgIdAndTxt("NeuroFreq:InvalidGroup", "nA must be a scalar integer.");
         }
         double group = mxGetScalar(prhs[2]);

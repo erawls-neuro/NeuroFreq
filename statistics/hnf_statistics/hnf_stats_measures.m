@@ -1,4 +1,7 @@
 function tf = hnf_stats_measures(tf, varargin)
+% Construct the nested power/phase view used by the TFCE wrappers while
+% retaining the top-level source fields. Reject names that identify two
+% candidate measures.
 % Correlation/GLM wrappers have historically returned nested groups. Let
 % the same code consume both nested inputs and current top-level measures.
 [varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>

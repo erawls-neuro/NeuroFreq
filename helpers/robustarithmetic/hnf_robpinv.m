@@ -1,6 +1,9 @@
 function [P, info] = hnf_robpinv(A, varargin)
 % HNF_ROBPINV  Scaled Moore-Penrose inverse; no observation-sized identity.
 %   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   With positional inputs standard arithmetic delegates to host pinv.
+%   With option structures the chosen numerical cutoff and ridge still
+%   apply to the unscaled design.
 %   P = hnf_robpinv(A) or hnf_robpinv(A,TOL) retains singular values > TOL
 %   in original units, matching pinv's absolute-tolerance convention.
 %   Options: absoluteTolerance=[]; relativeTolerance=size*eps;
@@ -59,7 +62,7 @@ if ~enabled
         % The existing ridge option has units relative to the design scale.
         [U,S,V]=svd(A,'econ'); k=min(m,n); d=diag(S); d=d(1:k);
         gain=d./(d.^2+(sqrt(o.ridge)*scale).^2);
-        P=(V(:,1:k).*gain')*U(:,1:k)';
+        P=hnf_arithmetic_compute('mtimes',V(:,1:k).*gain',U(:,1:k)');
         method='native-ridge';
     elseif isempty(A)
         P=zeros(n,m,'like',A); method='pinv';
@@ -118,7 +121,7 @@ else
             [P,~]=linsolve(R,Q',struct('UT',true));
             fast=all(isfinite(P(:))); method='qr'; rankA=n;
         end
-        if ~fast, [U,S,V]=svd(R,'econ'); U=Q*U; end
+        if ~fast, [U,S,V]=svd(R,'econ'); U=hnf_arithmetic_compute('mtimes',Q,U); end
     elseif m<n && ~exactRelative && o.ridge==0 && isempty(o.absoluteTolerance)
         [Q,R]=qr(An',0); rc=rcond(R);
         if rc>max(o.relativeTolerance,o.rcondThreshold)
@@ -142,7 +145,7 @@ else
             g=s./(s.^2+cast(o.ridge,'like',s));
             P=(V.*g')*U'; method='svd-ridge';
         else
-            P=(V(:,keep)./s(keep)')*U(:,keep)';
+            P=hnf_arithmetic_compute('mtimes',V(:,keep)./s(keep)',U(:,keep)');
         end
     end
     if ~equilibrated, P=hnf_la_rescale(P,1,scale); end
@@ -155,7 +158,8 @@ end
 end
 
 function yes = isMonomial(A)
-% At most one nonzero per row and column. Most dense arrays exit at nnz.
+% At most one nonzero entry per row and column identifies the permuted
+% diagonal case, including a singular matrix. Most dense inputs exit at nnz.
 yes=false;
 if nnz(A)>min(size(A)), return; end
 [i,j]=find(A);

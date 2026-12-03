@@ -1,6 +1,9 @@
 function rows = nf_octave_packages()
 % Use installed Octave packages within the caller's path scope. No download
 % or permanent package activation. pkg also loads declared dependencies.
+%
+% Report the status of the Octave package loads so the installer can distinguish
+% enabled features from missing packages.
 installed = pkg('list');
 names = cellfun(@(p) p.name,installed,'UniformOutput',false);
 % These packages define competing table and categorical classes. Load only

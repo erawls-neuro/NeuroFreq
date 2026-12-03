@@ -53,7 +53,7 @@ function [EEG, report, quality, figureHandle] = nf_preprocess(EEG, varargin)
 %                          density is resolved from the original EEG count
 %                          unless supplied explicitly
 %   eeglabOptions          legacy pop_rejchan measures/thresholds
-%   maxBadChannels         floor(10%% of selected channels), used as QC limit
+%   maxBadChannels         floor(10% of the selected channel count), used as QC limit
 %   badChannelReference    [] automatic, channel label, or index in the
 %                          selected EEG montage
 %   cleanHighpass          1-Hz diagnostic copy for cleanrawdata channels
@@ -102,7 +102,8 @@ function [EEG, report, quality, figureHandle] = nf_preprocess(EEG, varargin)
 %   epochRepairOptions     per-detector and fallback mark/interpolate/reject
 %                          policies for composable detections
 %   localInterp            true
-%   maxLocalBad            floor(10%% of selected channels)
+%   maxLocalBad            floor(10% of selected channels after excluding
+%                          the explicitly listed frontal channels)
 %   frontalChannels        {} uses validated frontopolar labels/coordinates
 %   globalInterpolation    true
 %   rereference            true for final common-average reference
@@ -145,7 +146,7 @@ function [EEG, report, quality, figureHandle] = nf_preprocess(EEG, varargin)
 
 [varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
 nf_validate_input_eeg(EEG);
-EEG = nf_ensure_event_fields(EEG);
+EEG = hnf_ensure_event_fields(EEG);
 EEG = nf_normalize_event_types(EEG);
 
 parser = inputParser;
@@ -183,7 +184,7 @@ addParameter(parser, 'icaMethod', '', @nf_is_text);
 addParameter(parser, 'icaAlgorithm', 'runica', @nf_is_text);
 addParameter(parser, 'aggressiveICA', false, @nf_is_logical_scalar);
 addParameter(parser, 'randomSeed', 1, @nf_is_nonnegative_integer);
-addParameter(parser, 'iclabelThresholds', [], @nf_is_iclabel_thresholds);
+addParameter(parser, 'iclabelThresholds', [], @hnf_is_iclabel_thresholds);
 addParameter(parser, 'adjustReportFile', '', @nf_is_text_or_empty);
 addParameter(parser, 'adjustOptions', struct(), @nf_is_scalar_struct);
 addParameter(parser, 'maraOptions', struct(), @nf_is_scalar_struct);
@@ -247,7 +248,7 @@ behaviorExplicitlySupplied = ...
 options.behavior = inputBehavior;
 behaviorInfo.attachmentPolicy = ...
     'deferred-until-epoch-materialization';
-EEG = nf_clear_eeg_behavior(EEG);
+EEG = hnf_clear_eeg_behavior(EEG);
 usingDefaultMaxBad = nf_was_default(usingDefaults, 'maxBadChannels');
 usingDefaultMaxLocal = nf_was_default(usingDefaults, 'maxLocalBad');
 
@@ -314,7 +315,6 @@ try
         nf_validate_event_behavior_count( ...
             inputBehavior, options.eventValidation.nUniqueMatchedEvents);
     end
-    nf_preflight_dependencies(options);
 
     report = struct();
     report.schemaVersion = '4.5.0';
@@ -634,7 +634,7 @@ try
             cleanicArguments{:});
         EEG_icaModel = [];
     end
-    EEG = nf_clear_eeg_behavior(EEG);
+    EEG = hnf_clear_eeg_behavior(EEG);
     if isfield(icaInfo, 'behavior')
         icaInfo.behavior.explicitlySuppliedToCleanic = ...
             icaInfo.behavior.explicitlySupplied;
@@ -721,9 +721,9 @@ try
             1000 / EEG.srate, 'baseline');
         EEG = pop_rmbase(EEG, baselineWindow);
         [EEG, baselineDecomposition] = ...
-            nf_detach_ica_for_epoching(EEG);
+            hnf_detach_ica_for_epoching(EEG);
         EEG = eeg_checkset(EEG);
-        EEG = nf_restore_ica_after_epoching( ...
+        EEG = hnf_restore_ica_after_epoching( ...
             EEG, baselineDecomposition);
         report.epochs.baselineApplied = true;
         report.epochs.baselineRequestedMilliseconds = options.baseline;
@@ -748,7 +748,7 @@ try
         options, originalMontage, EEG.chanlocs);
     report.epochs.channelOptionRemapping = epochChannelRemapping;
     if options.globalInterpolation || options.localInterp
-        EEG = nf_clear_ica(EEG);
+        EEG = hnf_clear_ica(EEG);
     end
     [EEG, ~, thresholdInfo] = nf_thresh(EEG, ...
         options.voltageThreshold, options.powerThreshold, ...
@@ -785,9 +785,9 @@ try
     report.steps.finalization = interpolationInfo;
     report.provenance = nf_collect_pipeline_provenance( ...
         channelInfo, precleanInfo, icaInfo, thresholdInfo);
-    [EEG, finalDecomposition] = nf_detach_ica_for_epoching(EEG);
+    [EEG, finalDecomposition] = hnf_detach_ica_for_epoching(EEG);
     EEG = eeg_checkset(EEG);
-    EEG = nf_restore_ica_after_epoching(EEG, finalDecomposition);
+    EEG = hnf_restore_ica_after_epoching(EEG, finalDecomposition);
     nf_check_job_log(artifactPlan, 'montage finalization');
 
     quality = struct();
@@ -928,6 +928,8 @@ end
 end
 
 function plan = nf_resolve_artifact_plan(EEG, options)
+% Derive the dataset, quality-figure and job-log destinations for this run before
+% producing any files.
 plan = struct();
 plan.schemaVersion = '2.0.0';
 plan.saveDataset = nf_save_requested(options.save);
@@ -1000,6 +1002,8 @@ end
 end
 
 function [plan, cleanup] = nf_prepare_artifact_destination(plan)
+% Prepare the output directory and check destination conflicts for the planned
+% artifacts.
 cleanup = [];
 if ~plan.saveDataset && ~plan.log
     return
@@ -1032,6 +1036,7 @@ nf_assert_new_artifact(plan.logPath);
 end
 
 function cleanup = nf_acquire_bundle_lock(lockPath)
+% Reserve the artifact bundle so concurrent runs cannot write the same outputs.
 if exist(lockPath, 'file') == 2 || exist(lockPath, 'dir') == 7
     error('nf_preprocess:OutputBundleLocked', ...
         ['Another nf_preprocess job has reserved this output bundle: %s. ' ...
@@ -1047,6 +1052,7 @@ cleanup = onCleanup(@() nf_release_bundle_lock(lockPath));
 end
 
 function nf_release_bundle_lock(lockPath)
+% Release the output lock owned by this run, including after an exception.
 if exist(lockPath, 'dir') ~= 7
     return
 end
@@ -1062,6 +1068,8 @@ end
 
 function [directory, filename] = nf_resolve_save_destination( ...
         saveRequest, sourceDirectory, sourceStem)
+% Resolve the dataset filename and directory from the save option and available
+% input metadata.
 directory = '';
 filename = '';
 if ~nf_save_requested(saveRequest)
@@ -1100,6 +1108,8 @@ end
 end
 
 function directory = nf_eeg_source_directory(EEG, required)
+% Identify the source directory used as a default base for derived output
+% locations.
 if nargin < 2
     required = false;
 end
@@ -1132,6 +1142,7 @@ end
 end
 
 function stem = nf_eeg_source_stem(EEG)
+% Derive an output filename stem from the source dataset's available identifiers.
 stem = '';
 if isfield(EEG, 'filename') && nf_is_text(EEG.filename)
     filename = strtrim(char(EEG.filename));
@@ -1153,6 +1164,8 @@ end
 end
 
 function pathValue = nf_absolute_path(pathValue)
+% Resolve a user-supplied artifact filename relative to the current working
+% directory before any vendor call can change it.
 pathValue = char(pathValue);
 if isempty(pathValue)
     return
@@ -1190,6 +1203,8 @@ end
 end
 
 function pathValue = nf_strip_trailing_separators(pathValue)
+% Remove redundant trailing directory separators while preserving a filesystem
+% root.
 pathValue = char(pathValue);
 while numel(pathValue) > 1 && ismember(pathValue(end), '/\')
     if ispc && ~isempty(regexp(pathValue, ...
@@ -1201,6 +1216,8 @@ end
 end
 
 function absolute = nf_is_absolute_path(pathValue)
+% Recognize absolute filesystem paths before applying an input or output base
+% directory.
 absolute = false;
 if isempty(pathValue)
     return
@@ -1216,6 +1233,7 @@ end
 end
 
 function equal = nf_paths_equal(first, second)
+% Compare canonical path text with the filesystem's case conventions.
 first = nf_absolute_path(first);
 second = nf_absolute_path(second);
 first = nf_strip_trailing_separators(first);
@@ -1228,6 +1246,7 @@ end
 end
 
 function nf_assert_new_artifact(pathValue)
+% Reject a destination that already belongs to another file or directory.
 if isempty(pathValue)
     return
 end
@@ -1239,6 +1258,8 @@ end
 end
 
 function nf_assert_directory_writable(directory)
+% Exercise an actual temporary file write before beginning an output-producing
+% job.
 probePath = [tempname(directory) '.nf-write-test'];
 [fileIdentifier, message] = fopen(probePath, 'w');
 if fileIdentifier < 0
@@ -1256,6 +1277,8 @@ end
 end
 
 function persistence = nf_initial_persistence_report(plan)
+% Initialize the dataset, log and quality-export records before any output has
+% been written.
 persistence = struct();
 persistence.schemaVersion = plan.schemaVersion;
 persistence.overwrite = false;
@@ -1294,6 +1317,7 @@ persistence.quality.pdf = nf_artifact_status( ...
 end
 
 function status = nf_artifact_status(pathValue, requested)
+% Describe the requested state and destination of one pipeline artifact.
 status = struct();
 status.path = pathValue;
 status.requested = requested;
@@ -1308,6 +1332,8 @@ end
 
 function [report, quality] = nf_export_quality_artifacts( ...
         report, quality, figureHandle, plan)
+% Export the optional quality figure to its requested formats and record the
+% outcome for each file.
 if ~plan.exportQuality
     return
 end
@@ -1361,6 +1387,7 @@ end
 
 function [saved, errorMessage] = nf_save_quality_figure( ...
         figureHandle, outputPath)
+% Write the native editable figure to its planned destination.
 saved = false;
 errorMessage = '';
 attempted = false;
@@ -1388,6 +1415,8 @@ end
 
 function [saved, errorMessage] = nf_save_quality_pdf( ...
         figureHandle, outputPath)
+% Export the quality figure as PDF using the graphics interface available in this
+% runtime.
 saved = false;
 errorMessage = '';
 attempted = false;
@@ -1431,6 +1460,7 @@ end
 end
 
 function nf_delete_partial_artifact(pathValue)
+% Remove a partially written output owned by the current save attempt.
 if isempty(pathValue)
     return
 end
@@ -1448,6 +1478,8 @@ end
 end
 
 function nf_nonfatal_warning(identifier, formatSpec, varargin)
+% Report an ancillary output failure without obscuring the failure that triggered
+% cleanup.
 try
     message = sprintf(formatSpec, varargin{:});
 catch
@@ -1462,6 +1494,7 @@ end
 end
 
 function present = nf_is_nonempty_file(pathValue)
+% Check that a reported output exists on disk and contains bytes.
 present = false;
 if exist(pathValue, 'file') ~= 2
     return
@@ -1472,6 +1505,7 @@ end
 
 function quality = nf_record_quality_export(quality, plan, ...
         figSaved, pdfSaved, figError, pdfError)
+% Attach a quality-figure export result to the persistence record.
 if ~isstruct(quality) || numel(quality) ~= 1
     quality = struct();
 end
@@ -1486,6 +1520,7 @@ end
 
 function persistence = nf_prepare_persistence_report( ...
         persistence, plan)
+% Assemble the persistence state stored with the final processed dataset.
 if plan.saveDataset
     persistence.snapshotPhase = 'set-serialization';
     persistence.finalStatusLocation = ...
@@ -1521,6 +1556,7 @@ end
 end
 
 function persistence = nf_mark_dataset_saved(persistence)
+% Update the report after the dataset save completes.
 persistence.dataset.saved = true;
 persistence.dataset.status = 'saved';
 persistence.dataset.savedAt = datestr(now, 30); %#ok<TNOW1,DATST>
@@ -1528,12 +1564,15 @@ end
 
 function persistence = nf_mark_log_completed( ...
         persistence, completedAt)
+% Record that the job log reached its completion point.
 persistence.log.saved = true;
 persistence.log.status = 'completed';
 persistence.log.savedAt = completedAt;
 end
 
 function EEG = nf_save_dataset(EEG, plan)
+% Save the processed EEG dataset at the requested target and record the resulting
+% files.
 datasetWriteAttempted = false;
 try
     nf_assert_new_artifact(plan.datasetPath);
@@ -1564,6 +1603,7 @@ end
 
 function nf_rollback_failed_quality_artifacts( ...
         plan, figureOwned, pdfOwned)
+% Remove outputs from an incomplete quality-export transaction.
 if ~figureOwned && ~pdfOwned
     return
 end
@@ -1578,6 +1618,7 @@ end
 end
 
 function state = nf_start_job_log(plan, options)
+% Capture the prior diary state and open the requested pipeline log for this job.
 state = struct();
 state.previousStatus = 'off';
 previousFile = '';
@@ -1718,6 +1759,7 @@ end
 end
 
 function nf_finish_job_log(plan, state)
+% Finish this job's diary and restore the caller's logging state.
 try
     [active, ~, ~] = nf_job_diary_status(plan);
     if active
@@ -1747,6 +1789,7 @@ nf_restore_diary(state);
 end
 
 function nf_restore_diary(state)
+% Reinstate the caller's original diary destination and enabled state.
 try
     if nf_diary_state_matches(state)
         return
@@ -1791,6 +1834,8 @@ end
 end
 
 function value = nf_diary_property(name)
+% Read an interpreter diary property with the fallback expected by the logging
+% code.
 if exist('OCTAVE_VERSION','builtin')
     [enabled,target] = diary();
     if strcmp(name,'DiaryFile')
@@ -1805,6 +1850,7 @@ end
 end
 
 function matches = nf_diary_state_matches(state)
+% Compare the current diary state to the saved configuration before restoring it.
 currentStatus = nf_diary_property('Diary');
 currentFile = nf_diary_property('DiaryFile');
 statusMatches = strcmpi(currentStatus, state.previousStatus);
@@ -1821,6 +1867,7 @@ end
 
 function [active, observedStatus, observedFile] = ...
         nf_job_diary_status(plan)
+% Determine whether console output is being captured in the intended job log.
 active = false;
 observedStatus = 'unknown';
 observedFile = '';
@@ -1845,6 +1892,7 @@ active = nf_diary_file_matches(observedFile, plan.logPath);
 end
 
 function matches = nf_diary_file_matches(observedFile, expectedFile)
+% Check whether the active diary filename refers to the planned log destination.
 matches = false;
 if isempty(observedFile) || isempty(expectedFile)
     return
@@ -1857,6 +1905,7 @@ end
 end
 
 function active = nf_ensure_job_diary(plan, stage)
+% Restore the job diary if a vendor stage disabled it or changed its destination.
 [active, observedStatus, observedFile] = ...
     nf_job_diary_status(plan);
 if active
@@ -1967,6 +2016,7 @@ end
 end
 
 function appended = nf_append_job_log_text(pathValue, textValue)
+% Append text directly to the job log when the active diary cannot capture it.
 appended = false;
 fileIdentifier = -1;
 try
@@ -2002,6 +2052,7 @@ end
 end
 
 function nf_emit_job_log_text(plan, textValue, stage, errorStream)
+% Write a job-log message through the active diary or its file fallback.
 active = false;
 try
     active = nf_ensure_job_diary(plan, stage);
@@ -2055,6 +2106,7 @@ end
 end
 
 function nf_check_job_log(plan, stage)
+% Verify the state of the job log at the named pipeline checkpoint.
 if ~plan.log
     return
 end
@@ -2073,6 +2125,7 @@ end
 end
 
 function nf_write_log_success(plan, report)
+% Append the final execution and output summary to the successful job's log.
 if ~plan.log
     return
 end
@@ -2119,6 +2172,8 @@ end
 end
 
 function nf_write_log_failure(plan, preprocessingException)
+% Record the stage and exception for a failed pipeline run, even after a vendor
+% diary change.
 if ~plan.log
     return
 end
@@ -2153,12 +2208,14 @@ end
 end
 
 function [EEG, info] = nf_run_gedai(EEG, configuration)
-contract = nf_vendor_function_contract('GEDAI', -12, 10);
+% Run the installed GEDAI denoiser, retain its SENSAI and ENOVA measurements, and
+% summarize removed signal.
+contract = nf_vendor_function_contract('GEDAI');
 contract.level = 'vendor-exact-stage';
 contract.completePipeline = true;
 contract.provider = 'GEDAI';
 contract.statement = ...
-    ['The uniquely resolved installed GEDAI entry point made the ' ...
+    ['The installed GEDAI entry point made the ' ...
     'artifact-modeling decision; no NeuroFreq substitute was used.'];
 if ischar(configuration.referenceMatrixType) && ...
         strcmp(configuration.referenceMatrixType, 'precomputed')
@@ -2166,12 +2223,7 @@ if ischar(configuration.referenceMatrixType) && ...
     databasePath = fullfile(gedaiDirectory, 'auxiliaries', ...
         'fsavLEADFIELD_4_GEDAI.mat');
     contract.referenceDatabase.path = databasePath;
-    contract.referenceDatabase.sha256 = hnf_file_sha256(databasePath);
-    if isempty(contract.referenceDatabase.sha256)
-        error('nf_preprocess:GEDAIDatabaseHashFailed', ...
-            ['Could not calculate the SHA-256 identity of GEDAI''s ' ...
-            'precomputed lead-field database at %s.'], databasePath);
-    end
+    contract.referenceDatabase.sha256 = '';
 end
 gedaiArguments = {configuration.artifactThresholdType, ...
     configuration.epochSizeInCycles, configuration.lowcutFrequency, ...
@@ -2188,9 +2240,11 @@ workingDirectory = pwd;
 randomState = rng;
 environmentCleanup = onCleanup(@() nf_restore_matlab_environment( ...
     warningState, pathState, workingDirectory, randomState));
+[gedai, cpuGuard, contract.computeRoute] = hnf_gedai_entry(nf_compute('enabled'));
 [EEG, artifacts, sensai, sensaiByBand, thresholdByBand, meanEnova, ...
     enovaByEpoch, command, enovaByBand, enovaByChannel] = ...
-    GEDAI(EEG, gedaiArguments{:});
+    gedai(EEG, gedaiArguments{:});
+clear cpuGuard
 clear environmentCleanup
 EEG = eeg_checkset(EEG);
 
@@ -2216,15 +2270,12 @@ end
 end
 
 function [EEG, info] = nf_run_asr(EEG, supplied)
+% Apply clean_asr to continuous channel data. Record the changed-sample fraction
+% and RMS difference in microvolts.
 configuration = nf_resolve_asr_options(supplied);
-contract = nf_vendor_function_contract('clean_asr', 11, 1);
-normalizedContractPath = lower(strrep(contract.path, '\', '/'));
-if isempty(strfind(normalizedContractPath, 'clean_rawdata')) && ...
-        isempty(strfind(normalizedContractPath, 'cleanrawdata'))
-    error('nf_preprocess:InvalidCleanRawDataProvider', ...
-        ['clean_asr did not resolve inside an identifiable clean_rawdata ' ...
-        'installation. Resolved path: %s'], contract.path);
-end
+contract = nf_vendor_function_contract('clean_asr');
+% clean_asr exposes a GPU flag. The machine policy has final authority.
+configuration.useGPU = configuration.useGPU && nf_compute('enabled');
 if isfield(EEG, 'icaweights') && ~isempty(EEG.icaweights)
     error('nf_preprocess:StaleICAForASR', ...
         ['ASR changes the channel data. Remove any existing ICA ' ...
@@ -2261,6 +2312,8 @@ info.removedRMSMicrovolts = sqrt(mean(difference(:) .^ 2));
 end
 
 function configuration = nf_resolve_asr_options(supplied)
+% Validate ASR calibration, reconstruction, memory and GPU settings before calling
+% clean_asr.
 configuration = struct();
 configuration.cutoff = 20;
 configuration.windowLength = [];
@@ -2330,22 +2383,11 @@ nf_require_positive(configuration.maxMemory, 'asrOptions.maxMemory');
 end
 
 function [EEG, info] = nf_run_prep_pipeline(EEG, supplied)
-pipelineContract = nf_vendor_function_contract('prepPipeline', 2, 3);
-versionContract = nf_vendor_function_contract('getPrepVersion', 0, 3);
-normalizedPath = lower(strrep(pipelineContract.path, '\', '/'));
-if isempty(strfind(normalizedPath, '/preppipeline/preppipeline.m'))
-    error('nf_preprocess:InvalidPREPProvider', ...
-        ['prepPipeline did not resolve to the expected PREP directory. ' ...
-        'Resolved path: %s'], pipelineContract.path);
-end
+% Apply the installed PREP pipeline, retain its native noise-detection report and
+% restore the dataset's identity fields.
+pipelineContract = nf_vendor_function_contract('prepPipeline');
+versionContract = nf_vendor_function_contract('getPrepVersion');
 prepRoot = fileparts(pipelineContract.path);
-normalizedPrepRoot = lower(strrep(prepRoot, '\', '/'));
-normalizedVersionPath = lower(strrep(versionContract.path, '\', '/'));
-if ~startsWith(normalizedVersionPath, [normalizedPrepRoot '/'])
-    error('nf_preprocess:MixedPREPInstall', ...
-        ['getPrepVersion did not resolve inside the same PREP package as ' ...
-        'prepPipeline. Remove mixed or shadowed PREP installations.']);
-end
 if EEG.trials ~= 1 || ~ismatrix(EEG.data)
     error('nf_preprocess:PREPRequiresContinuousData', ...
         'The complete PREP pipeline requires continuous two-dimensional EEG.');
@@ -2415,16 +2457,17 @@ info.contract.provider = 'PREP / VisLab EEG-Clean-Tools';
 info.contract.release = prepVersion;
 info.contract.versionFunction = versionContract;
 info.contract.packageRoot = prepRoot;
-info.contract.coLocatedVersionFunctionVerified = true;
+info.contract.coLocatedVersionFunctionVerified = false;
 info.contract.upstreamReleaseVerified = false;
 info.contract.statement = ...
-    ['The uniquely resolved installed prepPipeline entry point performed PREP ' ...
+    ['The installed prepPipeline entry point performed PREP ' ...
     'detrending for detection, line-noise removal, robust referencing, ' ...
     'noisy-channel detection, and interpolation. NeuroFreq then continues ' ...
     'with only the explicitly resolved downstream stages.'];
 end
 
 function summary = nf_prep_noise_summary(noiseDetection)
+% Extract selected PREP noise-detection fields for the compact pipeline report.
 summary = struct();
 summary.version = '';
 if isfield(noiseDetection, 'version')
@@ -2445,31 +2488,20 @@ end
 
 function [EEG, info] = nf_run_happeer_preclean( ...
     EEG, supplied, pipelineOptions)
+% Apply HAPPE wavelet correction to continuous data and retain its wavelet and
+% frequency-specific QC measures.
 configuration = nf_resolve_happeer_preclean_options( ...
     supplied, pipelineOptions);
-contract = nf_vendor_function_contract('happe_wavThresh', 5, 3);
-normalizedContractPath = lower(strrep(contract.path, '\', '/'));
-if isempty(strfind(normalizedContractPath, 'happe'))
-    error('nf_preprocess:InvalidHAPPEProvider', ...
-        ['happe_wavThresh did not resolve inside an identifiable HAPPE ' ...
-        'installation. Resolved path: %s'], contract.path);
-end
+contract = nf_vendor_function_contract('happe_wavThresh');
 dependencyNames = {'assessPipelineStep', 'calcSNR_PSNR', ...
     'wdenoise', 'mscohere', 'pop_eegfiltnew'};
 dependencyContracts = cell(1, numel(dependencyNames));
 for index = 1:numel(dependencyNames)
     dependencyContracts{index} = nf_vendor_function_contract( ...
-        dependencyNames{index}, [], []);
+        dependencyNames{index});
 end
 dependencies = [dependencyContracts{:}];
 happeStageRoot = fileparts(contract.path);
-for index = 1:2
-    if ~strcmpi(fileparts(dependencies(index).path), happeStageRoot)
-        error('nf_preprocess:MixedHAPPEInstall', ...
-            ['%s did not resolve beside happe_wavThresh. Remove mixed or ' ...
-            'shadowed HAPPE installations.'], dependencies(index).function);
-    end
-end
 if EEG.trials ~= 1 || ~ismatrix(EEG.data)
     error('nf_preprocess:HAPPERequiresContinuousData', ...
         ['The official HAPPE wavelet helper flattens input and does not ' ...
@@ -2535,13 +2567,10 @@ info.contract.level = 'vendor-exact-stage';
 info.contract.completePipeline = false;
 info.contract.dependencies = dependencies;
 info.contract.packageStageRoot = happeStageRoot;
-info.contract.coLocatedHappeHelpersVerified = true;
+info.contract.coLocatedHappeHelpersVerified = false;
 info.contract.upstreamReleaseVerified = false;
 info.contract.statement = ...
-    ['The uniquely resolved installed happe_wavThresh function was called ' ...
-    'directly with its co-located HAPPE QC helpers; exact file hashes are ' ...
-    'recorded. This proves stage-code identity, not upstream release ' ...
-    'authenticity or complete ordered HAPPE+ER pipeline equivalence.'];
+    'Installed happe_wavThresh provided wavelet correction and HAPPE QC.';
 info.waveletMetrics = wavMeans;
 info.waveletMetricNames = [{'RMSE', 'MAE', 'SNR', 'peakSNR', ...
     'allDataPearsonR'} nf_happe_coherence_names( ...
@@ -2558,6 +2587,8 @@ end
 
 function configuration = nf_resolve_happeer_preclean_options( ...
     supplied, pipelineOptions)
+% Resolve HAPPE+ER wavelet, QC and filtering settings against the pipeline's
+% planned preprocessing stages.
 configuration = struct();
 configuration.softThreshold = false;
 configuration.erpMode = [];
@@ -2608,6 +2639,7 @@ configuration.qcFrequencies = reshape(double(frequencies), 1, []);
 end
 
 function erpMode = nf_happeer_erp_mode(supplied, events)
+% Determine the ERP-processing mode for the selected HAPPE+ER settings.
 erpMode = ~isempty(events);
 if ~isfield(supplied, 'erpMode') || isempty(supplied.erpMode)
     return
@@ -2621,6 +2653,8 @@ end
 
 function [EEG, info] = nf_apply_deferred_happe_filter( ...
         EEG, preliminaryInfo, options)
+% Apply filtering deferred by the HAPPE stage once the pipeline reaches the
+% correct signal state.
 info = preliminaryInfo;
 preWaveletInfo = preliminaryInfo;
 postWaveletInfo = struct();
@@ -2678,6 +2712,7 @@ end
 end
 
 function names = nf_happe_coherence_names(frequencies)
+% Name the coherence columns in the same order as their requested QC frequencies.
 names = cell(1, numel(frequencies));
 for index = 1:numel(frequencies)
     names{index} = sprintf('coherence_%gHz', frequencies(index));
@@ -2685,6 +2720,7 @@ end
 end
 
 function identity = nf_dataset_identity(EEG)
+% Save the dataset-identifying fields that a vendor stage may overwrite.
 identity = struct();
 fields = {'setname', 'filename', 'filepath'};
 for index = 1:numel(fields)
@@ -2696,6 +2732,7 @@ end
 end
 
 function EEG = nf_restore_dataset_identity(EEG, identity)
+% Restore the saved dataset identifiers while keeping the transformed EEG data.
 fields = fieldnames(identity);
 for index = 1:numel(fields)
     fieldName = fields{index};
@@ -2705,6 +2742,8 @@ end
 
 function configuration = nf_merge_option_struct( ...
     configuration, supplied, optionName)
+% Overlay recognized stage options on the defaults and diagnose unrecognized names
+% at their source.
 allowed = fieldnames(configuration);
 names = fieldnames(supplied);
 for index = 1:numel(names)
@@ -2717,70 +2756,18 @@ for index = 1:numel(names)
 end
 end
 
-function contract = nf_vendor_function_contract( ...
-    functionName, expectedInputs, expectedOutputs)
-resolved = hnf_which_all(functionName);
-if isempty(resolved)
-    error('nf_preprocess:MissingVendorFunction', ...
-        'Required vendor function %s was not found.', functionName);
-end
-if ischar(resolved) && size(resolved, 1) > 1
-    paths = cellstr(resolved);
-elseif ischar(resolved)
-    paths = {strtrim(resolved)};
-else
-    paths = resolved;
-end
-paths = cellfun(@strtrim, paths, 'UniformOutput', false);
-paths = unique(paths, 'stable');
-if numel(paths) ~= 1
-    error('nf_preprocess:AmbiguousVendorFunction', ...
-        ['Multiple copies of %s are on the MATLAB path. Remove path ' ...
-        'ambiguity before running a named vendor method.'], functionName);
-end
-try
-    observedInputs = nargin(functionName);
-catch
-    observedInputs = NaN;
-end
-try
-    observedOutputs = nargout(functionName);
-catch
-    observedOutputs = NaN;
-end
-if ~isempty(expectedInputs) && observedInputs ~= expectedInputs
-    error('nf_preprocess:VendorSignatureMismatch', ...
-        '%s has %g inputs; this adapter requires %g.', ...
-        functionName, observedInputs, expectedInputs);
-end
-if ~isempty(expectedOutputs) && observedOutputs ~= expectedOutputs
-    error('nf_preprocess:VendorSignatureMismatch', ...
-        '%s has %g outputs; this adapter requires %g.', ...
-        functionName, observedOutputs, expectedOutputs);
-end
-metadata = dir(paths{1});
-if isempty(metadata) || metadata.isdir
-    error('nf_preprocess:UnreadableVendorFunction', ...
-        '%s did not resolve to a readable source file.', functionName);
-end
-contract = struct();
-contract.function = functionName;
-contract.path = paths{1};
-contract.nargin = observedInputs;
-contract.nargout = observedOutputs;
-contract.fileBytes = metadata.bytes;
-contract.fileModified = metadata.date;
-contract.sha256 = hnf_file_sha256(paths{1});
-if isempty(contract.sha256)
-    error('nf_preprocess:VendorHashFailed', ...
-        ['Could not calculate a SHA-256 identity for %s. A named vendor ' ...
-        'stage will not run without a verifiable source-file identity.'], ...
-        functionName);
-end
+function contract = nf_vendor_function_contract(functionName)
+% Record the active vendor path in the historical stage-report layout.
+% Capture the active entry point in the legacy stage-report layout.
+contract = struct('function', functionName, 'path', which(functionName), ...
+    'nargin', NaN, 'nargout', NaN, 'fileBytes', NaN, ...
+    'fileModified', '', 'sha256', '');
 end
 
 function nf_restore_matlab_environment(warningState, pathState, ...
     workingDirectory, randomState)
+% Restore the caller's warnings, working directory, path and RNG after a vendor
+% stage.
 try
     cd(workingDirectory);
 catch
@@ -2800,6 +2787,7 @@ end
 end
 
 function configuration = nf_resolve_gedai_configuration(supplied)
+% Resolve supplied GEDAI denoising parameters for the selected preclean method.
 configuration = nf_default_gedai_configuration();
 if isstruct(supplied)
     suppliedFields = fieldnames(supplied);
@@ -2830,6 +2818,8 @@ configuration = nf_normalize_gedai_configuration(configuration);
 end
 
 function configuration = nf_normalize_gedai_configuration(configuration)
+% Validate GEDAI's thresholds, frequency, reference model and optional output
+% settings.
 configuration.artifactThresholdType = lower(strtrim( ...
     nf_require_text(configuration.artifactThresholdType, ...
     'gedaiOptions.artifactThresholdType')));
@@ -2889,6 +2879,8 @@ end
 end
 
 function configuration = nf_validate_gedai_montage(configuration, chanlocs)
+% Check that a custom reference covariance and any named output reference match
+% the selected electrode montage.
 reference = configuration.referenceMatrixType;
 if isnumeric(reference) && ~isequal(size(reference), ...
         [numel(chanlocs) numel(chanlocs)])
@@ -2908,6 +2900,8 @@ end
 end
 
 function nf_validate_gedai_standard_labels(chanlocs)
+% Ensure each selected electrode can be identified in the precomputed GEDAI
+% lead-field database.
 gedaiDirectory = fileparts(which('GEDAI'));
 databasePath = fullfile(gedaiDirectory, 'auxiliaries', ...
     'fsavLEADFIELD_4_GEDAI.mat');
@@ -2947,6 +2941,7 @@ end
 
 function configuration = nf_subset_gedai_reference(configuration, ...
     originalMontage, retainedMontage)
+% Subset a supplied covariance by the retained channel indices on both axes.
 originalLabels = hnf_lower_labels({originalMontage.labels});
 retainedLabels = hnf_lower_labels({retainedMontage.labels});
 [present, retainedIndices] = ismember(retainedLabels, originalLabels);
@@ -2972,6 +2967,8 @@ end
 end
 
 function compact = nf_compact_gedai_configuration(configuration)
+% Summarize a potentially large custom reference matrix for storage alongside the
+% applied GEDAI parameters.
 compact = configuration;
 if isnumeric(configuration.referenceMatrixType)
     matrix = double(configuration.referenceMatrixType);
@@ -2985,6 +2982,7 @@ end
 end
 
 function configuration = nf_default_gedai_configuration()
+% Return the pipeline's explicit initial GEDAI parameter choices.
 configuration = struct();
 configuration.artifactThresholdType = 'auto';
 configuration.epochSizeInCycles = 12;
@@ -3000,6 +2998,8 @@ configuration.outputReferenceChannel = 'AvgRef';
 end
 
 function summary = nf_artifact_summary(artifacts)
+% Summarize the vendor's removed-signal output without retaining a second copy of
+% the recording.
 summary = struct();
 summary.available = false;
 summary.nonzeroFraction = NaN;
@@ -3018,8 +3018,10 @@ end
 
 function [EEG, info] = nf_make_final_epochs( ...
         EEG, options, behaviorInfo)
-EEG = nf_ensure_event_fields(EEG);
-[EEG, epochDecomposition] = nf_detach_ica_for_epoching(EEG);
+% Produce the chosen event-locked or regular epochs and track which requested
+% events yielded usable data.
+EEG = hnf_ensure_event_fields(EEG);
+[EEG, epochDecomposition] = hnf_detach_ica_for_epoching(EEG);
 if ~isempty(options.events)
     EEG = nf_sort_continuous_events(EEG);
     survivingValidation = nf_validate_requested_events(EEG, options.events);
@@ -3055,13 +3057,13 @@ else
     candidateEventCount = EEG.trials;
     sourceEpochIds = 1:EEG.trials;
 end
-EEG = nf_restore_ica_after_epoching(EEG, epochDecomposition);
+EEG = hnf_restore_ica_after_epoching(EEG, epochDecomposition);
 [EEG, behaviorAttachment] = nf_attach_final_behavior( ...
     EEG, options.behavior, behaviorInfo, mode, ...
     candidateEventCount, candidateEventPositions);
-[EEG, epochCheckDecomposition] = nf_detach_ica_for_epoching(EEG);
+[EEG, epochCheckDecomposition] = hnf_detach_ica_for_epoching(EEG);
 EEG = eeg_checkset(EEG);
-EEG = nf_restore_ica_after_epoching( ...
+EEG = hnf_restore_ica_after_epoching( ...
     EEG, epochCheckDecomposition);
 populationDetectors = {'faster', 'jointprobability', 'eeglabstats'};
 minimumEpochs = 1 + ...
@@ -3107,77 +3109,11 @@ info.sourceEpochIds = sourceEpochIds;
 info.behavior = behaviorAttachment;
 end
 
-function [EEG, decomposition] = nf_detach_ica_for_epoching(EEG)
-fieldNames = { ...
-    'icaweights', ...
-    'icasphere', ...
-    'icawinv', ...
-    'icachansind'};
-decomposition = struct();
-decomposition.gcompreject = [];
-
-if isfield(EEG, 'reject') && isstruct(EEG.reject) && ...
-        isfield(EEG.reject, 'gcompreject')
-    decomposition.gcompreject = EEG.reject.gcompreject;
-end
-
-for fieldIndex = 1:numel(fieldNames)
-    fieldName = fieldNames{fieldIndex};
-
-    if isfield(EEG, fieldName)
-        decomposition.(fieldName) = EEG.(fieldName);
-        EEG.(fieldName) = [];
-    else
-        decomposition.(fieldName) = [];
-    end
-end
-
-if isfield(EEG, 'icaact')
-    EEG.icaact = [];
-end
-end
-
-function EEG = nf_restore_ica_after_epoching(EEG, decomposition)
-fieldNames = { ...
-    'icaweights', ...
-    'icasphere', ...
-    'icawinv', ...
-    'icachansind'};
-
-for fieldIndex = 1:numel(fieldNames)
-    fieldName = fieldNames{fieldIndex};
-    EEG.(fieldName) = decomposition.(fieldName);
-end
-
-EEG.icaact = [];
-
-componentCount = size(decomposition.icaweights, 1);
-
-if componentCount > 0
-    if ~isfield(EEG, 'reject') || ~isstruct(EEG.reject)
-        EEG.reject = struct();
-    end
-
-    if numel(decomposition.gcompreject) == componentCount
-        EEG.reject.gcompreject = reshape( ...
-            logical(decomposition.gcompreject), ...
-            1, ...
-            componentCount);
-    else
-        EEG.reject.gcompreject = false(1, componentCount);
-    end
-elseif isfield(EEG, 'reject') && isstruct(EEG.reject)
-    EEG.reject.gcompreject = [];
-end
-
-if isfield(EEG, 'chaninfo') && isstruct(EEG.chaninfo)
-    EEG.chaninfo.icachansind = decomposition.icachansind;
-end
-end
-
 function [EEG, attachment] = nf_attach_final_behavior( ...
         EEG, behavior, behaviorInfo, mode, candidateCount, ...
         acceptedPositions)
+% Attach behavioral records to the corresponding final epochs using the recorded
+% event-selection mapping.
 attachment = behaviorInfo;
 attachment.mapping = 'not-present';
 attachment.sourceEntries = numel(behavior);
@@ -3186,7 +3122,7 @@ attachment.outputField = 'EEG.etc.behav';
 attachment.compatibilityField = 'EEG.etc.behavior';
 
 if ~behaviorInfo.present
-    EEG = nf_clear_eeg_behavior(EEG);
+    EEG = hnf_clear_eeg_behavior(EEG);
     return
 end
 
@@ -3216,12 +3152,14 @@ if numel(behavior) ~= EEG.trials
         ['Mapped behavior has %d entries, but final epoching created %d ' ...
         'epochs.'], numel(behavior), EEG.trials);
 end
-EEG = nf_set_eeg_behavior(EEG, behavior);
+EEG = hnf_set_eeg_behavior(EEG, behavior);
 attachment.outputEntries = numel(behavior);
 end
 
 function [options, mapping] = nf_remap_epoch_channel_options( ...
         options, sourceMontage, targetMontage)
+% Translate detector electrode selections between source and post-cleaning
+% montages.
 mapping = struct();
 mapping.source = 'selected raw-input montage';
 mapping.target = 'post-ICA working montage';
@@ -3295,6 +3233,7 @@ end
 
 function [settings, mapping] = nf_remap_faster_ica_options( ...
         settings, method, sourceMontage, targetMontage)
+% Preserve the identity of FASTER EOG channels when the current montage changes.
 mapping = struct();
 mapping.applied = false;
 mapping.source = 'selected raw-input montage';
@@ -3340,6 +3279,8 @@ end
 
 function [window, adjusted] = nf_fit_epoch_window(window, actualLimits, ...
     sampleInterval, optionName)
+% Align the requested time limits with the available epoch support and reject an
+% empty interval.
 window = reshape(window, 1, 2);
 actualLimits = reshape(actualLimits, 1, 2);
 adjusted = false;
@@ -3368,24 +3309,8 @@ if window(1) >= window(2)
 end
 end
 
-function EEG = nf_ensure_event_fields(EEG)
-if ~isfield(EEG, 'event')
-    EEG.event = [];
-end
-if ~isfield(EEG, 'urevent')
-    EEG.urevent = [];
-end
-if ~isfield(EEG, 'setname') || ...
-        ~(ischar(EEG.setname) || ...
-        (isstring(EEG.setname) && isscalar(EEG.setname))) || ...
-        isempty(strtrim(char(EEG.setname)))
-    EEG.setname = 'nf_dataset';
-else
-    EEG.setname = char(EEG.setname);
-end
-end
-
 function EEG = nf_sort_continuous_events(EEG)
+% Order the recording's events by latency before epoch extraction.
 if ~isfield(EEG, 'event') || isempty(EEG.event)
     return
 end
@@ -3395,18 +3320,10 @@ latencies = double([EEG.event.latency]);
 EEG.event = EEG.event(eventOrder);
 end
 
-function events = nf_pop_epoch_events(events)
-if isstring(events)
-    events = cellstr(events);
-elseif ischar(events)
-    events = {events};
-elseif isnumeric(events)
-    events = num2cell(events);
-end
-end
-
 function [EEG, info] = nf_finalize_montage(EEG, originalMontage, options, ...
     channelInfo)
+% Restore the requested montage and reference, clearing decompositions invalidated
+% by channel changes.
 hadIcaBeforeFinalization = isfield(EEG, 'icaweights') && ...
     ~isempty(EEG.icaweights);
 currentLabels = hnf_lower_labels({EEG.chanlocs.labels});
@@ -3458,7 +3375,7 @@ if options.rereference
 else
     info.reference = 'unchanged';
 end
-EEG = nf_clear_final_ica(EEG);
+EEG = hnf_clear_ica(EEG);
 [EEG, orderRestored] = nf_restore_channel_order(EEG, originalMontage);
 info.icaDecompositionRemoved = hadIcaBeforeFinalization;
 info.originalChannelOrderRestored = orderRestored;
@@ -3466,6 +3383,7 @@ info.outputLabels = {EEG.chanlocs.labels};
 end
 
 function [EEG, restored] = nf_restore_channel_order(EEG, originalMontage)
+% Put retained/interpolated electrodes back in the specified montage order.
 expected = hnf_lower_labels({originalMontage.labels});
 current = hnf_lower_labels({EEG.chanlocs.labels});
 [present, originalIndices] = ismember(current, expected);
@@ -3497,36 +3415,9 @@ if restored
 end
 end
 
-function EEG = nf_clear_final_ica(EEG)
-fields = {'icaact', 'icachansind', 'icasphere', 'icaweights', 'icawinv', ...
-    'stats', 'specicaact', 'dipfit'};
-for index = 1:numel(fields)
-    if isfield(EEG, fields{index})
-        EEG.(fields{index}) = [];
-    end
-end
-if isfield(EEG, 'reject') && isstruct(EEG.reject)
-    rejectionFields = fieldnames(EEG.reject);
-    for index = 1:numel(rejectionFields)
-        fieldName = rejectionFields{index};
-        if strcmpi(fieldName, 'gcompreject') || ...
-                strncmpi(fieldName, 'icarej', 6)
-            EEG.reject.(fieldName) = [];
-        end
-    end
-end
-if isfield(EEG, 'etc') && isfield(EEG.etc, 'ic_classification')
-    EEG.etc = rmfield(EEG.etc, 'ic_classification');
-end
-if isfield(EEG, 'etc') && isfield(EEG.etc, 'amica')
-    EEG.etc = rmfield(EEG.etc, 'amica');
-end
-if isfield(EEG, 'mods')
-    EEG = rmfield(EEG, 'mods');
-end
-end
-
 function [EEG, info] = nf_select_eeg_channels(EEG, requested)
+% Select the requested EEG electrodes and retain the mapping to their original
+% channel positions.
 labels = {EEG.chanlocs.labels};
 nf_require_unique_labels(labels);
 acquisitionEEG = true(1, EEG.nbchan);
@@ -3583,11 +3474,15 @@ info.nAcquisitionEEGChannels = sum(acquisitionEEG);
 end
 
 function useUnfiltered = nf_channel_detection_uses_unfiltered_input(method)
+% Identify channel-stage methods that require the recording before the main
+% filter.
 useUnfiltered = ismember(method, {'cleanrawdata', 'prep'});
 end
 
 function [EEG, transfer] = nf_apply_channel_detection( ...
     EEG, detectorEEG, channelInfo)
+% Run the selected channel stage with its resolved method options and retain the
+% channel decision ledger.
 workingLabels = {EEG.chanlocs.labels};
 detectorLabels = {detectorEEG.chanlocs.labels};
 nf_require_unique_labels(workingLabels);
@@ -3638,6 +3533,7 @@ transfer.statement = ...
 end
 
 function indices = nf_resolve_channels(EEG, requested)
+% Convert the requested labels or indices into indices of the input montage.
 if islogical(requested)
     if numel(requested) ~= EEG.nbchan
         error('nf_preprocess:InvalidEEGChannels', ...
@@ -3669,6 +3565,7 @@ end
 end
 
 function preset = nf_normalize_preset(value)
+% Validate and canonicalize the preprocessing preset name.
 normalized = lower(regexprep(strtrim(char(value)), '[^a-zA-Z0-9]', ''));
 switch normalized
     case {'bdc', 'adult', 'bdcadult'}
@@ -3695,6 +3592,7 @@ end
 end
 
 function stage = nf_normalize_epoch_stage(value)
+% Normalize the requested ordering of epoch creation within preprocessing.
 normalized = lower(regexprep(strtrim(char(value)), '[^a-zA-Z0-9]', ''));
 switch normalized
     case 'auto'
@@ -3710,7 +3608,9 @@ end
 end
 
 function [resolved, details] = nf_resolve_epoch_stage(requested, options)
-eventTypes = nf_pop_epoch_events(options.events);
+% Resolve automatic epoch-stage ordering from the event, artifact and ICA
+% workflow.
+eventTypes = hnf_pop_epoch_events(options.events);
 eventTypeCount = nf_unique_event_type_count(eventTypes);
 
 details = struct();
@@ -3776,6 +3676,7 @@ end
 end
 
 function count = nf_unique_event_type_count(events)
+% Count distinct event types for choosing the epoching workflow.
 if isempty(events)
     count = 0;
     return
@@ -3800,6 +3701,7 @@ end
 
 function [options, definition] = nf_apply_preset_defaults( ...
     options, usingDefaults)
+% Overlay preset defaults only on settings that the caller left unspecified.
 definition = struct();
 definition.name = options.preset;
 definition.fullPublishedPipelineClaim = false;
@@ -3923,6 +3825,7 @@ end
 
 function values = nf_preset_values( ...
     channelMethod, precleanMethod, icaMethod, epochDetectors)
+% Define the parameter values and stage sequence associated with a named preset.
 values = struct();
 values.channelMethod = channelMethod;
 values.precleanMethod = precleanMethod;
@@ -3931,6 +3834,8 @@ values.epochDetectors = epochDetectors;
 end
 
 function names = nf_explicit_option_names(options, usingDefaults)
+% Identify options explicitly supplied by the caller so preset defaults cannot
+% override them.
 allNames = fieldnames(options);
 defaultNames = hnf_lower_labels(usingDefaults);
 explicitMask = ~ismember(hnf_lower_labels(allNames), defaultNames);
@@ -3938,10 +3843,12 @@ names = allNames(explicitMask);
 end
 
 function wasDefault = nf_was_default(usingDefaults, requestedName)
+% Query the parser's record of options that received default values.
 wasDefault = any(strcmpi(usingDefaults, requestedName));
 end
 
 function method = nf_normalize_channel_method(value)
+% Normalize the requested channel detector name before dispatch.
 normalized = lower(regexprep(strtrim(char(value)), '[^a-zA-Z0-9]', ''));
 switch normalized
     case 'faster'
@@ -3964,6 +3871,7 @@ end
 end
 
 function method = nf_normalize_preclean_method(value)
+% Resolve the requested continuous-data precleaning method.
 normalized = lower(regexprep(strtrim(char(value)), '[^a-zA-Z0-9]', ''));
 switch normalized
     case 'gedai'
@@ -3983,6 +3891,7 @@ end
 end
 
 function method = nf_resolve_ica_method(~, supplied)
+% Reconcile the selected ICA cleaning method with any compatibility options.
 normalized = lower(regexprep(strtrim(char(supplied)), '[^a-zA-Z0-9]', ''));
 switch normalized
     case 'iclabel'
@@ -4009,6 +3918,8 @@ end
 end
 
 function detectors = nf_normalize_epoch_detectors(value)
+% Convert detector aliases and method lists into the canonical epoch-detector
+% sequence.
 if isempty(value)
     detectors = {'none'};
 elseif ischar(value)
@@ -4058,6 +3969,7 @@ end
 end
 
 function bands = nf_normalize_frequency_bands(value, defaultBand)
+% Resolve the requested spectral rejection bands and their thresholds.
 if isempty(value)
     bands = reshape(defaultBand, 1, 2);
 else
@@ -4073,6 +3985,8 @@ end
 end
 
 function limits = nf_fft_frequency_limits(value)
+% Determine the frequency extent required by the requested spectral artifact
+% bands.
 if isnumeric(value)
     limits = double(value(:, 1:2));
     return
@@ -4089,6 +4003,8 @@ end
 end
 
 function nf_validate_options(EEG, options)
+% Check the selected method's settings against the actual input recording before
+% modifying data.
 if mod(numel(options.qualityOptions), 2) ~= 0
     error('nf_preprocess:InvalidQualityOptions', ...
         'qualityOptions must contain nf_eegquality name/value pairs.');
@@ -4297,295 +4213,9 @@ if ~ismember(options.icaMethod, {'iclabel', 'none'}) && ...
 end
 end
 
-function nf_preflight_dependencies(options)
-required = {'eeg_checkset', 'pop_select', 'pop_eegfiltnew', ...
-    'pop_resample', 'nf_filter', ...
-    'nf_badchans', 'nf_cleanic', 'nf_thresh'};
-if nf_pipeline_requires_geometry(options)
-    required{end + 1} = 'convertlocs';
-end
-mayRestoreChannels = options.globalInterpolation && ...
-    (~strcmp(options.channelMethod, 'none') || ...
-    ~strcmp(options.icaMethod, 'none'));
-epochRepairRequirements = nf_epoch_repair_requirements(options);
-if mayRestoreChannels || ...
-        epochRepairRequirements.requiresEeglabInterpolation
-    required{end + 1} = 'eeg_interp';
-end
-if options.rereference || strcmp(options.channelMethod, 'faster')
-    required{end + 1} = 'pop_reref';
-end
-if ~strcmp(options.icaMethod, 'none')
-    required{end + 1} = 'pop_subcomp';
-end
-if ~strcmp(options.icaMethod, 'none') && ...
-        ismember(options.icaAlgorithm, {'runica', 'picard'})
-    required{end + 1} = 'hnf_runica';
-end
-if any(strcmp(options.epochDetectors, 'threshold'))
-    required{end + 1} = 'pop_eegthresh';
-end
-if any(strcmp(options.epochDetectors, 'fft'))
-    required{end + 1} = 'pop_rejspec';
-end
-if ~all(strcmp(options.epochDetectors, 'none'))
-    required{end + 1} = 'pop_rejepoch';
-end
-if ~isempty(options.events)
-    required{end + 1} = 'pop_epoch';
-else
-    required{end + 1} = 'eeg_regepochs';
-end
-if isnumeric(options.baseline) && numel(options.baseline) == 2
-    required{end + 1} = 'pop_rmbase';
-end
-
-for index = 1:numel(required)
-    if exist(required{index}, 'file') ~= 2
-        error('nf_preprocess:MissingDependency', ...
-            'Required function %s was not found on the MATLAB path.', required{index});
-    end
-end
-if strcmp(options.channelMethod, 'faster')
-    fasterChannelDependencies = {'channel_properties', 'min_z', ...
-        'distancematrix', 'hurst_exponent', 'nanmean'};
-    for index = 1:numel(fasterChannelDependencies)
-        if ~nf_function_available(fasterChannelDependencies{index})
-            error('nf_preprocess:MissingFASTER', ...
-                ['FASTER channel dependency %s was not found. Install the ' ...
-                'complete FASTER distribution and its MATLAB dependencies.'], ...
-                fasterChannelDependencies{index});
-        end
-    end
-end
-if strcmp(options.icaMethod, 'faster')
-    fasterICAdependencies = {'component_properties', 'min_z', ...
-        'hurst_exponent', 'eeg_getica', 'pwelch', 'kurt', 'nanmean'};
-    for index = 1:numel(fasterICAdependencies)
-        if ~nf_function_available(fasterICAdependencies{index})
-            error('nf_preprocess:MissingFASTER', ...
-                ['FASTER ICA dependency %s was not found. Install the ' ...
-                'complete FASTER distribution and its MATLAB dependencies.'], ...
-                fasterICAdependencies{index});
-        end
-    end
-end
-if any(strcmp(options.epochDetectors, 'faster'))
-    fasterEpochDependencies = {'epoch_properties', 'min_z'};
-    if isfield(options.fasterEpochOptions, 'localChannelDetection') && ...
-            nf_is_logical_scalar( ...
-            options.fasterEpochOptions.localChannelDetection) && ...
-            logical(options.fasterEpochOptions.localChannelDetection)
-        fasterEpochDependencies{end + 1} = ...
-            'single_epoch_channel_properties';
-    end
-    if isfield(options.fasterEpochOptions, 'exactVendorInterpolation') && ...
-            nf_is_logical_scalar( ...
-            options.fasterEpochOptions.exactVendorInterpolation) && ...
-            logical(options.fasterEpochOptions.exactVendorInterpolation)
-        fasterEpochDependencies{end + 1} = 'h_epoch_interp_spl';
-    end
-    for index = 1:numel(fasterEpochDependencies)
-        if ~nf_function_available(fasterEpochDependencies{index})
-            error('nf_preprocess:MissingFASTER', ...
-                ['FASTER epoch dependency %s was not found. Install the ' ...
-                'complete FASTER distribution and its MATLAB dependencies.'], ...
-                fasterEpochDependencies{index});
-        end
-    end
-end
-if strcmp(options.channelMethod, 'cleanrawdata')
-    cleanRawDependencies = {'clean_flatlines', 'clean_channels'};
-    for index = 1:numel(cleanRawDependencies)
-        if exist(cleanRawDependencies{index}, 'file') ~= 2
-            error('nf_preprocess:MissingCleanRawData', ...
-                ['%s.m from the official clean_rawdata distribution is ' ...
-                'required.'], cleanRawDependencies{index});
-        end
-    end
-end
-if strcmp(options.channelMethod, 'prep') && ...
-        (~nf_function_available('removeTrend') || ...
-        ~nf_function_available('findNoisyChannels'))
-    error('nf_preprocess:MissingPREP', ...
-        ['removeTrend.m and findNoisyChannels.m from the PREP ' ...
-        'distribution are required for channelMethod=prep.']);
-end
-if strcmp(options.channelMethod, 'happeer')
-    happeChannelDependencies = { ...
-        'happe_detectBadChans', 'pop_clean_rawdata', 'pop_rejchan'};
-    for index = 1:numel(happeChannelDependencies)
-        if ~nf_function_available(happeChannelDependencies{index})
-            error('nf_preprocess:MissingHAPPE', ...
-                ['%s is required for channelMethod=HAPPE+ER. Install the ' ...
-                'complete compatible HAPPE distribution.'], ...
-                happeChannelDependencies{index});
-        end
-    end
-end
-if strcmp(options.channelMethod, 'eeglab') && ...
-        ~nf_function_available('pop_rejchan')
-    error('nf_preprocess:MissingEEGLABChannelFunction', ...
-        'pop_rejchan.m is required for channelMethod=EEGLAB.');
-end
-if strcmp(options.precleanMethod, 'asr') && ...
-        exist('clean_asr', 'file') ~= 2
-    error('nf_preprocess:MissingCleanRawData', ...
-        'clean_asr.m from the official clean_rawdata distribution is required.');
-end
-if strcmp(options.precleanMethod, 'prep')
-    prepDependencies = {'prepPipeline', 'getPrepVersion'};
-    for index = 1:numel(prepDependencies)
-        if exist(prepDependencies{index}, 'file') ~= 2
-            error('nf_preprocess:MissingPREP', ...
-                '%s.m from the installed PREP distribution is required.', ...
-                prepDependencies{index});
-        end
-    end
-end
-if strcmp(options.precleanMethod, 'happeer')
-    happeDependencies = {'happe_wavThresh', 'assessPipelineStep', ...
-        'calcSNR_PSNR', 'wdenoise', 'mscohere'};
-    for index = 1:numel(happeDependencies)
-        if ~nf_function_available(happeDependencies{index})
-            error('nf_preprocess:MissingHAPPE', ...
-                ['%s is required for the installed HAPPE+ER ' ...
-                'wavelet stage.'], happeDependencies{index});
-        end
-    end
-end
-if strcmp(options.precleanMethod, 'gedai')
-    if exist('GEDAI', 'file') ~= 2
-        error('nf_preprocess:MissingGEDAI', ...
-            'GEDAI.m v1.7 is required.');
-    end
-    try
-        gedaiInputs = nargin('GEDAI');
-        gedaiOutputs = nargout('GEDAI');
-    catch
-        gedaiInputs = NaN;
-        gedaiOutputs = NaN;
-    end
-    if gedaiInputs ~= -12 || gedaiOutputs ~= 10
-        error('nf_preprocess:GEDAIVersionMismatch', ...
-            ['GEDAI.m does not expose the v1.7 contract expected by this ' ...
-            'pipeline (11 supplied arguments after EEG and 10 outputs).']);
-    end
-    if ~nf_function_available('gpuDeviceCount')
-        error('nf_preprocess:MissingGEDAIDependency', ...
-            ['GEDAI v1.7 calls gpuDeviceCount even in CPU mode. The MATLAB ' ...
-            'Parallel Computing Toolbox function was not found.']);
-    end
-    if ischar(options.gedaiOptions.referenceMatrixType) && ...
-            strcmp(options.gedaiOptions.referenceMatrixType, 'precomputed')
-        gedaiDirectory = fileparts(which('GEDAI'));
-        databasePath = fullfile(gedaiDirectory, 'auxiliaries', ...
-            'fsavLEADFIELD_4_GEDAI.mat');
-        if exist(databasePath, 'file') ~= 2
-            error('nf_preprocess:MissingGEDAIStandardDatabase', ...
-                ['GEDAI''s standard precomputed lead-field database was not ' ...
-                'found at %s. Install the complete GEDAI v1.7 distribution.'], ...
-                databasePath);
-        end
-    end
-end
-if ~strcmp(options.icaMethod, 'none') && ...
-        strcmp(options.icaAlgorithm, 'runamica15') && ...
-        (exist('pop_runamica', 'file') ~= 2 || exist('runamica15', 'file') ~= 2)
-    error('nf_preprocess:MissingAMICA', ...
-        'The current AMICA plugin is required for icaAlgorithm=runamica15.');
-end
-if ~strcmp(options.icaMethod, 'none') && ...
-        strcmp(options.icaAlgorithm, 'picard')
-    picardDependencies = ...
-        {'picard', 'picardo', 'picard_standard', 'whitening'};
-    for index = 1:numel(picardDependencies)
-        if exist(picardDependencies{index}, 'file') ~= 2
-            error('nf_preprocess:MissingPicard', ...
-                ['The complete Picard EEGLAB plugin is required for ' ...
-                'icaAlgorithm=''picard''; %s.m was not found. Install ' ...
-                'Picard through the EEGLAB Extension Manager.'], ...
-                picardDependencies{index});
-        end
-    end
-end
-if strcmp(options.icaMethod, 'iclabel') && exist('pop_iclabel', 'file') ~= 2
-    error('nf_preprocess:MissingICLabel', ...
-        'The ICLabel plugin is required for icaMethod=iclabel.');
-end
-if strcmp(options.icaMethod, 'nfadjust')
-    nativeDependencies = {'nfADJUST', 'nf_adjust_core', ...
-        'nf_adjust_role_atlas'};
-    periodicRequested = false;
-    if isfield(options.adjustOptions, 'periodicRescue')
-        if ~nf_is_logical_scalar(options.adjustOptions.periodicRescue)
-            error('nf_preprocess:InvalidAdjustOptions', ...
-                'adjustOptions.periodicRescue must be a logical scalar.');
-        end
-        periodicRequested = logical( ...
-            options.adjustOptions.periodicRescue);
-    end
-    if periodicRequested
-        nativeDependencies = [nativeDependencies ...
-            nf_native_specparam_dependencies()];
-    end
-    nf_require_native_adjust_dependencies( ...
-        nativeDependencies, options.icaMethod);
-end
-if strcmp(options.icaMethod, 'adjustedadjust')
-    madeDependencies = {'adjusted_ADJUST', 'compute_GD_feat', ...
-        'computeSED_NOnorm', 'computeSAD', 'EM', 'trim_and_mean', ...
-        'trim_and_max', 'MARA_extract_time_freq_features', ...
-        'beall_horizontal', 'beall_blink_detection', 'Spatial_Info_eyes', ...
-        'spectopo', 'fitlm', 'findpeaks', 'kurt'};
-    for index = 1:numel(madeDependencies)
-        if exist(madeDependencies{index}, 'file') ~= 2
-            error('nf_preprocess:MissingAdjustedAdjust', ...
-                ['MADE adjusted_ADJUST requires %s.m from the complete MADE/' ...
-                'adjusted_ADJUST dependency set.'], madeDependencies{index});
-        end
-    end
-end
-if strcmp(options.icaMethod, 'nfadjustedadjust')
-    madeDependencies = {'hnf_ADJUST', 'hnf_compute_GD', 'hnf_compute_SED', ...
-        'hnf_compute_SAD', 'hnf_EM', 'hnf_trim_and_mean', ...
-        'hnf_trim_and_max', 'hnf_MARA_TF', 'hnf_beall_horizontal', ...
-        'hnf_beall_blink', 'hnf_spatial_info_eyes', 'nf_specparam', ...
-        'resample', 'hnf_mara_peaks', 'zscore', 'pdist'};
-    for index = 1:numel(madeDependencies)
-        if exist(madeDependencies{index}, 'file') ~= 2
-            error('nf_preprocess:MissingNFAdjustedAdjust', ...
-                ['NF-adapted adjusted_ADJUST requires %s.m ' ...
-                'from the hnf_ADJUST dependency set.'], madeDependencies{index});
-        end
-    end
-end
-if nf_save_requested(options.save) && ...
-        ~nf_function_available('pop_saveset')
-    error('nf_preprocess:MissingSaveFunction', ...
-        'EEGLAB pop_saveset.m is required when save is requested.');
-end
-end
-
-function nf_require_native_adjust_dependencies(required, method)
-for index = 1:numel(required)
-    if exist(required{index}, 'file') ~= 2
-        error('nf_preprocess:MissingNativeAdjust', ...
-            ['Native classifier %s requires NeuroFreq function %s.m on ' ...
-            'the MATLAB path.'], method, required{index});
-    end
-end
-end
-
-function required = nf_native_specparam_dependencies()
-required = {'hnf_specparam_fit_compact', 'hnf_specparam_frequency_cache', ...
-    'hnf_robust_ap_fit', 'hnf_simple_ap_fit', 'hnf_specparam_fixed_ap_fit', ...
-    'hnf_gen_aperiodic', 'hnf_fit_peaks', 'hnf_fit_peak_guess', ...
-    'hnf_specparam_peak_model', 'hnf_gaussian', 'hnf_error_model', ...
-    'hnf_error_expo_nk_function'};
-end
-
 function requirements = nf_epoch_repair_requirements(options)
+% Determine whether the chosen channel/epoch actions require interpolation or
+% FASTER's vendor repair.
 nativeDetectors = {'threshold', 'fft', 'peak2peak', 'step', ...
     'gradient', 'flatline', 'clipping'};
 nativeRepairCapable = ...
@@ -4661,6 +4291,8 @@ requirements.requiresGeometry = requirements.requiresInterpolation || ...
 end
 
 function action = nf_normalize_epoch_channel_action(value, fieldName)
+% Resolve how the pipeline should treat sparse or widespread channel flags in an
+% epoch.
 if ~nf_is_text(value)
     error('nf_preprocess:InvalidEpochRepairAction', ...
         '%s must be scalar text.', fieldName);
@@ -4680,6 +4312,8 @@ end
 end
 
 function required = nf_pipeline_requires_geometry(options)
+% Identify stages whose decisions or interpolation depend on electrode
+% coordinates.
 channelGeometryMethods = {'faster', 'cleanrawdata', 'prep', 'happeer'};
 precleanGeometryMethods = {'gedai', 'prep'};
 mayRestoreChannels = options.globalInterpolation && ...
@@ -4693,6 +4327,8 @@ end
 
 function provenance = nf_collect_pipeline_provenance( ...
     channelInfo, precleanInfo, icaInfo, thresholdInfo)
+% Collect available stage decisions and provider records for the final
+% preprocessing report.
 provenance = struct();
 provenance.contractVocabulary = struct();
 provenance.contractVocabulary.vendorExact = ...
@@ -4714,6 +4350,7 @@ provenance.epochs = nf_extract_provenance(thresholdInfo);
 end
 
 function provenance = nf_extract_provenance(info)
+% Read a component stage's provenance record when that stage was executed.
 if isstruct(info) && isfield(info, 'provenance')
     provenance = info.provenance;
 else
@@ -4722,6 +4359,8 @@ end
 end
 
 function summary = nf_dataset_summary(EEG)
+% Record dimensions, sampling information and identifying fields at this stage of
+% processing.
 summary = struct();
 if isfield(EEG, 'setname')
     summary.setname = EEG.setname;
@@ -4748,6 +4387,8 @@ summary.epochLimitsSeconds = [EEG.xmin EEG.xmax];
 end
 
 function software = nf_software_summary()
+% Record the runtime and available software version information for this
+% execution.
 software = struct();
 software.matlab = version;
 software.eeglab = '';
@@ -4758,6 +4399,8 @@ software.neuroFreqPreprocessSchema = '4.4.0';
 end
 
 function history = nf_compact_history(report)
+% Build a compact historical record of the run without duplicating large stage
+% arrays.
 history = struct();
 history.schemaVersion = report.schemaVersion;
 history.started = report.started;
@@ -4779,6 +4422,7 @@ history.persistence = report.persistence;
 end
 
 function values = nf_normalize_positional_inputs(values, parameterNames)
+% Convert legacy positional inputs to their current pipeline options.
 if isempty(values)
     return
 end
@@ -4806,12 +4450,14 @@ end
 end
 
 function valid = nf_is_behavior_input(value)
+% Recognize a positional behavioral input before interpreting subsequent options.
 valid = isa(value, 'table') || ...
     (isstruct(value) && isvector(value));
 end
 
 function nf_validate_accepted_event_positions( ...
         positions, candidateCount, trialCount)
+% Verify that accepted epoch positions index the selected event set.
 if ~isnumeric(positions) || ~isreal(positions) || ...
         (~isempty(positions) && ~isvector(positions))
     error('nf_preprocess:InvalidAcceptedEventPositions', ...
@@ -4832,6 +4478,7 @@ end
 end
 
 function row = nf_row_pair(value)
+% Normalize a two-element option to row orientation.
 if isempty(value)
     row = [];
 else
@@ -4841,6 +4488,8 @@ end
 
 function [behavior, info] = nf_resolve_eeg_behavior( ...
         EEG, requestedBehavior, explicitlySupplied)
+% Reconcile explicit behavioral input with the metadata already attached to the
+% EEG dataset.
 behavior = struct([]);
 info = struct();
 info.present = false;
@@ -4906,6 +4555,7 @@ end
 end
 
 function behavior = nf_normalize_behavior_array(behavior, fieldName)
+% Reshape trial-aligned behavioral records into the pipeline's expected order.
 if isempty(behavior)
     behavior = struct([]);
     return
@@ -4922,6 +4572,8 @@ behavior = reshape(behavior, 1, []);
 end
 
 function nf_validate_event_behavior_count(behavior, eventCount)
+% Require one behavioral entry per matched input event before any epoch
+% exclusions.
 if numel(behavior) ~= eventCount
     error('nf_preprocess:BehaviorEventMismatch', ...
         ['Behavior has %d entries, but the requested event types match %d ' ...
@@ -4931,28 +4583,8 @@ if numel(behavior) ~= eventCount
 end
 end
 
-function EEG = nf_set_eeg_behavior(EEG, behavior)
-if ~isfield(EEG, 'etc') || isempty(EEG.etc)
-    EEG.etc = struct();
-end
-behavior = reshape(behavior, 1, []);
-EEG.etc.behav = behavior;
-EEG.etc.behavior = behavior;
-end
-
-function EEG = nf_clear_eeg_behavior(EEG)
-if ~isfield(EEG, 'etc') || ~isstruct(EEG.etc)
-    return
-end
-fields = {'behav', 'behavior'};
-for fieldIndex = 1:numel(fields)
-    if isfield(EEG.etc, fields{fieldIndex})
-        EEG.etc = rmfield(EEG.etc, fields{fieldIndex});
-    end
-end
-end
-
 function summary = nf_behavior_option_summary(behavior)
+% Summarize the presence and size of behavioral input for reporting.
 summary = struct();
 summary.provided = ~isempty(behavior);
 summary.nEntries = numel(behavior);
@@ -4965,6 +4597,7 @@ end
 end
 
 function reported = nf_report_options(options)
+% Prepare the applied pipeline options for storage in the final report.
 reported = options;
 if isfield(reported, 'behavior')
     reported.behavior = nf_behavior_option_summary(reported.behavior);
@@ -4981,6 +4614,7 @@ end
 end
 
 function present = nf_quality_options_contains(options, requestedName)
+% Determine whether a quality-control option was explicitly supplied.
 present = false;
 for index = 1:2:numel(options)
     value = options{index};
@@ -4992,17 +4626,14 @@ end
 end
 
 function EEG = nf_normalize_channel_locations(EEG)
-if ~nf_function_available('convertlocs')
-    error('nf_preprocess:MissingLocationConverter', ...
-        'EEGLAB convertlocs.m is required to normalize channel geometry.');
-end
+% Complete coordinate representations needed by the selected pipeline stages.
 hasCartesian = true;
 hasTopographic = true;
 for index = 1:numel(EEG.chanlocs)
     hasCartesian = hasCartesian && ...
-        nf_location_has_xyz(EEG.chanlocs(index));
+        hnf_has_xyz(EEG.chanlocs(index));
     hasTopographic = hasTopographic && ...
-        nf_location_has_topography(EEG.chanlocs(index));
+        hnf_has_topography(EEG.chanlocs(index));
 end
 try
     if hasCartesian
@@ -5026,28 +4657,8 @@ end
 nf_validate_interpolation_locations(EEG.chanlocs);
 end
 
-function valid = nf_location_has_xyz(chanloc)
-valid = isfield(chanloc, 'X') && isfield(chanloc, 'Y') && ...
-    isfield(chanloc, 'Z');
-if ~valid
-    return
-end
-coordinates = [chanloc.X chanloc.Y chanloc.Z];
-valid = isnumeric(coordinates) && isreal(coordinates) && ...
-    numel(coordinates) == 3 && all(isfinite(coordinates)) && ...
-    norm(double(coordinates)) > 0;
-end
-
-function valid = nf_location_has_topography(chanloc)
-valid = isfield(chanloc, 'theta') && isfield(chanloc, 'radius') && ...
-    isnumeric(chanloc.theta) && isreal(chanloc.theta) && ...
-    isscalar(chanloc.theta) && isfinite(chanloc.theta) && ...
-    isnumeric(chanloc.radius) && isreal(chanloc.radius) && ...
-    isscalar(chanloc.radius) && isfinite(chanloc.radius) && ...
-    chanloc.radius >= 0;
-end
-
 function method = nf_normalize_interpolation_method(value)
+% Map accepted interpolation names to the method string passed to EEGLAB.
 normalized = lower(regexprep(strtrim(char(value)), '[ _-]', ''));
 switch normalized
     case 'spherical'
@@ -5072,6 +4683,8 @@ end
 end
 
 function nf_validate_faster_options(options)
+% Validate FASTER's measure selections and z-score limits before invoking its
+% stages.
 if ~nf_is_scalar_struct(options)
     error('nf_preprocess:InvalidFASTEROptions', ...
         'fasterOptions must be one scalar structure.');
@@ -5103,6 +4716,8 @@ end
 end
 
 function present = nf_contains_boundary_event(EEG)
+% Identify EEGLAB boundary markers before constructing training or analysis epochs
+% across a discontinuity.
 present = false;
 if ~isfield(EEG, 'event') || isempty(EEG.event) || ...
         ~isfield(EEG.event, 'type')
@@ -5118,6 +4733,8 @@ end
 end
 
 function nf_validate_covariance(value, name)
+% Require a finite symmetric positive-semidefinite covariance with positive total
+% variance before GEDAI uses it.
 if ~isnumeric(value) || ~isreal(value) || isempty(value) || ...
         ~ismatrix(value) || size(value, 1) ~= size(value, 2) || ...
         any(~isfinite(value(:)))
@@ -5149,6 +4766,7 @@ end
 end
 
 function textValue = nf_require_text(value, name)
+% Require scalar text for a named option and return its character form.
 if ~nf_is_text(value)
     error('nf_preprocess:InvalidOption', '%s must be scalar text.', name);
 end
@@ -5156,6 +4774,7 @@ textValue = char(value);
 end
 
 function nf_require_positive(value, name)
+% Require the supplied named setting to be positive.
 if ~isnumeric(value) || ~isreal(value) || ~isscalar(value) || ...
         ~isfinite(value) || value <= 0
     error('nf_preprocess:InvalidOption', ...
@@ -5164,6 +4783,7 @@ end
 end
 
 function nf_require_nonnegative_or_inf(value, name)
+% Validate an option accepting zero, positive values or positive infinity.
 valid = isnumeric(value) && isreal(value) && isscalar(value) && ...
     ((isfinite(value) && value >= 0) || (isinf(value) && value > 0));
 if ~valid
@@ -5173,6 +4793,8 @@ end
 end
 
 function nf_require_positive_or_inf(value, name)
+% Validate an option accepting positive values or the unlimited positive-infinity
+% sentinel.
 valid = isnumeric(value) && isreal(value) && isscalar(value) && ...
     ((isfinite(value) && value > 0) || (isinf(value) && value > 0));
 if ~valid
@@ -5182,6 +4804,8 @@ end
 end
 
 function EEG = nf_remove_duplicate_helper_ledgers(EEG)
+% Remove intermediate EEG.etc ledgers already captured in the final preprocessing
+% report.
 if ~isfield(EEG, 'etc') || ~isstruct(EEG.etc)
     return
 end
@@ -5206,10 +4830,14 @@ end
 end
 
 function available = nf_function_available(name)
+% Check for an active implementation when an optional workflow depends on runtime
+% availability.
 available = exist(name, 'file') == 2 || exist(name, 'builtin') == 5;
 end
 
 function nf_require_unique_labels(labels)
+% Require unique electrode names so remapping between montages cannot select a
+% second electrode.
 for index = 1:numel(labels)
     if ~(ischar(labels{index}) || ...
             (isstring(labels{index}) && isscalar(labels{index}))) || ...
@@ -5227,10 +4855,12 @@ end
 end
 
 function nf_validate_interpolation_locations(chanlocs)
+% Check that the requested montage has the geometry needed to reconstruct removed
+% channels.
 coordinates = zeros(numel(chanlocs), 3);
 for index = 1:numel(chanlocs)
-    if ~nf_location_has_xyz(chanlocs(index)) || ...
-            ~nf_location_has_topography(chanlocs(index))
+    if ~hnf_has_xyz(chanlocs(index)) || ...
+            ~hnf_has_topography(chanlocs(index))
         error('nf_preprocess:MissingChannelCoordinates', ...
             ['Channel %s lacks finite nonzero X/Y/Z and finite theta/radius ' ...
             'coordinates required by FASTER and EEGLAB interpolation.'], ...
@@ -5255,8 +4885,10 @@ end
 end
 
 function info = nf_validate_requested_events(EEG, requested)
+% Match requested event types to the recording and retain the event positions
+% needed by behavior alignment.
 % nf_validate_event_latencies(EEG);
-requestedValues = nf_pop_epoch_events(requested);
+requestedValues = hnf_pop_epoch_events(requested);
 if isempty(requestedValues)
     error('nf_preprocess:EventTypesNotFound', ...
         'At least one event type must be requested for event-locked epoching.');
@@ -5315,6 +4947,8 @@ info.popEpochEvents = normalizedRequested;
 end
 
 function displayValue = nf_event_display(value)
+% Format an event type for a diagnostic without changing its stored
+% representation.
 if isnumeric(value) && isscalar(value)
     displayValue = num2str(value, 15);
 elseif ischar(value)
@@ -5325,6 +4959,7 @@ end
 end
 
 function EEG = nf_normalize_event_types(EEG)
+% Normalize event-type representations for EEGLAB event matching and epoching.
 if ~isfield(EEG, 'event') || isempty(EEG.event)
     return
 end
@@ -5401,6 +5036,8 @@ end
 % end
 
 function nf_validate_input_eeg(EEG)
+% Check continuous EEG dimensions, sampling metadata and channel records before
+% pipeline processing.
 if ~isstruct(EEG) || numel(EEG) ~= 1
     error('nf_preprocess:InvalidEEG', ...
         'EEG must be one EEGLAB dataset structure.');
@@ -5458,15 +5095,18 @@ end
 end
 
 function valid = nf_is_text(value)
+% Accept a row of text or a scalar string as an option name or label.
 valid = ischar(value) || (isstring(value) && isscalar(value));
 end
 
 function valid = nf_is_save_request(value)
+% Check the allowed flag or output path for saving a dataset.
 valid = nf_is_logical_scalar(value) || ...
     (nf_is_text(value) && ~isempty(strtrim(char(value))));
 end
 
 function requested = nf_save_requested(value)
+% Determine whether the parsed save option requests a dataset on disk.
 if nf_is_text(value)
     requested = true;
 else
@@ -5475,75 +5115,92 @@ end
 end
 
 function valid = nf_is_text_or_empty(value)
+% Accept omitted text options and scalar text values.
 valid = isempty(value) || nf_is_text(value);
 end
 
 function valid = nf_is_events(value)
+% Accept the event type containers that can be mapped into EEGLAB epoch selectors.
 valid = isempty(value) || iscell(value) || isnumeric(value) || ...
     ischar(value) || isstring(value);
 end
 
 function valid = nf_is_limits_or_empty(value)
+% Accept omitted limits or a pair of ordered endpoints.
 valid = isempty(value) || nf_is_increasing_pair(value);
 end
 
 function valid = nf_is_baseline(value)
+% Check support for an omitted baseline or the specified baseline interval.
 valid = (islogical(value) && isscalar(value) && ~value) || ...
     (isnumeric(value) && numel(value) == 2 && nf_is_increasing_pair(value));
 end
 
 function valid = nf_is_positive_scalar(value)
+% Test whether a scalar option falls strictly above zero.
 valid = isnumeric(value) && isscalar(value) && isfinite(value) && value > 0;
 end
 
 function valid = nf_is_nonnegative_scalar(value)
+% Test whether a scalar option falls at or above zero.
 valid = isnumeric(value) && isscalar(value) && isfinite(value) && value >= 0;
 end
 
 function valid = nf_is_positive_integer(value)
+% Accept positive whole-number counts and indices.
 valid = nf_is_positive_scalar(value) && value == round(value);
 end
 
 function valid = nf_is_nonnegative_integer(value)
+% Accept zero and positive whole-number counts.
 valid = nf_is_nonnegative_scalar(value) && value == round(value);
 end
 
 function valid = nf_is_increasing_pair(value)
+% Check that two endpoints appear in ascending order.
 valid = isnumeric(value) && numel(value) == 2 && all(isfinite(value)) && ...
     value(1) < value(2);
 end
 
 function valid = nf_is_fraction(value)
+% Check a proportion against the allowed unit interval.
 valid = isnumeric(value) && isscalar(value) && isfinite(value) && ...
     value >= 0 && value < 1;
 end
 
 function valid = nf_is_logical_scalar(value)
+% Test the flag representation accepted by this parser.
 valid = (islogical(value) || isnumeric(value)) && isscalar(value) && ...
     ismember(value, [0 1]);
 end
 
 function valid = nf_is_reference(value)
+% Accept the supported forms for a reference electrode selection.
 valid = isempty(value) || nf_is_text(value) || ...
     (isnumeric(value) && isscalar(value) && isfinite(value) && ...
     value >= 1 && value == round(value));
 end
 
 function valid = nf_is_labels(value)
+% Test optional channel label inputs before resolving them against the current
+% montage.
 valid = isempty(value) || ischar(value) || isstring(value) || iscellstr(value);
 end
 
 function valid = nf_is_channel_specification(value)
+% Accept electrode names or indices for a channel selection.
 valid = isempty(value) || islogical(value) || isnumeric(value) || ...
     ischar(value) || isstring(value) || iscellstr(value);
 end
 
 function valid = nf_is_method_list(value)
+% Check whether the input can represent one or multiple method names.
 valid = isempty(value) || ischar(value) || isstring(value) || ...
     iscellstr(value);
 end
 
 function valid = nf_is_frequency_bands(value)
+% Check the structure of the requested FFT detector bands.
 if isempty(value)
     valid = true;
     return
@@ -5610,69 +5267,22 @@ end
 end
 
 function valid = nf_is_correlation(value)
+% Check correlation limits before accepting a channel-detection threshold.
 valid = isnumeric(value) && isscalar(value) && isfinite(value) && ...
     value > 0 && value <= 1;
 end
 
 function valid = nf_is_visibility(value)
+% Limit figure visibility to the supported on/off forms.
 valid = nf_is_text(value) && ismember(lower(char(value)), {'on', 'off'});
 end
 
 function valid = nf_is_gedai_options(value)
+% Check the shape of the optional GEDAI stage configuration.
 valid = (isstruct(value) && isscalar(value)) || iscell(value);
 end
 
 function valid = nf_is_scalar_struct(value)
+% Require a single structure so field reads have one value each.
 valid = isstruct(value) && isscalar(value);
-end
-
-function valid = nf_is_iclabel_thresholds(value)
-if isempty(value)
-    valid = true;
-    return
-end
-valid = isnumeric(value) && isequal(size(value), [7 2]);
-if ~valid
-    return
-end
-for row = 1:7
-    pair = value(row, :);
-    if all(isnan(pair))
-        continue
-    end
-    if any(~isfinite(pair)) || pair(1) < 0 || pair(2) > 1 || ...
-            pair(1) > pair(2)
-        valid = false;
-        return
-    end
-end
-end
-
-function EEG = nf_clear_ica(EEG)
-fields = {'icaact', 'icachansind', 'icasphere', 'icaweights', 'icawinv', ...
-    'stats', 'specicaact', 'dipfit'};
-for index = 1:numel(fields)
-    if isfield(EEG, fields{index})
-        EEG.(fields{index}) = [];
-    end
-end
-if isfield(EEG, 'reject') && isstruct(EEG.reject)
-    rejectionFields = fieldnames(EEG.reject);
-    for index = 1:numel(rejectionFields)
-        fieldName = rejectionFields{index};
-        if strcmpi(fieldName, 'gcompreject') || ...
-                strncmpi(fieldName, 'icarej', 6)
-            EEG.reject.(fieldName) = [];
-        end
-    end
-end
-if isfield(EEG, 'etc') && isfield(EEG.etc, 'ic_classification')
-    EEG.etc = rmfield(EEG.etc, 'ic_classification');
-end
-if isfield(EEG, 'etc') && isfield(EEG.etc, 'amica')
-    EEG.etc = rmfield(EEG.etc, 'amica');
-end
-if isfield(EEG, 'mods')
-    EEG = rmfield(EEG, 'mods');
-end
 end

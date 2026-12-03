@@ -1,4 +1,7 @@
 function text = hnf_scalar_text(value)
+% Return character data for a scalar metadata value or event code. In Octave
+% convert numeric and logical scalars directly to preserve their displayed
+% labels.
 % Convert scalar metadata and event codes to text without a string array.
 if ischar(value)
     text = value;

@@ -1,5 +1,8 @@
 function bench_nf_permutations(root,bin)
 % Full public one-sample workload, with exact control of the sign-flip RNG.
+%
+% Seed the sign-flip design identically for interpreted and native runs and compare
+% the resulting TFCE inference.
 old=rng; savedPath=path;
 if exist('OCTAVE_VERSION','builtin'), pkg load statistics; end
 addpath(root,genpath(fullfile(root,'statistics')),genpath(fullfile(root,'helpers')), ...
@@ -24,4 +27,7 @@ end
 rng(1960); clock=tic; evalc('res=nf_onesample_TFCE(x,0,[],1:24,1:96,10000,0);'); t=toc(clock);
 fprintf('10000 permutations native only %.6fs; significant %d, min corrected p %.12g\n',t,sum(res.p_vals(:)<=.05),min(res.p_vals(:)));
 end
-function cleanup(p,r,oldPath),hnf_mex_available('scope',p);rng(r);path(oldPath);end
+function cleanup(p,r,oldPath),
+% Reinstate the original native policy, RNG and path after the paired permutation
+% benchmark.
+hnf_mex_available('scope',p);rng(r);path(oldPath);end

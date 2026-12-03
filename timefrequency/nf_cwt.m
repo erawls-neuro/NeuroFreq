@@ -14,19 +14,22 @@ function tfRes = nf_cwt(data, Fs, varargin)
 %
 % OUTPUT
 % ------
-% tfRes: structure with fields 
-%   1) power
-%   2) phase
-%   3) frequencies
-%   4) times
-%   5) sampling rate
+% tfRes.power uses sensor x frequency x time x trial order. NF omits the
+% sensor axis when there is only one sensor. freqs is in Hz, times is in
+% seconds from the start of the record, and Fs is the output time-grid rate.
+% nsensor and ntrls retain channel and trial counts.
+% phase has the same axes as power and is in radians. See phaseReference
+% for the convention used by this transform.
 %
 % INPUT
 % -----
-% 1) data: 1D(time), 2D(channelXtime) or 3D(channelXtimesample) (REQUIRED)
+% 1) data: 1D(time), 2D(channelXtime) or 3D(channel x time x trial) (REQUIRED)
 % 2) Fs: sampling rate of signal, in Hz (REQUIRED)
 % 3) verbose: print verbose output? 0 or 1, defaults to 0
 %
+% The backend and returned frequency grid are recorded in cwtBackend and
+% freqs. Each epoch is transformed separately. Power is squared coefficient
+% magnitude and phase is in radians at the corresponding input sample.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 

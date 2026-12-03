@@ -54,6 +54,8 @@
 
 
 function [last,med1,med2,var1,var2,prior1,prior2] = hnf_EM(vec, varargin)
+% Estimate a two-group decision threshold from one IC feature per component. Read a
+% NaN threshold as unavailable evidence for dependent ADJUST classifications.
 
 % Eric Rawls modified 9/11/2026: reject malformed inputs, but handle expected
 % fitting failures locally below. Do not silently drop IC feature values.
@@ -354,5 +356,8 @@ end
 function prob=logBayes(med,var,point)
 % Eric Rawls modified 9/11/2026: return log density for stable responsibilities.
 % The common -log(2*pi)/2 cancels. The caller now floors zero/tiny variances.
+%
+% Evaluate the log Gaussian kernel at one feature value using the supplied component
+% mean and variance. The common normalization term cancels when comparing classes.
 prob=-0.5*(log(var)+((point-med)/sqrt(var))^2);
 end

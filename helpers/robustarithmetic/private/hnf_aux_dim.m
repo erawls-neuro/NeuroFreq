@@ -1,4 +1,7 @@
 function dim = hnf_aux_dim(X, dim)
+% Select the first nonsingleton dimension when empty, or validate the
+% supplied positive integer. Probability, norm and moment reducers share
+% this convention.
 if isempty(dim)
     dim = find(size(X) ~= 1, 1);
     if isempty(dim), dim = 1; end

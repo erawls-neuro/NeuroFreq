@@ -1,6 +1,9 @@
 function [nfft, freqs] = hnf_rid_grid(N, Fs, fRes, varargin)
 % The full signed spectrum has nfft equally spaced bins. Keep DC through the
 % last nonnegative bin, including Nyquist only when nfft is even.
+%
+% N counts samples, Fs and fRes are in Hz. Empty fRes returns N nonnegative
+% bins. Otherwise the realized spacing is Fs/round(Fs/fRes).
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 if ~isempty(varargin)

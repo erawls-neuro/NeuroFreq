@@ -2,6 +2,10 @@ function result = hnf_octave_readtable(filename)
 % Import a PsychoPy/behavior file as a Tablicious table with original headers.
 % XLS/XLSX use the first worksheet via Octave io. Delimited text supports
 % quoted delimiters, escaped quotes, CRLF and quoted embedded newlines.
+%
+% Preserve PsychoPy column names and import rectangular values into an available
+% Octave table implementation. Duplicate headers would make trial-variable selection
+% ambiguous.
 if isempty(which('table'))
     error('NeuroFreq:OctaveTables','Load an Octave table package (pkg load tablicious or pkg load datatypes).');
 end
@@ -54,6 +58,8 @@ result = table(columns{:},'VariableNames',names);
 end
 
 function raw = local_delimited(filename,ext)
+% Parse quoted delimiters, embedded newlines and doubled quotes while respecting the
+% observed delimiter and preserving header spelling.
 txt = fileread(filename);
 % Ignore a UTF-8 byte-order mark at the start of a text export.
 if numel(txt)>=3 && isequal(uint8(txt(1:3)),uint8([239 187 191])), txt(1:3)=[]; end
@@ -106,12 +112,15 @@ end
 end
 
 function value = local_unquote(value)
+% Remove one enclosing quote pair and decode doubled quotes to recover literal quotes
+% within a delimited field.
 if numel(value)>=2 && value(1)=='"' && value(end)=='"'
     value = strrep(value(2:end-1),'""','"');
 end
 end
 
 function raw = local_row(raw,row)
+% Append a parsed row to the rectangular value array and skip an entirely blank line.
 if numel(row)==1 && isempty(row{1}), return; end
 if isempty(raw)
     raw = row;

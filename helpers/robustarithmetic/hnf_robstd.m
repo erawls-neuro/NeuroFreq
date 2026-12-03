@@ -41,7 +41,7 @@ if ~enabled
     if native
         if isempty(dim), dim=order(1); end
         direct = std(x,w,dim,nanflag);
-        s = reshape(permute(direct,order),1,[]);
+        s = reshape(hnf_arithmetic_compute('permute',direct,order),1,[]);
     elseif strcmp(opts.method,'mad')
         s = stat_rawmad(raw,v)*opts.consistency;
     else

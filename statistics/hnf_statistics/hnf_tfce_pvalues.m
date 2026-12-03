@@ -1,4 +1,7 @@
 function p = hnf_tfce_pvalues(observed, maxima, varargin)
+% For each observed map value, return the fraction (1 + number of null maxima
+% at least as extreme)/(1 + draws). Treat near-ties consistently across
+% repeated labelings.
 % Two-sided spatial FWER for ONE tested effect. Count ties in the tail.
 % Include the observed arrangement in the Monte Carlo reference set.
 [varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>

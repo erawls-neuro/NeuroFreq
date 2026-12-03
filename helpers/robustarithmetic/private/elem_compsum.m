@@ -2,12 +2,15 @@ function total = elem_compsum(x,dim,mask)
 % Internal: scaled Neumaier accumulation over selected finite slices.
 if dim > ndims(x), total = x; return; end
 order = [dim,1:dim-1,dim+1:ndims(x)];
-v = permute(x,order); v = reshape(v,size(x,dim),[]); v = v(:,mask(:));
+v = hnf_arithmetic_compute('permute',x,order); v = reshape(v,size(x,dim),[]); v = v(:,mask(:));
 total = elem_realcompsum(real(v));
 if ~isreal(x), total = complex(total,elem_realcompsum(imag(v))); end
 end
 
 function y = elem_realcompsum(v)
+% Accumulate finite real slices column-wise with a compensated sum. Route
+% exponent spreads that can lose a surviving small addend to the exact
+% binned sum.
 s = max(abs(v),[],1); s(s == 0) = 1;
 % Scaling can discard small but representable observations after two large
 % contributions cancel. Keep all significand bits for those rare columns.

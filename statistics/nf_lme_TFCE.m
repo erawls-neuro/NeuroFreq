@@ -3,7 +3,7 @@ function tfce = nf_lme_TFCE(dataX, designTab, varargin)
 %
 % DESIGN (TABLE ONLY)
 % -------------------
-% - designTab MUST be a table (Octave datatypes or Tablicious).
+% - MATLAB uses its native table type. Octave accepts datatypes or Tablicious tables.
 % - Octave uses statistics fitlmematrix when present, else Rscript with lme4.
 %   The optional R backend fits all map locations serially per design.
 % - designTab MUST include a subject ID column (auto-detected or via 'subjectField').
@@ -28,6 +28,8 @@ function tfce = nf_lme_TFCE(dataX, designTab, varargin)
 %   'flag_ft'          : 0/1 passed to ept_TFCE_lme when chanlocs empty (default 1)
 %   'nperm'            : override permutations
 %   'par'              : override parallel flag 0/1
+%   'arithmetic'       : 'robust' or 'standard' for column scaling and
+%                        dependent numerical operations throughout the fit.
 %
 % PERMUTATION NULL
 % Between-subject predictors are shuffled at subject level. Trial predictors
@@ -69,10 +71,6 @@ flag_ft = [];
 % -----------------------------
 % Basic checks
 % -----------------------------
-if ~exist('OCTAVE_VERSION','builtin') && exist('fitlme', 'file') ~= 2
-    error('nf_lme_TFCE:NoFitLME', 'fitlme not found. Requires Statistics and Machine Learning Toolbox.');
-end
-
 if isa(designTab,'table') == 0
     error('nf_lme_TFCE:BadDesign', 'designTab must be a table (table-only design is enforced).');
 end
@@ -278,10 +276,10 @@ if isstruct(dataX) == 1
         if (isfield(tfIn,'aggtype') && strcmpi(tfIn.aggtype,'singletrial')) || ...
                 (~isfield(tfIn,'conds') && (isfield(tfIn,'ntrial') || isfield(tfIn,'ntrls')))
             Xraw = hnf_stats_trial_grid(Xraw,tfIn,chanlocs,faxis,taxis);
-            Xobs = permute(Xraw,[4 1 2 3]);
+            Xobs = hnf_arithmetic_compute('permute',Xraw,[4 1 2 3]);
             if size(Xobs,1) ~= nObs, error('nf_lme_TFCE:ObsMismatch','Trial count differs from design.'); end
         else
-            Xobs = local_force_obs_dim_first(Xraw, nObs);
+            Xobs = hnf_design_obs_first(Xraw,nObs,'nf_lme_TFCE');
         end
         Xobs = local_force_obs_first_to_4d_or_5d(Xobs,chanlocs,faxis,taxis);
 
@@ -296,7 +294,7 @@ if isstruct(dataX) == 1
 
             outS = struct();
             outS.slice_index = (1:nSlices).';
-            outS.slice_labels = local_default_slice_labels(nSlices);
+            outS.slice_labels = hnf_design_labels('slice',nSlices).';
             outS.slices = cell(nSlices, 1);
 
             for s = 1:nSlices
@@ -329,7 +327,7 @@ if isnumeric(dataX) == 0
     error('nf_lme_TFCE:BadData', 'dataX must be numeric or a TF struct.');
 end
 
-Xobs = local_force_obs_dim_first(dataX, nObs);
+Xobs = hnf_design_obs_first(dataX,nObs,'nf_lme_TFCE');
 Xobs = local_force_obs_first_to_4d_or_5d(Xobs,chanlocs,faxis,taxis);
 
 if ndims(Xobs) > 4
@@ -356,6 +354,9 @@ end
 % ====================================================================== %
 
 function r = local_run_lme_once(Xobs4, dataY, subID, chanlocs, faxis, taxis, nperm, par, flag_ft, fixedNames, randomSlopesIdx, fitMethod, uncorrelated)
+% Fit the mixed model to one observation-first map. Carry the subject IDs,
+% fixed-effect labels, selected random slopes and ML/REML choice into the
+% model and restore the public map fields.
 
 if isempty(flag_ft), flag_ft = isempty(chanlocs); end
 if isempty(Xobs4) == 1
@@ -448,6 +449,8 @@ end
 end
 
 function powerFields = local_find_top_level_power_fields(S)
+% Collect numeric power measures at the top level of a TF set. The LME
+% analysis enumerates these fields in stored order.
 
 fns = fieldnames(S);
 powerFields = {};
@@ -517,41 +520,10 @@ end
 
 end
 
-function X = local_force_obs_dim_first(X, nObs)
-
-if size(X, 1) == nObs
-    return
-end
-
-nd = ndims(X);
-
-matchDims = [];
-
-for d = 1:nd
-    if size(X, d) == nObs
-        matchDims = [matchDims d]; %#ok<AGROW>
-    end
-end
-
-if isempty(matchDims) == 1
-    error('nf_lme_TFCE:ObsMismatch', 'Could not find an observation dimension matching nObs=%d in data.', nObs);
-end
-
-if numel(matchDims) > 1
-    error('nf_lme_TFCE:ObsAmbiguous', 'Multiple dimensions match nObs=%d; cannot auto-permute safely.', nObs);
-end
-
-dObs = matchDims(1);
-
-perm = 1:nd;
-perm(dObs) = [];
-perm = [dObs perm];
-
-X = permute(X, perm);
-
-end
-
 function X = local_force_obs_first_to_4d_or_5d(X,chanlocs,freqs,times)
+% Use channel, frequency and time metadata to reconstruct the spatial
+% dimensions of an observation-first input, retaining any final condition or
+% coefficient axis.
 
 % Restore suppressed singletons from the supplied spatial axes. Match
 % dimension order as well as sample count, so a transpose cannot pass.
@@ -593,6 +565,9 @@ error('nf_lme_TFCE:BadShape', 'Data has unsupported dimensionality after obs-fir
 end
 
 function idx = local_random_slopes_to_indices(randomSlopes, fixedNames, nFixed)
+% Resolve numeric indices or predictor names against the fixed-effect columns
+% before forming the random-effects design. Invalid selections cannot
+% silently select another predictor.
 
 idx = [];
 
@@ -643,6 +618,8 @@ end
 end
 
 function [subID, subjField] = local_extract_subject_from_design(T, subjectField, requireSubjectID)
+% Resolve the subject grouping field and produce row-aligned numeric group
+% codes. The caller controls whether a missing field constitutes an error.
 
 vars = T.Properties.VariableNames;
 subjField = '';
@@ -711,6 +688,8 @@ error('nf_lme_TFCE:BadSubjectIDType', 'Subject field "%s" is not a supported typ
 end
 
 function [dataY, fixedNames] = local_extract_fixed_from_design(T, subjField)
+% Extract the fixed-effect design in table order while excluding the subject
+% identifier. Retain a corresponding name for each accepted column.
 
 vars = T.Properties.VariableNames;
 
@@ -754,6 +733,9 @@ dataY = double(dataY);
 end
 
 function [Y2, names2, dropped] = local_drop_constant_predictors(Y, names)
+% Remove invariant fixed-effect columns before fitting the intercept and
+% random effects. Return the names of the removed columns alongside the
+% reduced design.
 
 keep = true(1, size(Y, 2));
 dropped = {};
@@ -773,19 +755,4 @@ Y2 = Y(:, keep);
 names2 = names(keep);
 
 end
-
-function labels = local_default_slice_labels(nSlices)
-
-labels = cell(nSlices, 1);
-
-for i = 1:nSlices
-    labels{i} = ['slice' num2str(i)];
-end
-
-end
-
-
-
-
-
 

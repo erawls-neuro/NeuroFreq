@@ -659,6 +659,9 @@ end
 
 function [TF, power4, phase4, originalSize, dimensions, scale] = ...
     local_validate_tf(TF, mode)
+% Validate trial-wise power and phase against the declared analytic transform
+% semantics, scale and grid. Return sensor-by-frequency-by-time-by-trial views,
+% original storage shape and the dimensions needed to restore it.
 
 if isstruct(TF) == false
     error('nf_rmerp:BadTFType', ...
@@ -1027,6 +1030,8 @@ end
 
 
 function local_validate_positive_integer(value, name)
+% Validate dataset counts such as ntrls and nsensor as finite, real, positive
+% integers. Use the supplied field name in the error message.
 
 if isnumeric(value) == false
     error('nf_rmerp:BadDimensionMetadata', ...
@@ -1062,6 +1067,8 @@ end
 
 
 function textValue = local_text_scalar(value, name)
+% Convert a nonmissing scalar string or character row to text for option/metadata
+% checks. Reject blank values and identify the input by name.
 
 if isstring(value) == true
     if isscalar(value) == false
@@ -1097,6 +1104,8 @@ end
 
 function [trialLabels, conditionLabels, conditionIndices] = ...
     local_group_trials(trlvec, nTrials)
+% Normalize trial labels, preserve first-seen condition order, and return one vector
+% of original trial indices per condition for fitting.
 
 if isvector(trlvec) == false
     error('nf_rmerp:BadTrialVector', ...
@@ -1197,6 +1206,9 @@ end
 
 
 function [erp, amplitude, diagnostics] = local_fit_dot(X, mu)
+% Estimate a real amplitude for each trial by projection onto the complex condition
+% template at each sensor/frequency. Enforce nonnegative unit-mean weights and count
+% poorly identified or adjusted fits.
 
 [nChannels, nFrequencies, nTimes, nTrials] = size(X);
 
@@ -1278,6 +1290,8 @@ end
 
 
 function projected = local_project_simplex(values, targetSum)
+% Project trial weights in Euclidean distance onto the nonnegative simplex with sum
+% targetSum. Correct the final rounding residual on a maximal coefficient.
 
 values = values(:);
 nValues = numel(values);
@@ -1327,6 +1341,9 @@ end
 
 function [erp, amplitude, derivative, latency, diagnostics] = ...
     local_fit_dotderiv(X, mu, times)
+% Fit each complex trial to its condition template and orthogonalized time
+% derivative using real coefficients. Return modeled trials, gains, derivative
+% coefficients, latency shifts in the units of times, and design diagnostics.
 
 [nChannels, nFrequencies, nTimes, nTrials] = size(X);
 
@@ -1498,6 +1515,8 @@ end
 
 function [scaledDesign, columnScales] = ...
     local_scale_design_columns(design)
+% Normalize each nonzero real design column by its Euclidean norm and return that
+% norm for restoring coefficient units after fitting.
 
 columnScales = sqrt(sum(design .^ 2, 1));
 scaledDesign = zeros(size(design), 'like', design);
@@ -1514,6 +1533,9 @@ end
 
 function [designRank, conditionNumber, columnNorms] = ...
     local_design_diagnostics(design)
+% Compute column norms, numerical rank and a singular-value condition estimate for
+% the stacked real/imaginary design. A deficient design receives infinite condition
+% number.
 
 singularValues = svd(design, 'econ');
 columnNorms = sqrt(sum(design .^ 2, 1));
@@ -1549,6 +1571,9 @@ end
 
 
 function coefficients = local_real_least_squares(design, outcome)
+% Solve multiple real regression outcomes with a pseudoinverse truncated at the
+% design's scale-dependent singular-value tolerance. Return zero coefficients for an
+% empty or zero spectrum.
 
 singularValues = svd(design, 'econ');
 
@@ -1582,6 +1607,8 @@ end
 
 
 function centered = local_enforce_zero_row_means(values)
+% Center each coefficient row over trials. Set its last entry to the negative sum of
+% preceding entries to preserve the modeled condition mean under summation.
 
 centered = values - mean(values, 2);
 nColumns = size(centered, 2);
@@ -1596,6 +1623,9 @@ end
 
 
 function derivative = local_time_derivative(values, times)
+% Differentiate complex sensor-by-frequency waveforms on the supplied, potentially
+% nonuniform, time grid. Use endpoint formulas and return derivative units per unit
+% of times.
 
 [nChannels, nFrequencies, nTimes] = size(values);
 derivative = zeros(size(values), 'like', values);
@@ -1671,6 +1701,9 @@ end
 
 function [powerOutput, phaseOutput, zeroMask] = ...
     local_encode_signal(signal, scale, powerPrototype, phasePrototype)
+% Encode complex coefficients as linear or log10 power and phase in radians using
+% the requested output precisions. Exact zeros receive undefined phase and are
+% identified by zeroMask.
 
 signalMagnitude = abs(signal);
 zeroMask = real(signal) == 0 & imag(signal) == 0;
@@ -1711,6 +1744,8 @@ end
 
 
 function squeezedSize = local_squeezed_size(canonicalSize)
+% Remove singleton axes from the canonical measurement shape. Scalars and single
+% remaining axes use MATLAB-compatible two-dimensional shape descriptors.
 
 nonSingleton = canonicalSize(canonicalSize ~= 1);
 
@@ -1726,6 +1761,8 @@ end
 
 
 function textValue = local_size_text(sizeValue)
+% Format an array size as ordered integer extents for a diagnostic that compares
+% declared and observed storage layouts.
 
 sizeValue = sizeValue(:).';
 pieces = cell(1, numel(sizeValue));
@@ -1740,6 +1777,8 @@ end
 
 
 function value = local_max_abs(array)
+% Return the largest absolute coefficient as a double scalar for a diagnostic or
+% tolerance. An empty array contributes zero.
 
 if isempty(array) == true
     value = 0;
@@ -1751,6 +1790,8 @@ end
 
 
 function meanValue = local_stable_mean(array, dimension)
+% Average along the requested axis. Robust arithmetic first scales by peak magnitude
+% to reduce overflow risk and checks whether the result is finite.
 
 if hnf_arithmetic_enabled()
     arrayScale = max(abs(array(:)));
@@ -1773,6 +1814,8 @@ end
 
 
 function value = local_epsilon(prototype)
+% Return the spacing above one for the prototype precision. Numerical rank and
+% projection tolerances use this scale.
 
 if isa(prototype, 'single') == true
     value = eps('single');
@@ -1784,6 +1827,8 @@ end
 
 
 function value = local_realmin(prototype)
+% Return the smallest positive normal number for the prototype precision to anchor
+% an energy tolerance near zero.
 
 if isa(prototype, 'single') == true
     value = realmin('single');
@@ -1795,6 +1840,8 @@ end
 
 
 function value = local_smallest_positive(prototype)
+% Compute the least positive subnormal magnitude in the prototype precision from its
+% smallest normal and machine epsilon.
 
 value = local_realmin(prototype) .* local_epsilon(prototype);
 
@@ -1802,6 +1849,8 @@ end
 
 
 function TF = nf_powerfront_local(TF)
+% Place numeric power fields first in the returned TF structure, with the primary
+% power measurement ahead of its derived fields.
 
 fieldNames = fieldnames(TF);
 powerFields = {};

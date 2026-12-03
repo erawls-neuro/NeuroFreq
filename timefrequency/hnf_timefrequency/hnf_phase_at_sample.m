@@ -3,6 +3,11 @@ function phase = hnf_phase_at_sample(TF, varargin)
 % Pass a phase array [C,F,T,R] (or [F,T,R] for one sensor). If it contains
 % a frequency/time subset, supply the matching indices into the original
 % TF axes. The original sensor/trial dimensions and storage shape are kept.
+%
+% Indices address TF.freqs (Hz) and TF.times (seconds). Carrier offsets
+% stored by STFT and Stockwell restore phase in radians on [-pi,pi).
+% Historical carrier-referenced data need the original reference metadata. A
+% Rihaczek phase has a different physical meaning and raises an error.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,1,3); %#ok<NASGU>
@@ -50,7 +55,7 @@ if ~isfinite(nChan) || nChan ~= fix(nChan) || nChan < 1
 end
 originalSize = size(phase);
 phase = reshape(phase,nChan,nf,nt,nObs);
-cycles = reshape(TF.freqs(freqIndices),[],1)*offset;
+cycles = nf_compute('mtimes',reshape(TF.freqs(freqIndices),[],1),offset);
 if hnf_arithmetic_enabled(), cycles = mod(cycles,1); end
 advance = reshape(2*pi*cycles,1,nf,[]);
 phase = reshape(mod(bsxfun(@plus,phase,advance)+pi,2*pi)-pi,originalSize);

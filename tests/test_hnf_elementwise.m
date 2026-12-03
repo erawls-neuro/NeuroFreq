@@ -1,6 +1,9 @@
 function result = test_hnf_elementwise
 % TEST_HNF_ELEMENTWISE  Numerical edge cases and observable policy contracts.
 % Run in MATLAB from any current directory. Throws on the first failure.
+%
+% Check numerical outputs and exceptional-value handling by comparing explicit
+% expected arrays and error identifiers.
 root = fileparts(fileparts(mfilename('fullpath')));
 oldPath = path; restorePath = onCleanup(@() path(oldPath)); %#ok<NASGU>
 addpath(fullfile(root,'helpers','robustarithmetic'));
@@ -130,6 +133,8 @@ result = struct('passed',true,'suite','elementwise');
 end
 
 function elem_assertError(f,expected)
+% Invoke the fixture and match the raised identifier to the expected argument or
+% arithmetic error.
 try
     f();
 catch exception

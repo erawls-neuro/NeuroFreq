@@ -36,6 +36,8 @@ total = cast(resultSign*pow2(sig,minExponent+lo-1),'like',x);
 end
 
 function d = carry(d)
+% Normalize signed integer bit-bin counts in increasing exponent order.
+% Propagate pairs to the next bin, including the carry from negative counts.
 for i=1:numel(d)-1
     c = floor(d(i)/2);
     d(i) = d(i)-2*c;

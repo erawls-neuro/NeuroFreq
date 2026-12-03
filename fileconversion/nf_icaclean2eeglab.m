@@ -14,7 +14,9 @@ function EEG = nf_icaclean2eeglab(varargin)
 %
 % OUTPUT
 % ------
-% EEG - EEGLAB .set structure
+% EEG - Last converted EEGLAB dataset, with channels by samples by epochs.
+%       Each optional .set file is written beside its source. Cancelling a
+%       directory or montage chooser returns [].
 %
 % INPUT
 % -----
@@ -29,7 +31,11 @@ function EEG = nf_icaclean2eeglab(varargin)
 %
 %
 
-%if no ecnt provided, use gui
+% Equal-length ICAClean trials are stacked along the third EEG.data axis.
+% Event latencies are one-based sample indices across all epochs. EEG.event
+% retains the trigger value at each rising edge. EEG.etc.behavior carries
+% the source sweep metadata.
+%
 % Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
 
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,0,3); %#ok<NASGU>

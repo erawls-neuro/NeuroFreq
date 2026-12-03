@@ -1,3 +1,8 @@
+/* Circular-linear correlation of real double phase (radians) and matched
+ * measurements. Axis one contains observations. The output replaces that
+ * axis by one; an optional second output is the chi-square(2) tail estimate.
+ * Undefined rank, constant linear measurements, or fewer than three
+ * observations leave NaN. */
 #include "mex.h"
 #include <float.h>
 #include <math.h>

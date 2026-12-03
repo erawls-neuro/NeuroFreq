@@ -1,5 +1,8 @@
 function test_nf_preprocessing_arithmetic_modes()
 % Exercise the public preprocessing/set routes on ordinary and extreme inputs.
+%
+% Compare power, ICA centering and rank behavior and translated montages under each
+% public arithmetic selection.
 saved = rng; cleanup = onCleanup(@() rng(saved)); %#ok<NASGU>
 rng(417,'twister');
 e.data = randn(3,256,2);
@@ -74,6 +77,17 @@ end
 [~,s]=nfADJUST(e,'arithmetic','standard','emitWarnings',false);
 assert(norm(r.geometry.mapUnitCoordinates-xyz,'fro')<1e-12);
 assert(norm(s.geometry.mapUnitCoordinates-xyz,'fro')>1);
+% Octave 9 stores diagonal mixing matrices compactly. Row-standardization
+% must agree with an ordinary full matrix that has exactly the same values.
+diagonalEEG=e;
+diagonalEEG.icaweights=diag(1:6);
+diagonalEEG.icawinv=diag(1./(1:6));
+denseEEG=diagonalEEG;
+denseMap=zeros(6,6); denseMap(1:7:end)=1./(1:6);
+denseEEG.icawinv=denseMap;
+[di,dc]=nfADJUST(diagonalEEG,'emitWarnings',false,'arithmetic','standard');
+[fi,fc]=nfADJUST(denseEEG,'emitWarnings',false,'arithmetic','standard');
+assert(isequal(di,fi) && isequaln(dc.features,fc.features));
 % The legacy ADJUST zone functions also accept unnormalized maps directly.
 locations=struct('theta',{-45,-47,-48,45,120,130},'radius',{.5,.5,.5,.5,.5,.5}, ...
     'X',{1,1,1,1,1,1},'Y',{0,0,0,0,0,0},'Z',{0,0,0,0,0,0});

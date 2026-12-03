@@ -1,4 +1,7 @@
 function [s, mu] = stat_residual_scale(a, valid, opts)
+% Compute scale about the selected column location, including MAD and
+% winsorized alternatives. Track valid counts and apply the configured
+% variance normalization.
 count = sum(valid,1);
 if strcmp(opts.method,'mad')
     mu = stat_quantile(a,valid,.5);

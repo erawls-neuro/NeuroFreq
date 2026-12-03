@@ -2,6 +2,9 @@ function paths = nf_eeglab_paths(folder)
 % These are the core path directories configured by EEGLAB's startup.
 % List them explicitly. Recursive genpath would expose private functions,
 % optional plugin copies, and shadowing compatibility implementations.
+%
+% Return only existing EEGLAB core paths beneath the selected distribution. Plugin
+% directories are selected separately from the catalog.
 paths = {};
 if isempty(folder), return; end
 names = {'','functions','functions/adminfunc','functions/sigprocfunc', ...

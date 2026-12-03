@@ -104,7 +104,7 @@ end
 % -------------------------
 % Discover measured fields
 % -------------------------
-[powerFields, phaseFields, wpliFields] = local_discover_fields(TF);
+[powerFields, phaseFields, wpliFields] = hnf_measure_fields(TF);
 
 report.powerFields = powerFields;
 report.phaseFields = phaseFields;
@@ -235,6 +235,8 @@ return
 % Nested helper: stat set checks
 % ======================================================================
     function local_check_stat()
+    % Look for a corrcoef/tstat/p_vals triplet in a scalar statistics container or
+    % one measure below it. Append a set error if no complete triplet exists.
 
         containers = fieldnames(TF);
         found = false;
@@ -284,6 +286,8 @@ return
 % Nested helper: finalize behavior
 % ======================================================================
     function local_finalize()
+    % Print accumulated messages unless silent mode is active. In error mode the
+    % first recorded validation error becomes an exception.
 
         if strcmpi(mode, 'silent') ~= 1
 
@@ -317,6 +321,8 @@ return
 % Nested helper: add message
 % ======================================================================
     function local_add_msg(kind, msg)
+    % Append one diagnostic to the parent's errors or warnings cell column in
+    % traversal order.
 
         if strcmpi(kind, 'error')
             report.errors{end + 1, 1} = msg;
@@ -330,50 +336,13 @@ return
 % Nested helper: require field
 % ======================================================================
     function local_require_field(fname)
+    % Record a missing top-level TF field and continue inspecting the rest of the
+    % set so the report can list multiple problems.
 
         if ~isfield(TF, fname)
             addErr(['Missing required field: ' fname]);
         end
 
     end
-
-end
-
-% ======================================================================
-% Local helpers (non-nested)
-% ======================================================================
-
-function [powerFields, phaseFields, wpliFields] = local_discover_fields(TF)
-
-fn = fieldnames(TF);
-
-powerFields = {};
-phaseFields = {};
-wpliFields = {};
-
-for i = 1:numel(fn)
-
-    name = fn{i};
-    val = TF.(name);
-
-    if ~isnumeric(val)
-        continue
-    end
-
-    lname = lower(name);
-
-    if ~isempty(regexp(lname,'^(power|pow)($|_)','once'))
-        powerFields{end + 1, 1} = name; %#ok<AGROW>
-    elseif ~isempty(regexp(lname,'^(phase|ph|itpc)($|_)','once'))
-        phaseFields{end + 1, 1} = name; %#ok<AGROW>
-    elseif ~isempty(regexp(lname,'^wpli($|_)','once'))
-        wpliFields{end + 1, 1} = name; %#ok<AGROW>
-    end
-
-end
-
-powerFields = sort(powerFields);
-phaseFields = sort(phaseFields);
-wpliFields = sort(wpliFields);
 
 end

@@ -1,49 +1,52 @@
-function [native,rows] = nf_native_build(root,mode)
+function [native,rows] = nf_native_build(root,mode,cache,wanted,excluded,manifest)
 % Build only NF's named entry points in the two source directories below.
 % Vendor packages manage their own binaries. An unsuccessful target leaves
 % its MATLAB implementation available and never promotes a partial build.
+%
+% The native record links binary generations to exact source and toolchain inputs.
+% Rows give the installer a per-target explanation when compilation is unavailable.
 native = struct('abi',nf_native_abi(),'mode',mode,'targets',struct([]));
 rows = cell(0,3);
-folders = {fullfile('phaseamplitudecoupling','hnf_phaseamplitudecoupling'), ...
-    fullfile('timefrequency','hnf_timefrequency')};
+if nargin<3 || isempty(cache), cache = fullfile(root,'dependencies','_nf_local','native'); end
+if nargin<5, excluded={}; end
+if nargin<6, manifest=[]; end
 toolchains = struct();
-cache = fullfile(root,'dependencies','_nf_local','native');
-for i = 1:numel(folders)
-    listing = dir(fullfile(root,folders{i},'hnf_*_mex.*'));
-    for j = 1:numel(listing)
-        filename = listing(j).name;
-        if listing(j).isdir || isempty(regexp(filename,'^hnf_[A-Za-z0-9_]+_mex\.(c|cpp|cu)$','once'))
-            continue
-        end
-        [~,name,ext] = fileparts(filename);
-        status = 'skipped'; detail = 'MATLAB implementation selected.';
-        if strcmp(mode,'auto')
-            try
-                family = ext(2:end);
-                if ~isfield(toolchains,family)
-                    toolchains.(family) = compiler_info(family);
-                end
-                tool = toolchains.(family);
-                if ~isempty(tool.problem), error('NeuroFreq:NativeCompiler','%s',tool.problem); end
-                [record,status] = install_one(root,folders{i},filename,cache,native.abi,tool.signature);
-                if ~isempty(native.targets) && any(strcmp({native.targets.name},name))
-                    error('NeuroFreq:NativeName','Duplicate MEX entry point %s.',name);
-                end
-                native.targets(end+1) = record;
-                detail = record.binary;
-            catch err
-                status = 'fallback'; detail = err.message;
+sources=nf_native_sources(root);
+for j=1:numel(sources)
+    name=sources(j).name;
+    if nargin>=4 && ~any(strcmp(name,wanted)), continue; end
+    [folder,~,ext] = fileparts(sources(j).source);
+    filename=[name ext];
+    status = 'skipped'; detail = 'MATLAB implementation selected.';
+    if strcmp(mode,'auto')
+        try
+            family = ext(2:end);
+            if ~isfield(toolchains,family)
+                toolchains.(family) = compiler_info(family);
             end
+            tool = toolchains.(family);
+            if ~isempty(tool.problem), error('NeuroFreq:NativeCompiler','%s',tool.problem); end
+            [record,status] = install_one(root,folder,filename,cache,native.abi,tool.signature,excluded,manifest);
+            if ~isempty(native.targets) && any(strcmp({native.targets.name},name))
+                error('NeuroFreq:NativeName','Duplicate MEX entry point %s.',name);
+            end
+            native.targets(end+1) = record;
+            detail = record.binary;
+        catch err
+            status = 'fallback'; detail = err.message;
         end
-        fprintf('  %s: %s. %s\n',name,status,detail);
-        rows(end+1,:) = {name,status,detail}; %#ok<AGROW>
     end
+    fprintf('  %s: %s. %s\n',name,status,detail);
+    rows(end+1,:) = {name,status,detail}; %#ok<AGROW>
 end
 end
 
 function info = compiler_info(family)
 % Record selected compiler and actual optimization/ABI options. Reusing a
 % binary for the same interpreter does not require checking out a license.
+%
+% Return the selected compiler identity and options that affect reuse of native
+% artifacts for this runtime family.
 info = struct('signature','','problem','');
 try
     if exist('OCTAVE_VERSION','builtin')
@@ -107,6 +110,9 @@ end
 function banner = compiler_banner(executable)
 % Ask a simple compiler executable directly. Wrapped shell commands and
 % placeholders remain part of the key as text and are never evaluated.
+%
+% Capture version output from a directly invocable compiler when possible and leave
+% unavailable information unclaimed.
 banner = char(executable);
 if isempty(regexp(banner,'^[A-Za-z0-9_./:+-]+$','once')) && ~isfile(banner)
     return
@@ -128,12 +134,18 @@ child.waitFor();
 banner = strjoin([{banner},lines],' ');
 end
 
-function [item,status] = install_one(root,folder,filename,cache,abi,tool)
+function [item,status] = install_one(root,folder,filename,cache,abi,tool,excluded,manifest)
+% Check the release inputs, reuse a valid build generation when available or compile
+% in a private stage. Return the target receipt and diagnostic status.
 source = fullfile(root,folder,filename);
 inputs = nf_native_inputs(source);
 sourceHash = nf_native_digest(inputs,'NF source v1');
+if ~isempty(manifest)
+    check_release(fileparts(source),fullfile(folder,filename),manifest);
+end
 key = nf_native_digest({},strjoin({abi,tool,sourceHash},'|'));
 [~,name,ext] = fileparts(source);
+profileBuild = ~strcmp(cache,fullfile(root,'dependencies','_nf_local','native'));
 bin = [name '.' mexext];
 item = struct('name',name,'source',fullfile(folder,filename),'sourceHash',sourceHash, ...
     'binary','','binaryHash','');
@@ -149,6 +161,7 @@ for i=1:numel(found)
     if ~found(i).isdir, continue; end
     location = fullfile(cache,found(i).name);
     binary = fullfile(location,bin);
+    if any(strcmp(binary,excluded)), continue; end
     receipt = fullfile(location,'sha256.txt');
     directory = javaObject('java.io.File',location);
     members = cellstr(directory.list());
@@ -157,11 +170,14 @@ for i=1:numel(found)
     try
         actual = nf_native_digest({binary},'NF binary v1');
         valid = strcmp(strtrim(fileread(receipt)),actual);
+        if profileBuild
+            valid = valid && strncmp(found(i).name,[key '-' actual '-'],numel(key)+numel(actual)+2);
+        end
     catch
         valid = false;
     end
     if valid
-        item.binary = binary(numel(root)+2:end);
+        item.binary = stored_location(binary,root,cache);
         item.binaryHash = actual;
         status = 'cached';
         return
@@ -178,6 +194,7 @@ for i=1:numel(inputs), copyfile(inputs{i},stage); end
 if ~strcmp(nf_native_digest(nf_native_inputs(fullfile(stage,filename)),'NF source v1'),sourceHash)
     error('NeuroFreq:NativeChanged','Source changed while staging. Run nf_install again.');
 end
+if ~isempty(manifest), check_release(stage,fullfile(folder,filename),manifest); end
 compile_in(stage,filename,ext);
 binary = fullfile(stage,bin);
 if ~isfile(binary), error('NeuroFreq:NativeBuild','Compiler did not produce %s.',bin); end
@@ -190,18 +207,44 @@ fid = fopen(fullfile(publish,'sha256.txt'),'wt');
 if fid<0, error('NeuroFreq:NativeBuild','Could not write build receipt.'); end
 fprintf(fid,'%s\n',item.binaryHash); fclose(fid);
 [~,uniqueName] = fileparts(stage);
-final = fullfile(cache,[key '-' uniqueName]);
+if profileBuild
+    % Bind the binary's own digest to its immutable generation name. Editing
+    % both a damaged file and its adjacent checksum cannot revive that build.
+    final = fullfile(cache,[key '-' item.binaryHash '-' uniqueName]);
+else
+    final = fullfile(cache,[key '-' uniqueName]);
+end
 from = javaObject('java.io.File',publish);
 to = javaObject('java.io.File',final);
 options = javaArray('java.nio.file.CopyOption',1);
 options(1) = javaMethod('valueOf','java.nio.file.StandardCopyOption','ATOMIC_MOVE');
 javaMethod('move','java.nio.file.Files',from.toPath(),to.toPath(),options);
 binary = fullfile(final,bin);
-item.binary = binary(numel(root)+2:end);
+item.binary = stored_location(binary,root,cache);
 status = 'built';
 end
 
+function check_release(folder,relative,manifest)
+% Reject a pending build when its translation unit or shared headers differ from the
+% release manifest.
+problem=nf_native_release_inputs(folder,relative,manifest);
+if ~isempty(problem), error('NeuroFreq:NativeReleaseChanged','%s',problem); end
+end
+
+function p = stored_location(p,root,cache)
+% Keep the original on-checkout format readable by existing nf_run versions.
+% User-profile caches run outside the distribution, including read-only ones.
+%
+% Represent checkout-owned binary locations relative to the distribution while
+% allowing a separately configured cache root.
+if strcmp(cache,fullfile(root,'dependencies','_nf_local','native'))
+    p=p(numel(root)+2:end);
+end
+end
+
 function compile_in(stage,filename,ext)
+% Compile one staged source with Octave or MATLAB's native toolchain for the local
+% extension.
 original=pwd; restore=onCleanup(@() cd(original)); %#ok<NASGU>
 cd(stage);
 if exist('OCTAVE_VERSION','builtin')
@@ -215,5 +258,6 @@ end
 end
 
 function remove_stage(folder)
+% Delete the private native build stage after success or exception unwinding.
 if isfolder(folder), rmdir(folder,'s'); end
 end

@@ -1,5 +1,8 @@
 function seconds = bench_nf_compensated_sum(bin)
 % Warm medians for the whole reduction, with identical inputs and output checks.
+%
+% Point bin at matching compiled kernels. Cancellation fixtures include opposing
+% values and a known residual so timing is conditional on retaining the residual.
 root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
 oldPath = path; oldRng = rng;
 restore = onCleanup(@() restore_state(oldPath,oldRng)); %#ok<NASGU>
@@ -26,5 +29,7 @@ end
 fprintf('Compensated sum, %d-by-%d: M %.3f ms; MEX %.3f ms.\n',size(x),1000*seconds);
 end
 function restore_state(p,r)
+% Restore the pre-benchmark path and random generator state after success or an
+% assertion failure.
 path(p); rng(r);
 end

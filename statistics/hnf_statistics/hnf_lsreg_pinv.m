@@ -51,9 +51,9 @@ end
 regz = [ones(size(regz,1),1), regz];
 %fit glm using pseudoinverse
 if useRobust
-    beta = hnf_robpinv(regz) * D;
+    beta = hnf_arithmetic_compute('mtimes',hnf_robpinv(regz),D);
 else
-    beta = pinv(regz) * D;
+    beta = hnf_arithmetic_compute('mtimes',pinv(regz),D);
 end
 %drop intercept
 beta = beta(2:end,:);

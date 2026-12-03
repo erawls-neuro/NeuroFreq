@@ -1,5 +1,8 @@
 function build_nf_bench_kernels(root,bin)
 % Build an isolated numerical comparison, leaving normal installation alone.
+%
+% Supply an output directory for the current MATLAB or Octave ABI. Compilers operate
+% on NF's enumerated C and C++ gateway sources.
 if ~exist(bin,'dir'),mkdir(bin);end
 for directory={'phaseamplitudecoupling','timefrequency'}
     folder=fullfile(root,directory{1},['hnf_' directory{1}]);

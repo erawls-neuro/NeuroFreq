@@ -1,4 +1,7 @@
 function r = hnf_stats_corr(Y, X, method, varargin)
+% Return a measurement-by-predictor correlation matrix using Pearson,
+% Spearman or Kendall associations. Rows index paired observations. Kendall
+% correlations account for ties on both variables.
 % Cross-correlations between measurement and predictor columns.
 % nf_stregress passes real finite data; tied observations share average ranks.
 [varargin, arithmeticGuard, useRobust] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
@@ -9,7 +12,7 @@ if ~useRobust && strcmpi(method,'pearson')
 end
 if strcmpi(method,'pearson')
     % Both inputs have already been checked for finite real observations.
-    r = hnf_stats_zscore(Y).' * hnf_stats_zscore(X) / (size(X,1)-1);
+    r = hnf_arithmetic_compute('mtimes',hnf_stats_zscore(Y).',hnf_stats_zscore(X)) / (size(X,1)-1);
     % Leave undefined constant-column correlations as NaN.
     r(r > 1) = 1;
     r(r < -1) = -1;

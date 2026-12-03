@@ -1,6 +1,10 @@
 function results = bench_nf_arithmetic_primitives(repeats)
 % Time the two arithmetic modes for each public primitive. Set up the normal
 % NeuroFreq path first. Reports warm-call medians and absolute differences.
+%
+% Use the same seeded inputs for both arithmetic modes and specify repeats to control
+% the median's sample count. Absolute numerical differences are reported alongside
+% timing.
 if nargin == 0, repeats = 7; end
 savedRng = rng;
 restoreRng = onCleanup(@() rng(savedRng)); %#ok<NASGU>

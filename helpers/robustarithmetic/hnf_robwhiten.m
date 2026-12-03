@@ -1,6 +1,9 @@
 function [W, info, Cused] = hnf_robwhiten(C, varargin)
 % HNF_ROBWHITEN  Covariance whitening with explicit rank/regularization policy.
 %   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Standard arithmetic diagonalizes the covariance in the supplied units.
+%   Robust mode rescales before eigendecomposition and restores the
+%   whitening units after applying the same truncate/floor policy.
 %   [W,INFO,CUSED]=hnf_robwhiten(C,OPTS), applied as W*channelBySampleData.
 %   C is a square Hermitian covariance, not a samples-by-channels data array.
 %   If C=hnf_robcov(X) for samples-by-variables X, apply X*W'. For native
@@ -54,7 +57,7 @@ else
     keep=dn>cutoff;
 end
 P=(V(:,keep)./sqrt(dn(keep))')';
-if strcmp(o.method,'pca'), W=P; else, W=V(:,keep)*P; end
+if strcmp(o.method,'pca'), W=P; else, W=hnf_arithmetic_compute('mtimes',V(:,keep),P); end
 if enabled, W=hnf_la_rescale(W,1,sqrt(scale)); end
 if nargout>1
     used=dn; used(~keep)=0;
@@ -65,7 +68,7 @@ if nargout>1
 end
 if nargout>2
     used=dn; used(~keep)=0;
-    Cused=(V.*used')*V';
+    Cused=hnf_arithmetic_compute('mtimes',V.*used',V');
     if enabled, Cused=hnf_la_rescale(Cused,scale,1); end
 end
 end

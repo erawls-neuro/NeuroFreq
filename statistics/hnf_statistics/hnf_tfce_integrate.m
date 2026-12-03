@@ -129,6 +129,8 @@ if useLog, enhanced = sign(stat).*exp(enhanced); end
 end
 
 function total = log_add(existing,increment)
+% Accumulate two log-domain TFCE contributions without directly
+% exponentiating the larger contribution.
 larger = max(existing,increment);
 correction = exp(min(existing,increment)-larger);
 correction(~isfinite(larger)) = 0;
@@ -136,5 +138,7 @@ total = larger + log1p(correction);
 end
 
 function links = sample_links(n)
+% Form the sparse sample-axis adjacency used in the product graph, including
+% links at the same bin and its immediate neighbours.
 if n == 1, links = speye(1); else, links = spdiags(ones(n,3),[-1 0 1],n,n); end
 end

@@ -5,7 +5,7 @@ function ap_vals = hnf_gen_aperiodic(freqs, aperiodic_params, aperiodic_mode, va
 %       ----------
 %       freqs : 1xn array
 %           Frequency vector to create aperiodic component for.
-%       aperiodic_params : 1x3 array
+%       aperiodic_params : 1x2 (fixed) or 1x3 (knee) array
 %           Parameters that define the aperiodic component.
 %       aperiodic_mode : {'fixed', 'knee'}
 %           Defines absence or presence of knee in aperiodic component.
@@ -14,6 +14,10 @@ function ap_vals = hnf_gen_aperiodic(freqs, aperiodic_params, aperiodic_mode, va
 %       -------
 %       ap_vals : 1d array
 %           Generated aperiodic values.
+%
+% Fixed mode takes [offset,exponent]. Knee mode takes
+% [offset,knee,exponent]. Output is modeled log10 power on the input grid.
+% The optional frequency cache must describe that same positive-Hz grid.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 

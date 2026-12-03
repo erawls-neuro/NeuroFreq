@@ -1,6 +1,9 @@
 function result = test_hnf_linalg()
 % Focused deterministic MATLAB assertions; no toolboxes, random data or output.
 % Run after addpath(fullfile(packageRoot,'helpers','robustarithmetic')).
+%
+% Exercise matrix decompositions and solves with deterministic fixtures and compare
+% their numerical and failure contracts.
 A=[1 0;1 1;1 2;1 3]; y=[1;3;5;7];
 [b,rc,p,inf]=hnf_robols(A,y);
 assert(norm(b-[1;2])<1e-12 && rc>0 && ~p && strcmp(inf.method,'qr'));
@@ -112,6 +115,7 @@ result=struct('passed',true,'suite','hnf_linalg');
 end
 
 function musterror(f,id)
+% Require the expected linear-algebra error from the supplied failing call.
 try
     f();
 catch e

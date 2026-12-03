@@ -19,6 +19,9 @@ z = complex(pow2(nr./d,enr),pow2(ni./d,eni));
 end
 
 function [n,e] = elem_addproducts(p,ep,q,eq)
+% Add two products expressed as signed mantissas and exponents. Align their
+% powers of two before addition and treat zero products independently of
+% exponent alignment.
 zp = p == 0; zq = q == 0;
 ep(zp) = -Inf; eq(zq) = -Inf;
 e = max(ep,eq); e(zp & zq) = 0;

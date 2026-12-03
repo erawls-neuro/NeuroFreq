@@ -1,6 +1,9 @@
 function [peaks, locations, widths, prominence] = hnf_mara_peaks(y, x, varargin)
 % MARA uses signed, finite spectra, sorted coordinates and half-prominence widths.
 % Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+%
+% Return peak locations and widths in x-axis units, and peak height and prominence in
+% signal units. The Octave path evaluates prominence on signed data.
 
 [~, ~, arithmeticGuard, robust] = hnf_arithmetic_arguments(varargin,2,0); %#ok<NASGU>
 if ~exist('OCTAVE_VERSION','builtin')

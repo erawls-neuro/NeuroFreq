@@ -5,13 +5,8 @@
  * residual only when needed. Fitting, data/fit output and invalid-column
  * semantics mirror nf_fixed_arrays_matlab_local.
  */
-#include "mex.h"
+#include "hnf_mex_array.h"
 #include <math.h>
-
-static int fullRealDouble(const mxArray *a)
-{
-    return mxIsDouble(a) && !mxIsSparse(a) && !mxIsComplex(a);
-}
 
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
@@ -33,7 +28,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         mxIsSparse(spectra) || mxGetNumberOfDimensions(spectra) != 2)
         mexErrMsgIdAndTxt("NeuroFreq:fixedSpectra:data","Expected a full real single or double spectra matrix.");
     for (i = 1; i < 6; ++i)
-        if (!fullRealDouble(prhs[i]))
+        if (!hnf_full_real_double(prhs[i]))
             mexErrMsgIdAndTxt("NeuroFreq:fixedSpectra:type","Predictor and options must be full real double arrays.");
     bins = mxGetM(spectra);
     slices = mxGetN(spectra);

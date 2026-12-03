@@ -1,6 +1,9 @@
 function test_nf_statistics_modes(withLME)
 % Both modes preserve statistic, coefficient layout and permutation design.
 % Passing true also checks Gaussian mixed models against a balanced reference.
+%
+% Leave withLME false for the default run; enable it to exercise the mixed-model
+% backend when its dependencies are installed.
 if nargin < 1, withLME = false; end
 rng(47);
 n = 16; x = randn(n,1); D = randn(n,3) + 0.3*x; G = [ones(n,1),x];
@@ -90,6 +93,8 @@ end
 end
 
 function scoped(mode)
+% Enter a per-mode arithmetic scope and check its value survives a rejected
+% standardized design.
 [~,scope]=hnf_arithmetic_scope({'arithmetic',hnf_arithmetic_name(mode)}); %#ok<ASGLU>
 assert(hnf_arithmetic_enabled()==mode);
 default = hnf_stats_zfromp(1e-30);

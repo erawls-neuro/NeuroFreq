@@ -6,6 +6,10 @@ function [distribution,freq,time] = hnf_wvd(signal, Fs, varargin)
 % period spans [0,Fs/2). Real inputs are first converted to analytic signals.
 % Values are signed energy per bin: sum(D,1) is abs(analytic(x)).^2.
 % MATLAB wvd uses an oversampled time grid and a different normalization.
+%
+% Lag support shortens at both record boundaries. Each output column uses
+% only products from the same record. The DC-only edge columns still obey
+% the stated energy marginal.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 if ~isempty(varargin)

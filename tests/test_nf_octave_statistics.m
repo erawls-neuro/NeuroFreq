@@ -1,6 +1,9 @@
 function test_nf_octave_statistics()
 % Run after nf_run, with datatypes/Tablicious and the chosen LME backend.
 % Numeric paths below also run on base Octave without any table package.
+%
+% Compare correlation estimates, rank ties, subject coding and coefficients from three
+% mixed-model specifications with fixed references.
 x = (1:10)';
 y = [3.1;5.2;6.9;9.1;11;12.9;15.2;17.1;19;5];
 b = hnf_robustfit(x,y);

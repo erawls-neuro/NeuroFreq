@@ -1,6 +1,10 @@
 function [coefficients, freqs] = hnf_octave_amor(x, Fs, varargin)
 % Positive-rotation analytic Morlet for one epoch. Return descending center
 % frequencies, as expected by nf_cwt. No Octave wavelet package is needed.
+%
+% x is a single epoch row and Fs is in Hz. Return complex coefficients with
+% one row per scale and one column per input time sample. At least four
+% samples are required to construct a scale grid.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 if ~isempty(varargin)
@@ -35,7 +39,7 @@ persistent cachedN bank
 if isempty(cachedN) || cachedN ~= N
     bank = [];
     if 8*(N+1)*numel(scales) <= 8*1024^2
-        bank = exp(-0.5*(omega*scales-motherCenter).^2);
+        bank = exp(-0.5*(nf_compute('mtimes',omega,scales)-motherCenter).^2);
     end
     cachedN = N;
 end
@@ -43,7 +47,7 @@ step = max(1,min(numel(scales),floor(4*1024^2/(32*N))));
 for first = 1:step:numel(scales)
     cols = first:min(numel(scales),first+step-1);
     if isempty(bank)
-        response = exp(-0.5*(omega*scales(cols)-motherCenter).^2);
+        response = exp(-0.5*(nf_compute('mtimes',omega,scales(cols))-motherCenter).^2);
     else
         response = bank(:,cols);
     end

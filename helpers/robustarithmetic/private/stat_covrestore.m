@@ -1,4 +1,7 @@
 function c = stat_covrestore(g, factor, exponent)
+% Restore the physical units of the normalized covariance using the outer
+% products of the per-variable mantissas and their paired exponent sums.
+% Handle real and imaginary components independently.
 mantissaScale = factor.'*factor;
 power = bsxfun(@plus,exponent.',exponent);
 if isreal(g), c = restoreComponent(g,mantissaScale,power);

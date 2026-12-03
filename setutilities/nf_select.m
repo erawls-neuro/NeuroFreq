@@ -248,6 +248,8 @@ end
 % ======================================================================
 
 function tf = local_is_chan_selector(x)
+% Recognize an empty selector, numeric vector or cell array of text as the
+% positional channel argument before resolving electrode names.
 
 tf = false;
 
@@ -271,6 +273,8 @@ end
 end
 
 function tf = local_is_epoch_selector(x)
+% Accept an empty epoch selection or an integer-valued numeric vector. Range
+% checks follow once the data's observation axis is known.
 
 tf = false;
 
@@ -289,6 +293,8 @@ end
 end
 
 function idx = local_resolve_channels(chanlocs, sel)
+% Map one-based indices or case-insensitive electrode names to sorted unique
+% locations. Reject out-of-range indices and unknown labels.
 
 labels = {chanlocs.labels};
 
@@ -329,6 +335,9 @@ end
 end
 
 function idx = local_resolve_axis(axisVec, req, label)
+% Interpret bounded integers as physical axis values when all match within
+% tolerance. Otherwise bounded integers index bins. Match physical values to
+% nearest bins.
 
 axisVec = double(axisVec(:));
 req = double(req(:));
@@ -388,6 +397,8 @@ idx = unique(idx);
 end
 
 function tol = local_axis_tol(axisVec)
+% Use half the smallest positive bin separation as the lookup tolerance. A
+% singleton or constant axis uses 1e-12.
 
 if numel(axisVec) < 2
     tol = 1e-12;
@@ -408,6 +419,8 @@ tol = min(d) / 2;
 end
 
 function idx = local_resolve_epoch_axis(nEpoch, req, label)
+% Return sorted unique observation indices after checking each against the
+% declared number of epochs or predictors.
 
 req = double(req(:));
 
@@ -420,6 +433,8 @@ end
 end
 
 function nEpoch = local_infer_nEpoch(TF, nChan, nFreq, nTime)
+% Infer observation count from the first named numeric TF measure and the lengths
+% of its channel, frequency and time axes. Reject fractional counts.
 
 nEpoch = [];
 names = fieldnames(TF);
@@ -517,6 +532,9 @@ end
 end
 
 function [S,selected] = local_stat_maps(S,dims,c,f,t,opts,group)
+% Descend scalar statistics containers and subset recognized numeric maps. Group
+% maps preserve their leading group axis. Return the retained trailing indices for
+% metadata.
 selected = [];
 names = fieldnames(S);
 metrics = {'corrcoef','tstat','p_vals','tfce_tstat','beta'};

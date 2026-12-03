@@ -3,6 +3,10 @@ function [aperiodicParams, fullRank] = hnf_specparam_fixed_ap_fit(log10Freqs, po
 %
 % The fixed model is y = offset - exponent * log10(f). Its two parameters
 % therefore have an exact linear least-squares solution.
+%
+% Pass log10 frequencies and matching log10 power. fullRank reports whether
+% a slope is identifiable. The caller can retain its original numerical
+% search when the predictor has insufficient spread.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 

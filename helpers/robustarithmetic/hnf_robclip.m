@@ -1,6 +1,9 @@
 function [y, info] = hnf_robclip(x, limits, varargin)
 % HNF_ROBCLIP  Explicit real amplitude clipping; no automatic threshold choice.
 %   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Both modes clamp finite entries to the specified interval. The
+%   independent missing-input policy controls replacement of invalid
+%   entries.
 %   Both modes use min/max clipping and the selected nonfinite policy.
 %   Y = HNF_ROBCLIP(X,[LOW HIGH],OPTS), LOW<=HIGH (infinite bounds allowed).
 %   opts.nonfinite='error' (default) or 'propagate'. No imputation/omission.

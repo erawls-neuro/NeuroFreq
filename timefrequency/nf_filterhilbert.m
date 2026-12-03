@@ -15,25 +15,27 @@ function tfRes = nf_filterhilbert(data, Fs, varargin)
 %
 % OUTPUT
 % ------
-% tfRes: structure with fields 
-%   1) power
-%   2) phase
-%   3) frequencies
-%   4) times
-%   5) sampling rate
-%   6) bandwidth
-%   7) order
+% tfRes.power uses sensor x frequency x time x trial order. NF omits the
+% sensor axis when there is only one sensor. freqs is in Hz, times is in
+% seconds from the start of the record, and Fs is the output time-grid rate.
+% nsensor and ntrls retain channel and trial counts.
+% phase has the same axes as power and is in radians. See phaseReference
+% for the convention used by this transform.
 %
 % INPUT
 % -----
-% 1) data: 1D(time), 2D(channelXtime) or 3D(channelXtimesample) (REQUIRED)
+% 1) data: 1D(time), 2D(channelXtime) or 3D(channel x time x trial) (REQUIRED)
 % 2) Fs: sampling rate of signal, in Hz (REQUIRED)
-% 3) freqs: requested frequencies in Hz, defaults to 1:1:Fs/2
+% 3) freqs: requested frequencies in Hz, defaults to 1:floor(Fs/2-1)
 % 4) fBandWidth: bandwidth of Butterworth filters, formatted 1 or [1 8] 
 %       i.e. start-and stop-bandwidth, defaults to 1
 % 5) order: order of Butterworth filters, defaults to 3
 % 6) verbose: print verbose output? 0 or 1, defaults to 0
 %
+% Bandwidth is the full width in Hz. Bands extending through DC or Nyquist
+% use low- or high-pass sections. A band covering the full grid uses the
+% original trace. The Hilbert transform supplies analytic phase for real
+% inputs.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 
@@ -59,7 +61,7 @@ end
 [nChan,nTimes,nTrls] = size(data);
 % Separate columns prevent zero-phase filtering and Hilbert transforms from
 % leaking one epoch into the next. The Hilbert transform acts along time.
-traces = reshape(permute(double(data),[2 1 3]),nTimes,[]);
+traces = reshape(nf_compute('permute',double(data),[2 1 3]),nTimes,[]);
 power = zeros(nChan,numel(freqs),nTimes,nTrls);
 phase = power;
 for k = 1:numel(freqs)
@@ -79,7 +81,7 @@ for k = 1:numel(freqs)
         analytic = hnf_zero_phase(sos,gain,3*numel(p),traces);
     end
     if isreal(data), analytic = hilbert(analytic); end
-    analytic = permute(reshape(analytic,nTimes,nChan,nTrls),[2 4 1 3]);
+    analytic = nf_compute('permute',reshape(analytic,nTimes,nChan,nTrls),[2 4 1 3]);
     [power(:,k,:,:),phase(:,k,:,:)] = hnf_powphase(analytic);
 end
 tfRes.power = hnf_tf_output(power);

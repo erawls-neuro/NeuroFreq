@@ -1796,6 +1796,8 @@ end
 %%%%%%%%%%%%% Draw circle %%%%%%%%%%%%%%%%%%%%%%%%
 %
 function h2 = disk(X, Y, radius, colorfill, oriangle, endangle, segments)
+% Draw the scalp marker as a filled patch. Angles are in degrees and the first and
+% last radii scale the horizontal and vertical coordinates.
 	A = linspace(oriangle/180*pi, endangle/180*pi, segments-1);
     if endangle-oriangle == 360
      	 A  = linspace(oriangle/180*pi, endangle/180*pi, segments);

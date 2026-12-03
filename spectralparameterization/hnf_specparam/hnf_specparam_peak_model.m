@@ -1,5 +1,9 @@
 function model = hnf_specparam_peak_model(freqs, peakParams, varargin)
 % HNF_SPECPARAM_PEAK_MODEL Evaluate all fitted peaks in one vectorized pass.
+%
+% freqs supplies the Hz grid. Each peak row is [center Hz,height in log10
+% power,width Hz]. Return a double row vector across frequencies. No peaks
+% produce an all-zero row.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 

@@ -1,4 +1,7 @@
 function z = hnf_stats_zfromp(p,varargin)
+% Convert two-sided p-values to unsigned normal-equivalent scores. Robust
+% arithmetic evaluates the tail directly, including subnormal probabilities;
+% standard arithmetic evaluates the one-minus-tail quantile.
 % Unsigned normal quantile corresponding to a two-sided probability.
 [varargin, arithmeticGuard, useRobust] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
 if ~isempty(varargin), error('NeuroFreq:UnknownOption','Unexpected trailing arguments.'); end

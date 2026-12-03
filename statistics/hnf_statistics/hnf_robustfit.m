@@ -1,4 +1,7 @@
 function b = hnf_robustfit(X,y, varargin)
+% Fit an intercept and slopes by bisquare regression. Robust arithmetic
+% equilibrates finite variables and restores coefficient units; both
+% arithmetic modes use the same estimator.
 % Coefficient-only default robustfit used by nf_stregress. Octave releases
 % without robustfit use a Tukey bisquare M-estimate with leverage adjustment.
 [varargin, arithmeticGuard, useRobust] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
@@ -17,6 +20,9 @@ end
 end
 
 function b = local_bisquare(X,y)
+% Compute intercept and slope estimates with the host robustfit when
+% available. The Octave fallback applies the default leverage-adjusted Tukey
+% bisquare IRLS iteration.
 if ~exist('OCTAVE_VERSION','builtin') || exist('robustfit','file') == 2
     b = robustfit(X,y);
     return

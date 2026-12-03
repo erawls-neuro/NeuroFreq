@@ -1,4 +1,7 @@
 function [y, overflow] = stat_overflow(y, policy)
+% Report a mask of infinite result components and implement the requested
+% error, saturation or allow policy, preserving finite components of complex
+% results.
 overflow = isinf(real(y)) | isinf(imag(y));
 if any(overflow(:))
     switch policy

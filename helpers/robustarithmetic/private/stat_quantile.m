@@ -1,4 +1,6 @@
 function q = stat_quantile(a, valid, p)
+% Sort valid observations per column and linearly interpolate adjacent order
+% statistics at each requested probability. Empty columns return NaN.
 % Hyndman-Fan type 7: h = 1 + (n-1)*p. No Statistics Toolbox required.
 [n,m] = size(a);
 q = nan(numel(p),m,'like',a);

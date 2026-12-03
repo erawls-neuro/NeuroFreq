@@ -1,6 +1,9 @@
 function test_hnf_normtail
 % Standard-normal known answers and tails beyond probability range.
 % Reference values are upper-tail integrals of exp(-t^2/2)/sqrt(2*pi).
+%
+% Check that tail calculations retain representable information in the selected output
+% scale.
 Z = [0 1.96 8 40];
 [P,L,info] = hnf_robnormtail(Z,struct('sides',1));
 reference = [0.5 0.0249978951482204358 6.22096057427178412e-16];
@@ -34,6 +37,7 @@ must_error(@() hnf_robnormtail(0,struct('sides',3)),'hnf:Options');
 must_error(@() hnf_robnormtail(0,struct('unknown',1)),'hnf:Options');
 end
 function must_error(f,id)
+% Verify the rejected argument raises the documented normal-tail error identifier.
 try, f(); catch ME, assert(strcmp(ME.identifier,id)); return; end
 error('test:ExpectedError','Expected error was not raised.');
 end

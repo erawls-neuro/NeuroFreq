@@ -1,5 +1,8 @@
 function test_nf_octave_viewer()
 % Exercise scoped dispatch and graphics callbacks after the temporary path closes.
+%
+% Check the linked viewer and numerical scalp interpolation after the enclosing
+% dispatcher has restored its search path.
 root = fileparts(fileparts(mfilename('fullpath')));
 before = path;
 cleanup = onCleanup(@() path(before));

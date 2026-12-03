@@ -1,5 +1,10 @@
 function err = hnf_error_model(params, xVals, yVals, guess, guessWeight, varargin)
 % HNF_ERROR_MODEL Peak-model SSE with optional initial-guess penalties.
+%
+% Reshape packed candidate parameters into center, height and width columns,
+% then compare their sum to the flattened log10 spectrum. Optional
+% weak/strong penalties use deviations in center and height from the initial
+% guesses.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
 % the selection. A top-level call defaults to 'robust'.
 

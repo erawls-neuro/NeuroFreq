@@ -118,6 +118,7 @@ end
 % Local: lagged column naming
 % =====================================================================
 function newName = local_make_lagged_name(baseName, lag)
+% Construct a behavioral column name that identifies the requested lag.
 
 if lag < 0
     steps = abs(lag);
@@ -135,6 +136,8 @@ end
 % Local: build NaN-padded lagged column
 % =====================================================================
 function out = local_make_lagged_column(x, lag, nTrials)
+% Shift one trial-aligned column while preserving its representation and filling
+% unsupported rows.
 
 % Shift the trial dimension. A table variable may store several values
 % per trial, all of which must travel together. Padding uses numeric NaN

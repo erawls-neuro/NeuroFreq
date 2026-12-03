@@ -1,9 +1,12 @@
 function test_nf_signal_range()
 % Verify that representable scientific results survive intermediate scales.
+%
+% Exercise extreme magnitudes in transform and coupling computations where the
+% scientific output still has a finite reference.
 root = fileparts(fileparts(mfilename('fullpath')));
 oldPath = path; oldRng = rng;
 restore = onCleanup(@() cleanup(oldPath,oldRng)); %#ok<NASGU>
-addpath(fullfile(root,'helpers','robustarithmetic'));
+addpath(root,fullfile(root,'helpers','robustarithmetic'));
 for d = {'timefrequency','spectralparameterization','phaseamplitudecoupling','setutilities'}
     addpath(genpath(fullfile(root,d{1})));
 end
@@ -94,5 +97,7 @@ fprintf('Spectral dynamic range, peak objectives, PAC scaling and TF power passe
 end
 
 function cleanup(p,r)
+% Restore the test's path and random-number state after completing the extreme-scale
+% fixtures.
 path(p);rng(r);
 end

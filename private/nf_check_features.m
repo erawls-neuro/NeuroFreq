@@ -1,17 +1,26 @@
-function rows = nf_check_features(selectedPaths, root, eeglabRoot)
+function rows = nf_check_features(selectedPaths, root, eeglabRoot, config)
 % Check optional capabilities by feature. MATLAB toolboxes follow the user's
 % MATLAB license. They are never downloaded into NF or checked out here.
 % Temporarily expose selected providers so the MEX and classifier checks see
 % the same files that nf_run will use. No scientific computation is run.
+%
+% Inspect the selected provider scope and return a row of feature, status and detail
+% for each check. Restore the caller's search path on exit.
 originalPath = path;
 restore = onCleanup(@() nf_setpath(originalPath)); %#ok<NASGU>
 if nargin < 2, root = fileparts(fileparts(mfilename('fullpath'))); end
 if nargin < 3, eeglabRoot = ''; end
 octave = exist('OCTAVE_VERSION','builtin') ~= 0;
 if octave, packages = nf_octave_packages(); end
-core = nf_eeglab_paths(eeglabRoot);
-providers = [nf_source_dirs(root), selectedPaths(:)', core];
-addpath(providers{:}, '-begin');
+if nargin<4
+    % Older callers pass just the dependency directories.
+    selectedPaths=[selectedPaths(:)' nf_eeglab_paths(eeglabRoot)];
+    config=struct();
+end
+config.eeglabRoot=eeglabRoot;
+[providers,prior]=nf_provider_scope(root,selectedPaths,strsplit(path,pathsep),config,pwd);
+scope=unique([nf_source_dirs(root),providers,prior],'stable');
+nf_setpath(strjoin(scope,pathsep));
 
 % Each row gives a product, its MATLAB license feature, representative
 % entry points, and the NF methods that use it. A license test alone cannot
@@ -28,7 +37,7 @@ products = {
     'Curve Fitting Toolbox', 'Curve_Fitting_Toolbox', {'fit','fitoptions','fittype'}, ...
         'Alternative MARA fitter when lsqcurvefit is unavailable'
     'Parallel Computing Toolbox', 'Distrib_Computing_Toolbox', {'gpuDeviceCount','parpool'}, ...
-        'Parallel estimation and GEDAI v1.7 (including its CPU mode)'
+        'Parallel estimation, MATLAB GPU arrays and the GPU path in GEDAI v1.7'
     };
 if octave
     % Probe the entry points that Octave implementations actually use.
@@ -117,6 +126,8 @@ end
 end
 
 function status = nf_probe_result(missing)
+% Format missing entry-point names into a user-facing status, including the successful
+% case with no missing names.
 if isempty(missing)
     status = 'Required functions found.';
 else
@@ -128,6 +139,9 @@ function rows = nf_helper_checks(folders)
 % Older callers sometimes use an unprefixed helper name, e.g. binomial2
 % when this tree ships hnf_binomial2.m. Build the candidates from disk, so
 % correcting a call or supplying a compatible function clears the finding.
+%
+% Scan NF callers for helper references and associate unresolved names with their
+% owning component and callers.
 rows = cell(0,3);
 aliases = {};
 for k = 1:numel(folders)
