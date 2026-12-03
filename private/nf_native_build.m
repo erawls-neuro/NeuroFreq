@@ -144,7 +144,7 @@ if ~isempty(manifest)
     check_release(fileparts(source),fullfile(folder,filename),manifest);
 end
 if strcmp(filename,'hnf_vendor_gpu_mex.cpp')
-    tool=[tool '|NF vendor MEX build v1, C++11, SDK-free dynamic loading'];
+    tool=[tool '|NF vendor MEX build v2, C++11, SDK-free dynamic loading'];
 end
 key = nf_native_digest({},strjoin({abi,tool,sourceHash},'|'));
 [~,name,ext] = fileparts(source);
@@ -267,7 +267,10 @@ function compile_vendor(stage,filename)
 % Darwin's single Objective-C++ bridge uses the host SDK; its Metal/MPS symbols
 % are resolved at runtime. Compile the object separately because MATLAB and
 % Octave drivers differ in how they classify .mm inputs.
-sources={filename,'nf_cuda_hip.cpp','nf_clblast.cpp'};
+% Only sibling source files already verified by nf_native_release_inputs were
+% copied into this private build directory. Compile all portable adapters.
+portable=dir(fullfile(stage,'nf_*.cpp'));
+sources=[{filename},sort({portable.name})];
 if ismac
     arch='x86_64'; machine=lower(computer('arch'));
     if contains(machine,'aarch64') || contains(machine,'arm64') || contains(machine,'maca64'), arch='arm64'; end

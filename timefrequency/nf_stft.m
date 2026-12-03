@@ -73,12 +73,17 @@ if isreal(data)
     gain(2:end) = 2*gain(2:end);
     if mod(nfft,2) == 0, gain(end) = gain(end)/2; end
 end
-% Optional native packing batches the same MATLAB FFT across frames; single
-% precision and installations without the binary use the direct frame loop.
+% Native packing creates contiguous frame columns before applying the FFT.
+% Under an eligible device policy the packed batch goes through nf_compute.
+% The CPU reference retains the original host FFT of that same batch.
 useNative = isa(data,'double') && isa(taper,'double') && isa(gain,'double') && numel(starts)>1 && hnf_mex_available('hnf_stft_mex');
 if useNative
     try
-        [power,phase] = hnf_stft_mex(data,taper,double(nfft),double(hop),gain);
+        if nf_compute('enabled','fft')
+            [power,phase] = hnf_stft_mex(data,taper,double(nfft),double(hop),gain,true);
+        else
+            [power,phase] = hnf_stft_mex(data,taper,double(nfft),double(hop),gain);
+        end
     catch err
         if ~hnf_mex_load_error(err), rethrow(err); end
         useNative = false;
@@ -89,7 +94,7 @@ if ~useNative
     phase = power;
     for frame = 1:numel(starts)
         indices = starts(frame)+(0:window-1);
-        spectrum = fft(bsxfun(@times, data(:,indices,:), taper), nfft, 2);
+        spectrum = nf_compute('fft',bsxfun(@times, data(:,indices,:), taper), nfft, 2);
         spectrum = bsxfun(@times, spectrum(:,1:nFreq,:), gain);
         [framePower,framePhase] = hnf_powphase(spectrum);
         power(:,:,frame,:) = reshape(framePower,nChan,nFreq,1,nTrls);

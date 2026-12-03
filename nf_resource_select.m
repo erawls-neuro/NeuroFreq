@@ -1,7 +1,11 @@
 function choice = nf_resource_select(config,job,varargin)
 % NF_RESOURCE_SELECT  Recommend a provider for a host-to-host benchmark workload.
 % choice = nf_resource_select(config,job) probes resources again before selection.
-% For actual dense products, use
+% For FFT, convolution, solver or permutation workloads, obtain an exact job
+% with job=nf_compute('describe',operation,operands{:}). An empty job means
+% that signature runs on the host. To allow rounded vendor results, set
+% job.requireBitwise=false independently of the machine's opt-in.
+% For ordinary analysis calls, use
 % nf_compute('plan',operation,A,B) to inspect the same in-process MEX routing policy.
 % For an offline plan or test, supply an explicit third argument liveInventory.
 % Candidate availableBytes holds reported free memory. For Metal, the
@@ -46,6 +50,9 @@ end
 if ~any(strcmp(mode,{'robust','standard'})), error('NF:resource:Mode','Expected robust or standard arithmetic.'); end
 shape=nf_resource_value(job,'shape',[]);
 isGemm=strcmp(op,'gemm');
+extended=~isGemm && any(strcmp(op,{'fft','ifft','fft2','ifft2','chol','trsm','svdvals','cgemm','conv','hilbert','permute'})) && ...
+    all(isfield(job,{'family','dims','requiredOps','outputBytes','deviceBytes','largestBytes'}));
+family=''; required={'gemm'};
 n=nf_resource_value(job,'n',[]);
 if isGemm && ~isempty(shape)
     if ~isnumeric(shape) || ~isreal(shape) || ~isvector(shape) || numel(shape)~=3 || ...
@@ -60,7 +67,10 @@ end
 if ~positive(n) || n~=fix(n) || n>flintmax
     error('NF:resource:Size','n must be a positive exactly representable integer.');
 end
-fftJob = strcmp(op,'fft');
+fftJob = strcmp(op,'fft') && ~extended;
+if extended
+    family=job.family; dims=job.dims; required=job.requiredOps;
+end
 if isGemm && isempty(dims), dims=repmat(double(n),1,3); end
 dim = nf_resource_value(job,'dimension',1);
 if fftJob && ~isempty(shape) && (~isnumeric(shape) || ~isreal(shape) || ~isvector(shape) || ...
@@ -71,9 +81,18 @@ if fftJob && (~positive(dim) || dim~=fix(dim)), error('NF:resource:Dimension','F
 if fftJob
     matches = logical(isComplex) && isequal(double(shape(:).'),[double(n) 8]) && dim==1;
 else
-    matches = ~isComplex;
+    matches = extended || ~isComplex;
 end
 signatureMatches = matches && strcmp(residency,'host-to-host');
+% A legacy FFT job already describes enough geometry for an exact vendor
+% lookup, including when its CPU N-by-8 benchmark does not match.
+legacyFftGeometry=fftJob && ~isempty(shape) && dim<=numel(shape);
+if legacyFftGeometry
+    in=double(shape(dim)); stride=prod(double(shape(1:dim-1)));
+    dims=[double(n) prod(double(shape))/in stride in]; required={'fft'};
+    if isComplex, family='complex'; else, family='real'; end
+end
+vendorSignature=signatureMatches || (legacyFftGeometry && strcmp(residency,'host-to-host'));
 if ~positive(job.workingBytes), error('NF:resource:Size','workingBytes must be a positive finite byte count.'); end
 peak = double(job.workingBytes);
 largest = nf_resource_value(job,'largestAllocationBytes',peak);
@@ -115,10 +134,12 @@ choice = struct('id','','status','indeterminate','estimatedSeconds',NaN,'reason'
     'requireBitwise',logical(exact),'resourceSource',source,'candidates',repmat(candidate,0,1), ...
     'notes',{notes},'qualification','Fixture timings are not a scientific bit-equivalence certificate.');
 knownPrecision = any(strcmp(precision,{'single','double'}));
-gpuBenchmark = strcmp(op,'gemm');
+gpuBenchmark = isGemm || extended || legacyFftGeometry;
 benchmark = gpuBenchmark || strcmp(op,'copy') || fftJob;
 operationBytes = 0;
-if benchmark && knownPrecision
+if extended
+    operationBytes=job.deviceBytes; peak=max(peak,operationBytes); largest=max(largest,job.largestBytes);
+elseif benchmark && knownPrecision
     elementBytes = (4 + 4*strcmp(precision,'double'))*(1+double(isComplex));
     if fftJob
         if isempty(shape), inputCount=n; else, inputCount=prod(double(shape)); end
@@ -139,6 +160,10 @@ if benchmark && knownPrecision
     end
     peak = max(peak,operationBytes); largest = max(largest,arrayBytes);
 end
+if legacyFftGeometry && knownPrecision
+    w=4+4*strcmp(precision,'double'); largestFFT=2*w*dims(1)*dims(2);
+    peak=max(peak,2*largestFFT); largest=max(largest,largestFFT);
+end
 choice.workingBytes = peak; choice.largestAllocationBytes = largest;
 cpu = candidate; cpu.workingBytes = peak; cpu.id = 'cpu'; cpu.backend = 'cpu';
 cpu.availableBytes = nf_resource_value(live.memory,'availableBytes',NaN);
@@ -156,8 +181,10 @@ elseif cpu.fits
     end
 end
 environmentMatches = nf_compute_environment_matches(inventory,live,cal);
-fftMatches = ~fftJob || (isfield(cal,'fftContext') && isequaln(cal.fftContext,nf_resource_fft_context()));
-if cpu.eligible && benchmark && environmentMatches && fftMatches && (~isGemm || all(dims==n)) && strcmp(accum,precision) && signatureMatches
+fftDerived=any(strcmp(op,{'fft','ifft','fft2','ifft2','hilbert','conv'}));
+fftMatches = ~fftDerived || (isfield(cal,'fftContext') && isequaln(cal.fftContext,nf_resource_fft_context()));
+if strcmp(op,'hilbert'), fftMatches=fftMatches && strcmp(nf_resource_value(cal,'hilbertSource',''),which('hilbert')); end
+if cpu.eligible && benchmark && ~extended && environmentMatches && fftMatches && (~isGemm || all(dims==n)) && strcmp(accum,precision) && signatureMatches
     [cpu.estimatedSeconds,cpu.evidence,cpu.measurementSizes] = estimate(cal,cpu.id,op,precision,n);
 elseif cpu.eligible && ~environmentMatches
     cpu.evidence = 'Host/runtime calibration does not match the supplied configuration.';
@@ -171,7 +198,15 @@ for k = 1:numel(providers)
     c.workingBytes = peak;
     hostBacked = nf_compute_host_staging(gpu);
     hostPeak=peak;
-    if isGemm && knownPrecision && strcmp(residency,'host-to-host')
+    if legacyFftGeometry && knownPrecision
+        hostPeak=9*largestFFT+2*w*prod(double(shape));
+        if hostBacked, hostPeak=hostPeak+peak; end
+        c.workingBytes=max(peak,hostPeak);
+    elseif extended
+        hostPeak=job.outputBytes+max(0,peak-operationBytes);
+        if hostBacked, hostPeak=hostPeak+peak; end
+        c.workingBytes=max(peak,hostPeak);
+    elseif isGemm && knownPrecision && strcmp(residency,'host-to-host')
         % The existing mxArray inputs already occupy host RAM. Only the result
         % and explicitly declared extra workspace require new host memory.
         hostPeak=footprint(3)+max(0,peak-operationBytes);
@@ -192,28 +227,28 @@ for k = 1:numel(providers)
         c.reason = 'Disabled by policy.';
     elseif ~isempty(preferred) && ~nf_compute_device_matches(gpu,{preferred})
         c.reason = 'Another provider is preferred in the active policy.';
-    elseif ~nf_resource_value(gpu,'usable',false) || ~any(strcmp(nf_resource_value(gpu,'executionOps',{}),'gemm'))
+    elseif ~nf_resource_value(gpu,'usable',false) || ~all(ismember(required,nf_resource_value(gpu,'executionOps',{})))
         c.reason = 'The device has no usable execution provider.';
     elseif ~c.fits
         % The live memory check supplied the reason.
-    elseif ~gpuBenchmark || ~knownPrecision || ~strcmp(accum,precision) || ~signatureMatches
+    elseif ~gpuBenchmark || ~knownPrecision || ~strcmp(accum,precision) || ~vendorSignature
         c.reason = 'No matching calibration for this operation, precision, complexity and residency.';
-    elseif exact || ~nf_resource_value(policy,'allowNonBitwiseGemm',false)
-        c.reason = 'The requested or configured precision policy requires the CPU product.';
-    elseif strcmp(op,'gemm') && strcmp(precision,'double') && ~(nf_resource_value(gpu,'fp64Known',false) && nf_resource_value(gpu,'fp64',false))
+    elseif (exact && ~strcmp(op,'permute')) || ~nf_compute_permitted(policy,op)
+        c.reason = 'The requested or configured precision policy requires the CPU reference.';
+    elseif strcmp(precision,'double') && ~(nf_resource_value(gpu,'fp64Known',false) && nf_resource_value(gpu,'fp64',false))
         c.reason = 'Double precision capability is unconfirmed.';
     elseif nf_resource_value(cal,'schemaVersion',0)~=2 || isempty(gatewayKey) || ...
             ~strcmp(nf_resource_value(cal,'gatewayKey',''),gatewayKey)
         c.reason = 'The active vendor MEX and its calibration do not match.';
-    elseif ~environmentMatches || ~nf_compute_same_gpu(inventory,gpu)
+    elseif ~environmentMatches || ~fftMatches || ~nf_compute_same_gpu(inventory,gpu)
         c.reason = 'The host, provider library, driver or physical device differs from calibration.';
     else
         % Use the same paired GPU/CPU measurements as nf_compute. A CPU-only
         % microbenchmark from another fixture does not predict this crossover.
         [gpuSec,cpuSec,c.evidence,c.measurementSizes]=nf_compute_estimate( ...
-            nf_resource_value(cal,'dispatch',struct([])),c.id,precision,dims);
+            nf_resource_value(cal,'dispatch',struct([])),c.id,precision,dims,op,family);
         c.estimatedSeconds=gpuSec; c.eligible=positive(gpuSec) && positive(cpuSec) && gpuSec<cpuSec;
-        if c.eligible, c.reason='Qualified vendor GEMM is faster on the matching host-to-host fixture.';
+        if c.eligible, c.reason='Qualified vendor operation is faster on the matching host-to-host fixture.';
         else, c.reason='Comparable qualified timings do not establish a speed advantage.'; end
     end
     choice.candidates(end+1,1) = c;

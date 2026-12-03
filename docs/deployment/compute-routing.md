@@ -15,9 +15,9 @@ Set `policy.useAccelerators = false` near the top of `nf_local_config.m` and rei
 
 ## Eligible operations
 
-The vendor MEX accepts dense, real, nonempty, same-class `single` or `double` matrix products. Metal Performance Shaders accepts `single` only. cuBLAS, rocBLAS and CLBlast require evidence of FP64 support to use DGEMM. Set `policy.allowNonBitwiseGemm = true` and reinitialize to allow floating-point rounding differences from the CPU's BLAS. NF requests ordinary FP32/FP64 precision. The calibration can detect substantial loss of precision; it cannot establish bitwise identity or application-level scientific agreement for every input.
+The two rounding settings both default to false. Set `policy.allowNonBitwiseGemm = true` to permit real or complex matrix products. Set `policy.allowNonBitwiseOperations = true` to permit other rounded operations. Each still requires its own passing accuracy tests, end-to-end speed advantage and sufficient current headroom. A byte-exact permutation may qualify with both rounding settings false. Set `policy.useAccelerators = false` to keep that permutation on the host as well.
 
-Exact axis rearrangements, FFTs, complex products, scalar operations and sparse inputs continue to use the original host operations. Legacy MATLAB `gpuArray` inputs to NF's transform and compute entry points are gathered to host memory. The `ExecutionEnvironment` argument on the CPM and Morlet paths still accepts `'gpu'`; their reductions and FFTs currently execute on CPU. NF also selects the CPU path for managed third-party ASR and GEDAI calls. No MATLAB GPU toolbox is required to use a vendor GEMM.
+The dispatcher handles dense matrix products, forward and inverse 1-D and 2-D Fourier transforms, vector convolution, analytic signals, real Cholesky factors, triangular solves, singular values and selected axis permutations. Accepted signatures vary by library. NF gathers explicit MATLAB GPU inputs in its host-facing compute and time–frequency interfaces. A planned GPU preference cannot force an unqualified execution. [Provider and operation coverage](vendor-libraries.md)
 
 ## Inspecting a decision
 
@@ -35,6 +35,29 @@ The planning call checks current eligibility. The execution call checks again an
 At first use the profile compares complete synchronous vendor calls with host reference calculations at several square and rectangular shapes, including wide products and long dot products. A mantissa probe detects reduced input precision. Signed, non-dyadic fixtures check both elementwise error and the relative norm of the residual against CPU. Timings include data transfers and return to the interpreter. Selection includes the observed cost of checking the verified gateway, reading live resource limits and scoring providers. Inspect `c.calibration.routingSeconds` for these overheads. Calibration samples describe that machine, interpreter, installed libraries and allocation under the load at measurement. `policy.preferredDevice` can narrow the choice to a supported ID. It still requires qualifying measurements and a predicted improvement over CPU. Use `policy.disabledDevices` to exclude a provider or an identified board.
 
 For larger or differently shaped jobs, add the exact dimensions to the editable settings file. For instance, `policy.extraGemmShapes = [64 8192 64; 2048 2048 2048];` adds two benchmarks. Each row is `[M N K]` for `(M-by-K)*(K-by-N)`. NF checks current headroom before allocating a fixture, then compares repeated CPU and vendor GEMMs in each supported precision. Large jobs can materially increase calibration time. Each added shape qualifies its own dimensions.
+
+For example, 64 channels by 2,048 samples by 40 trials, transformed along samples, gives 2,560 transforms with stride 64. The four FFT columns specify requested length, batch count, stride in the input array, and input length. Padding or truncation can make the two lengths differ. Time the shape the algorithm really passes to the dispatcher. An internal wavelet loop can pass one transform at a time even when the original dataset has many channels.
+
+```matlab
+% Add these assignments to the file identified by c.settingsFile.
+policy.allowNonBitwiseOperations = true;
+policy.extraFftShapes = [2048 2560 64 2048];
+policy.extraConvShapes = [4096 257];      % input and filter lengths
+policy.extraCholSizes = 64;              % covariance dimension
+policy.extraTrsmShapes = [64 512];       % factor dimension, RHS count
+policy.extraSvdShapes = [64 512];        % rows, columns
+policy.extraPermuteCases = {[64 512 80], [2 1 3]};
+```
+
+```matlab
+c = nf_resources('recalibrate');
+X = randn(64,2048,40,'single');
+plan = nf_compute('plan','fft',X,[],2);
+[Y,actual] = nf_compute('fft',X,[],2);
+disp(actual)
+```
+
+Forward, inverse, one- and two-dimensional transforms, convolution modes and triangular orientation have independent measurements. The extended operations require an exact workload signature. Raw FFT timings alone cannot authorize a Hilbert transform or convolution. Measurements include marshaling, layout changes and transfers. Local case lists can make first-use calibration expensive; dimensions above live memory allowances are skipped.
 
 Use `nf_resources('recalibrate')` to replace stale measurements for the active profile, or specify `'ConfigDir',absoluteDirectory`. Existing editable policy survives recalibration. A profile with only historical standalone-worker timings supplies no vendor-MEX execution evidence. When calibrating under Slurm, use the intended task, GPU visibility and thread allocation. Use a separate profile directory for materially different allocations:
 

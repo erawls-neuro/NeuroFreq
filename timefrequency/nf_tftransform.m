@@ -23,9 +23,9 @@ function [tfRes, p] = nf_tftransform(EEG, varargin)
 % INPUT:
 % ------
 % 1) EEG - an eeglab structure, required
-% ExecutionEnvironment='cpu' keeps nested products on the CPU. 'auto' and
+% ExecutionEnvironment='cpu' keeps nested operations on the CPU. 'auto' and
 % the legacy 'gpu' preference allow the active machine policy to route
-% eligible products. Transforms return host arrays.
+% eligible products and Fourier transforms. Transforms return host arrays.
 %
 % EEG.times is in milliseconds. TF.times is in seconds, including the epoch
 % offset. TF.freqs is in Hz. The result preserves method-specific phase

@@ -7,6 +7,7 @@ root=fileparts(fileparts(mfilename('fullpath')));
 oldPath=path; restorePath=onCleanup(@() path(oldPath)); %#ok<NASGU>
 addpath(root,fullfile(root,'private'));
 test_display_metadata();
+test_mac_registry();
 blank=nf_resource_gpu_record(); os=blank; os.id='pci-0000:03:00.0';
 os.name='Tesla P4'; os.pciBusId='0000:03:00.0'; os.uuid='GPU-12345678-1234-1234-1234-123456789abc';
 os.vendor='NVIDIA'; os.backend='management'; os.computeCapability='6.1';
@@ -114,4 +115,18 @@ source.name='Intel UHD Graphics 630'; source.vendor='Intel(R) Corporation';
 d=nf_resource_describe_gpus(source,os); assert(strcmp(d.managementDriver,'12.345') && strcmp(d.processorName,info.VideoProcessor));
 assert(strcmp(d.driver,'OpenCL driver') && isempty(d.uuid) && isempty(d.pciBusId) && isnan(d.freeBytes));
 source.vendor='AMD'; d=nf_resource_describe_gpus(source,os); assert(isempty(d.managementDriver));
+end
+
+function test_mac_registry()
+% Metal and Apple OpenCL endpoints with a common IOKit identifier describe
+% one board. Distinct 64-bit IDs on like-model cards must remain distinct.
+g=nf_resource_gpu_record(); g.idSource='registry-id'; g.vendor='Apple';
+g.usable=true; g.library='test'; g.id='mps-registry-fedcba9876543210';
+g.backend='mps'; g.executionOps={'gemm'};
+cl=g; cl.backend='clfft'; cl.id='clfft-registry-fedcba9876543210'; cl.executionOps={'fft','ifft'};
+other=cl; other.id='clfft-registry-fedcba9876543211';
+[boards,providers]=nf_resource_gpu_inventory([g cl other],g([]),false,{});
+assert(numel(boards)==2 && numel(providers)==3);
+assert(strcmp(providers(1).physicalId,providers(2).physicalId));
+assert(~strcmp(providers(2).physicalId,providers(3).physicalId));
 end

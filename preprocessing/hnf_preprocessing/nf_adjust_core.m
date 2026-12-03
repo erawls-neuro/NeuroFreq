@@ -1626,7 +1626,7 @@ for candidate = 1:nCandidates
     chunks = reshape( ...
         componentActivation(indices), windowSamples, []);
     chunks = chunks .* window;
-    coefficients = fft(chunks, windowSamples, 1);
+    coefficients = nf_compute('fft',chunks, windowSamples, 1);
     power = abs(coefficients(1:nPositive, :)) .^ 2 ./ ...
         (samplingRate .* windowEnergy);
     if rem(windowSamples, 2) == 0

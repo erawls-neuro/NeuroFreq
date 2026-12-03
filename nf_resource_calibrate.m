@@ -1,9 +1,8 @@
 function cal = nf_resource_calibrate(inventory,policy,progress)
-% NF_RESOURCE_CALIBRATE  Benchmark reference CPU workloads and vendor MEX GEMMs.
-% cal.measurements describes the CPU copy, GEMM and FFT fixtures. cal.dispatch
-% stores separate vendor-specific real GEMM timings, shape, precision and
-% forward-error comparisons. These are host-input to host-output costs. A
-% passing calibration qualifies this provider for comparable finite products.
+% NF_RESOURCE_CALIBRATE  Time host and vendor implementations of NF operations.
+% cal.measurements records the host's copy, GEMM and FFT fixtures. cal.dispatch
+% records end-to-end timings and reference checks by library, device, precision,
+% operation and workload. Geometry includes batch, layout or direction as needed.
 % NF does not change the caller's random stream.
 if nargin < 2, policy = struct(); end
 if nargin < 3, progress=@() []; end
@@ -21,6 +20,7 @@ cal = struct('schemaVersion',2,'runtime',version,'architecture',computer, ...
     'qualification','Fixture correctness only; no scientific bitwise qualification.');
 try, cal.blas = version('-blas'); catch, cal.blas = ''; end
 cal.fftContext = nf_resource_fft_context();
+cal.hilbertSource=which('hilbert');
 cal.gatewayKey=''; cal.dispatch=struct([]);
 cal.routingSeconds=struct('liveChecks',NaN,'rankSingle',NaN,'rankDouble',NaN);
 if ~isfield(policy,'memoryFraction'), policy.memoryFraction=.8; end
@@ -62,10 +62,22 @@ if ~any(strcmp(disabled,'cpu'))
 end
 if ~nf_resource_value(policy,'useAccelerators',true), return; end
 try
+    providers=nf_resource_value(inventory,'providers',struct([]));
+    if isempty(providers), return; end
+    if exist('OCTAVE_VERSION','builtin') && isempty(which('hilbert')) && ...
+            any(arrayfun(@(v) all(ismember({'fft','ifft'},v.executionOps)),providers))
+        % Startup can precede nf_run's normal signal-package scope. Load an
+        % already installed reference for calibration and restore the path.
+        previousPath=path; restore=onCleanup(@() path(previousPath)); %#ok<NASGU>
+        try
+            pkg('load','signal'); cal.hilbertSource=which('hilbert');
+        catch
+            cal.notes{end+1}='Hilbert qualification requires the installed Octave signal package.';
+        end
+    end
     probe=tic;
     [gateway,cal.gatewayKey]=nf_vendor_gateway('current');
-    providers=nf_resource_value(inventory,'providers',struct([]));
-    if isempty(gateway) || isempty(providers), return; end
+    if isempty(gateway), return; end
     [host,live]=nf_compute_live(inventory,gateway,policy);
     if ~nf_compute_environment_matches(inventory,host,cal)
         cal.notes{end+1}='Host or thread allocation changed before vendor qualification.';
@@ -76,6 +88,10 @@ try
     refresh=@() nf_compute_live(inventory,gateway,policy);
     [cal.dispatch,notes]=nf_compute_calibrate(live(valid),gateway,policy,progress,elapsed,host.memory.availableBytes,refresh);
     cal.notes=[cal.notes(:);notes(:)]';
+    for k=find(valid(:)).'
+        [additional,extraNotes]=nf_compute_calibrate_operations(live(k),gateway,policy,progress,elapsed,host.memory.availableBytes,refresh);
+        cal.dispatch=[cal.dispatch additional]; cal.notes=[cal.notes(:);extraNotes(:)]';
+    end
     if ~isempty(cal.dispatch)
         for kind={'single','double'}
             ix=find([cal.dispatch.correct] & strcmp({cal.dispatch.precision},kind{1}));
@@ -86,7 +102,8 @@ try
             for j=1:3
                 t=tic;
                 for a=1:numel(providers)
-                    nf_compute_estimate(cal.dispatch,providers(a).id,kind{1},cal.dispatch(samples(j)).dims);
+                    r=cal.dispatch(samples(j));
+                    nf_compute_estimate(cal.dispatch,providers(a).id,kind{1},r.dims,r.operation,r.family);
                 end
                 times(j)=toc(t);
             end
@@ -96,7 +113,7 @@ try
         end
     end
 catch err
-    cal.notes{end+1}=['Vendor GEMM calibration: ' err.message];
+    cal.notes{end+1}=['Vendor operation calibration: ' err.message];
 end
 end
 

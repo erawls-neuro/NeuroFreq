@@ -22,7 +22,7 @@ assert(strcmp(s.resources.vendorGatewayStatus,'Verified in-process vendor MEX ga
 % separate persistent instance from that reached via the owning NF function.
 [gateway,key,msg]=nf_vendor_gateway('prepare',root,s.resources.directory,[]);
 assert(~isempty(gateway),'Verified fixture gateway missing: %s',msg);
-assert(strcmp(gateway('abi'),'nf-vendor-gemm-v1') && ~isempty(key));
+assert(strcmp(gateway('abi'),'nf-vendor-math-v2') && ~isempty(key));
 for k=1:5
     rows=gateway('probe'); assert(isstruct(rows) && isfield(rows,'library'));
     assert(nf_run(@() mtimes([1 2],[3;4]))==11);

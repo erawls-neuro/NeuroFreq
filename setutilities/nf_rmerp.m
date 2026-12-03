@@ -1537,7 +1537,10 @@ function [designRank, conditionNumber, columnNorms] = ...
 % the stacked real/imaginary design. A deficient design receives infinite condition
 % number.
 
-singularValues = svd(design, 'econ');
+epsilonValue = local_epsilon(design);
+relativeTolerance = max( ...
+    sqrt(epsilonValue), max(size(design)) .* epsilonValue);
+singularValues = hnf_rank_spectrum(design, relativeTolerance, []);
 columnNorms = sqrt(sum(design .^ 2, 1));
 
 if isempty(singularValues) == true
@@ -1554,9 +1557,6 @@ if maximumSingularValue == 0
     return
 end
 
-epsilonValue = local_epsilon(design);
-relativeTolerance = max( ...
-    sqrt(epsilonValue), max(size(design)) .* epsilonValue);
 tolerance = relativeTolerance .* maximumSingularValue;
 designRank = sum(singularValues > tolerance);
 
@@ -1575,7 +1575,10 @@ function coefficients = local_real_least_squares(design, outcome)
 % design's scale-dependent singular-value tolerance. Return zero coefficients for an
 % empty or zero spectrum.
 
-singularValues = svd(design, 'econ');
+epsilonValue = local_epsilon(design);
+relativeTolerance = max( ...
+    sqrt(epsilonValue), max(size(design)) .* epsilonValue);
+singularValues = hnf_rank_spectrum(design, relativeTolerance, []);
 
 if isempty(singularValues) == true
     coefficients = zeros( ...
@@ -1592,9 +1595,6 @@ if maximumSingularValue == 0
 end
 
 
-epsilonValue = local_epsilon(design);
-relativeTolerance = max( ...
-    sqrt(epsilonValue), max(size(design)) .* epsilonValue);
 tolerance = relativeTolerance .* maximumSingularValue;
 
 if hnf_arithmetic_enabled()

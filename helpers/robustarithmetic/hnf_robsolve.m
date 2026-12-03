@@ -23,7 +23,7 @@ if ~any(strcmp(structure,{'general','positive'})), error('hnf:InvalidOption','st
 canChol=strcmp(structure,'positive') && isempty(fieldnames(opts));
 if canChol && ~enabled
     [H,defect]=hnf_unscaled_hermitian(A,'check',min(1,32*max(1,size(A,1))*eps(class(A))));
-    [L,p]=chol(H,'lower');
+    [L,p]=hnf_arithmetic_compute('chol',H,'lower');
     if p==0 && ~isempty(L)
         X=L' \ (L \ B);
         if nargout>1
@@ -39,14 +39,14 @@ if canChol && enabled
     if size(A,1)~=size(B,1), error('hnf:Shape','A and B must have matching rows.'); end
     n=size(A,1);
     [H,scale,defect]=hnf_la_hermitian(A,'check',min(1,32*max(1,n)*eps(class(A))));
-    [L,p]=chol(H,'lower');
+    [L,p]=hnf_arithmetic_compute('chol',H,'lower');
     if p==0 && ~isempty(H)
         rc=rcond(L); threshold=1e-12; if isa(A,'single'), threshold=1e-5; end
         if rc^2>max(threshold,max(size(A))*eps(class(A)))
             scaleB=ones(1,size(B,2),'like',real(B));
             for j=1:size(B,2), scaleB(j)=hnf_la_scale(B(:,j)); end
-            [T,~]=linsolve(L,B./scaleB,struct('LT',true));
-            [X,~]=linsolve(L',T,struct('UT',true));
+            T=hnf_arithmetic_compute('trsm',L,B./scaleB,'lower');
+            X=hnf_arithmetic_compute('trsm',L',T,'upper');
             for j=1:size(X,2), X(:,j)=hnf_la_rescale(X(:,j),scaleB(j),scale); end
             if nargout>1
                 info=struct('method','chol','rank',n,'factorReciprocalCondition',rc, ...

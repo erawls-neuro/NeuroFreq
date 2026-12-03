@@ -1,8 +1,12 @@
-// Dense, column-major GEMM through CLBlast's public C ABI. OpenCL owns the
-// context, transfers and queue. NF supplies no OpenCL kernel or compiler flags.
+// Shared OpenCL discovery, memory, context and transfer code for CLBlast GEMM
+// and clFFT. Each math library is independently loaded on first probe.
 #include "nf_vendor.hpp"
 #include "nf_dynlib.hpp"
 #include "nf_visibility.hpp"
+#include "nf_solver_checks.hpp"
+#ifdef __APPLE__
+#include "nf_opencl_metal.hpp"
+#endif
 #include <algorithm>
 #include <array>
 #include <climits>
@@ -86,11 +90,11 @@ struct Session {
 
 struct Api {
 #ifdef _WIN32
-    Library cl{"OpenCL.dll"}, blas{"clblast.dll","CLBlast.dll","libclblast.dll"};
+    Library cl{"OpenCL.dll"};
 #elif defined(__APPLE__)
-    Library cl{"/System/Library/Frameworks/OpenCL.framework/OpenCL"}, blas{"libclblast.1.dylib","libclblast.dylib"};
+    Library cl{"/System/Library/Frameworks/OpenCL.framework/OpenCL"};
 #else
-    Library cl{"libOpenCL.so.1","libOpenCL.so"}, blas{"libclblast.so.1","libclblast.so"};
+    Library cl{"libOpenCL.so.1","libOpenCL.so"};
 #endif
     GetPlatforms platforms=cl.get<GetPlatforms>("clGetPlatformIDs");
     GetPlatformInfo platformInfo=cl.get<GetPlatformInfo>("clGetPlatformInfo");
@@ -103,10 +107,6 @@ struct Api {
     Release<Context> releaseContext=cl.get<Release<Context>>("clReleaseContext");
     Release<Queue> releaseQueue=cl.get<Release<Queue>>("clReleaseCommandQueue");
     Release<Buffer> releaseBuffer=cl.get<Release<Buffer>>("clReleaseMemObject");
-    Product<float> sgemm=blas.get<Product<float>>("CLBlastSgemm");
-    Product<double> dgemm=blas.get<Product<double>>("CLBlastDgemm");
-    ScratchSize sbytes=blas.get<ScratchSize>("CLBlastSGemmTempBufferSize");
-    ScratchSize dbytes=blas.get<ScratchSize>("CLBlastDGemmTempBufferSize");
     std::map<Card,std::unique_ptr<Session>> sessions;
     Session& open(Platform platform,Card card) {
         auto previous=sessions.find(card);
@@ -114,24 +114,69 @@ struct Api {
         const std::intptr_t properties[]={contextPlatform,reinterpret_cast<std::intptr_t>(platform),0};
         I status=0;
         Lease<Context> c(context(properties,1,&card,nullptr,nullptr,&status),releaseContext);
-        if (status || !c.object) throw std::runtime_error("CLBlast OpenCL context creation failed");
+        if (status || !c.object) throw std::runtime_error("OpenCL context creation failed");
         Lease<Queue> q(queue(c.object,card,0,&status),releaseQueue);
-        if (status || !q.object) throw std::runtime_error("CLBlast OpenCL queue creation failed");
+        if (status || !q.object) throw std::runtime_error("OpenCL queue creation failed");
         std::unique_ptr<Session> created(new Session(c.object,q.object,releaseContext,releaseQueue));
         c.object=nullptr; q.object=nullptr;
         return *sessions.emplace(card,std::move(created)).first->second;
     }
     bool ready() const {
+        return platforms && platformInfo && devices && info && context && queue && buffer &&
+               read && releaseContext && releaseBuffer && releaseQueue;
+    }
+    // cl_mem and command queues can only be passed to their own ICD loader.
+    bool same_loader(const Library& math) const {
 #ifndef _WIN32
-        // Queue and memory handles must belong to the ICD used by CLBlast.
-        // A site BLAS linked to a different loader cannot consume our handles.
-        if (blas.get<CreateBuffer>("clCreateBuffer")!=buffer ||
-            blas.get<GetInfo>("clGetDeviceInfo")!=info) return false;
+        return math.get<CreateBuffer>("clCreateBuffer")==buffer && math.get<GetInfo>("clGetDeviceInfo")==info;
+#else
+        // Windows loads the system OpenCL.dll by its unique module name.
+        (void)math;
+        return true;
 #endif
-        return platforms && platformInfo && devices && info && context && queue && buffer && read &&
-               releaseContext && releaseBuffer && releaseQueue && sgemm && sbytes;
     }
 };
+
+// C/ZGEMM passes alpha and beta *by value* using the OpenCL cl_float2
+// and cl_double2 ABI. These homogeneous pairs have OpenCL's vector alignment.
+// SSE2's cl_double2 also has a native vector member in the Khronos union.
+template<class T> union alignas(2*sizeof(T)) ClPair {
+    T s[2];
+    ClPair(T re=0,T im=0):s{re,im} {}
+};
+#if defined(__SSE2__) && (defined(__GNUC__) || defined(__clang__))
+template<> union alignas(16) ClPair<double> {
+    double s[2]; typedef double Vec __attribute__((vector_size(16))); Vec v;
+    ClPair(double re=0,double im=0):s{re,im} {}
+};
+#endif
+static_assert(sizeof(ClPair<float>)==8 && sizeof(ClPair<double>)==16,"OpenCL complex pair ABI");
+struct BlasApi : Api {
+#ifdef _WIN32
+    Library blas{"clblast.dll","CLBlast.dll","libclblast.dll"};
+#elif defined(__APPLE__)
+    Library blas{"libclblast.1.dylib","libclblast.dylib"};
+#else
+    Library blas{"libclblast.so.1","libclblast.so"};
+#endif
+    template<class T> using Solve=I(*)(int,int,int,int,int,std::size_t,std::size_t,T,
+        Buffer,std::size_t,std::size_t,Buffer,std::size_t,std::size_t,Queue*,Event*);
+    template<class T> using Copy=I(*)(int,int,std::size_t,std::size_t,T,
+        Buffer,std::size_t,std::size_t,Buffer,std::size_t,std::size_t,Queue*,Event*);
+    Solve<float> strsm=blas.get<Solve<float>>("CLBlastStrsm");
+    Solve<double> dtrsm=blas.get<Solve<double>>("CLBlastDtrsm");
+    Copy<float> scopy=blas.get<Copy<float>>("CLBlastSomatcopy");
+    Copy<double> dcopy=blas.get<Copy<double>>("CLBlastDomatcopy");
+    Product<ClPair<float>> cgemm=blas.get<Product<ClPair<float>>>("CLBlastCgemm");
+    Product<ClPair<double>> zgemm=blas.get<Product<ClPair<double>>>("CLBlastZgemm");
+    ScratchSize cbytes=blas.get<ScratchSize>("CLBlastCGemmTempBufferSize");
+    ScratchSize zbytes=blas.get<ScratchSize>("CLBlastZGemmTempBufferSize");
+    Product<float> sgemm=blas.get<Product<float>>("CLBlastSgemm");
+    Product<double> dgemm=blas.get<Product<double>>("CLBlastDgemm");
+    ScratchSize sbytes=blas.get<ScratchSize>("CLBlastSGemmTempBufferSize");
+    ScratchSize dbytes=blas.get<ScratchSize>("CLBlastDGemmTempBufferSize");
+};
+
 
 void checked(int status,const char* call) {
     if (status) throw std::runtime_error(std::string(call)+" returned "+std::to_string(status));
@@ -220,10 +265,20 @@ void identity(Api& api,Card d,const std::string& ext,U vid,Device& v) {
             else v.pciBusId=linuxDomain(bus,slot>>3,slot&7,vid);
         }
     }
+#ifdef __APPLE__
+    // Apple OpenCL exposes the same 64-bit IOKit registryID as MTLDevice.
+    // Query the native Mac framework only and confirm that exact ID in Metal.
+    UL registry=0;
+    if (property(api,d,0x10000030,registry) && registry && metal_opencl_capacity(registry,v) &&
+        v.uuid.empty() && v.pciBusId.empty()) {
+        std::ostringstream value; value<<std::hex<<registry;
+        v.id=v.backend+"-registry-"+value.str(); v.idSource="registry-id";
+    }
+#endif
     if (!v.uuid.empty()) {
-        v.id="clblast-uuid-"+v.uuid; v.idSource="device-uuid";
+        v.id=v.backend+"-uuid-"+v.uuid; v.idSource="device-uuid";
     } else if (!v.pciBusId.empty()) {
-        v.id="clblast-pci-"+v.pciBusId; v.idSource="pci-address";
+        v.id=v.backend+"-pci-"+v.pciBusId; v.idSource="pci-address";
     }
 }
 
@@ -260,20 +315,17 @@ void memory(Api& api,Card d,const std::string& ext,U vid,Device& v) {
 }
 
 struct Found { Device descriptor; Platform platform; Card card; };
-std::vector<Found> enumerate(Api& api) {
-    // CLBlast appends this environment string directly to OpenCL compiler
-    // options. Math-changing flags would change the qualified precision.
-    const char* overrideOptions=std::getenv("CLBLAST_BUILD_OPTIONS");
-    if (!api.ready() || allocation_restricted() || (overrideOptions && *overrideOptions)) return {};
+std::vector<Found> enumerate(Api& api,const std::string& backend,const std::string& library,bool libraryDouble) {
+    if (!api.ready() || allocation_restricted() || library.empty()) return {};
+    const auto openclImage=api.cl.identity("clGetPlatformIDs");
+    if (openclImage.empty()) return {};
     U n=0;
     I status=api.platforms(0,nullptr,&n);
     if (status==-1001 || !n) return {}; // no registered ICD
     checked(status,"clGetPlatformIDs"); if (n>4096) return {};
     std::vector<Platform> ps(n);
     checked(api.platforms(n,ps.data(),nullptr),"clGetPlatformIDs");
-    std::string library=api.blas.identity("CLBlastSgemm");
-    if (library.empty()) return {};
-    const std::string abi=library+"; "+api.cl.identity("clGetPlatformIDs");
+    const std::string abi=library+"; "+openclImage;
     std::vector<Found> out;
     for (Platform p:ps) {
 #ifdef NF_CLBLAST_TEST_POCL_CPU
@@ -294,12 +346,12 @@ std::vector<Found> enumerate(Api& api) {
                 !property(api,d,deviceAvailable,available) || !available || !property(api,d,compilerAvailable,compiler) || !compiler) continue;
             property(api,d,vendorId,vid);
             std::string ext=textProperty(api.info,d,deviceExtensions);
-            Device v; v.backend="clblast"; v.platform=textProperty(api.platformInfo,p,platformName);
+            Device v; v.backend=backend; v.platform=textProperty(api.platformInfo,p,platformName);
             v.name=textProperty(api.info,d,deviceName); v.vendor=textProperty(api.info,d,deviceVendor);
             v.driver=textProperty(api.info,d,driverVersion);
             v.library=abi+"; "+textProperty(api.platformInfo,p,platformVersion)+"; "+textProperty(api.info,d,deviceVersion);
             UL fp64=0; v.fp64Known=property(api,d,doubleConfig,fp64);
-            v.fp64=(fp64 || has(ext,"cl_khr_fp64") || has(ext,"cl_amd_fp64")) && api.dgemm && api.dbytes;
+            v.fp64=(fp64 || has(ext,"cl_khr_fp64") || has(ext,"cl_amd_fp64")) && libraryDouble;
             v.fp64Known=v.fp64Known || v.fp64;
             if (property(api,d,computeUnitCount,units)) v.computeUnits=units;
             identity(api,d,ext,vid,v);
@@ -307,7 +359,7 @@ std::vector<Found> enumerate(Api& api) {
 #ifdef NF_CLBLAST_TEST_POCL_CPU
             // Only this separately compiled fixture exposes a PoCL CPU and
             // substitutes a fixed allowance for the unavailable driver counter.
-            v.id="clblast-test-pocl-cpu"; v.uuid="12345678-1234-1234-1234-123456789abc"; v.idSource="test-only"; v.freeBytes=std::min(v.totalBytes,268435456.0);
+            v.id=backend+"-test-pocl-cpu"; v.uuid="12345678-1234-1234-1234-123456789abc"; v.idSource="test-only"; v.freeBytes=std::min(v.totalBytes,268435456.0);
 #endif
             if (!v.id.empty()) out.push_back({v,p,d});
         }
@@ -318,6 +370,34 @@ std::vector<Found> enumerate(Api& api) {
     for (const auto& x:out) ++counts[x.descriptor.id];
     out.erase(std::remove_if(out.begin(),out.end(),[&](const Found& x){return counts[x.descriptor.id]!=1;}),out.end());
     return out;
+}
+
+std::vector<Found> enumerate(BlasApi& api) {
+    const char* options=std::getenv("CLBLAST_BUILD_OPTIONS");
+    if ((options && *options) || !api.sgemm || !api.sbytes || !api.same_loader(api.blas)) return {};
+    const std::string lib=api.blas.identity("CLBlastSgemm");
+    auto rows=enumerate(api,"clblast",lib,api.dgemm && api.dbytes);
+    const auto path=lib.substr(0,lib.find('|'));
+    const auto slash=path.find_last_of("/\\");
+    const auto leaf=path.substr(slash==std::string::npos?0:slash+1);
+    // CLBlast has no TRSM scratch-size API. The workspace accounting below
+    // describes 1.6.3. Admit that path only for a versioned loaded image.
+    const bool audited=leaf=="libclblast.so.1.6.3" || leaf=="libclblast.1.6.3.dylib";
+    for (auto& row:rows) {
+        row.descriptor.cgemm=api.cgemm && api.zgemm && api.cbytes && api.zbytes;
+        row.descriptor.trsm=audited && api.strsm && (!row.descriptor.fp64 || api.dtrsm);
+        row.descriptor.transpose2D=api.scopy && (!row.descriptor.fp64 || api.dcopy);
+    }
+    return rows;
+}
+
+void check_capacity(const Device& v,double peak,std::size_t largest,double budget,const char* what) {
+    if (!std::isfinite(v.maxAllocationBytes) || largest>v.maxAllocationBytes ||
+        !std::isfinite(v.totalBytes) || peak>v.totalBytes ||
+        (!std::isfinite(budget) && !std::isfinite(v.freeBytes) && !std::isfinite(v.recommendedAvailableBytes)) ||
+        (std::isfinite(v.recommendedAvailableBytes) && peak>v.recommendedAvailableBytes) ||
+        (std::isfinite(v.freeBytes) && peak>v.freeBytes) || peak>budget)
+        throw std::runtime_error(std::string(what)+" exceed verified capacity");
 }
 
 template<class T> void run(Api& api,const Found& device,const Gemm& job,Product<T> product,ScratchSize scratch) {
@@ -338,10 +418,7 @@ template<class T> void run(Api& api,const Found& device,const Gemm& job,Product<
     const Device& v=device.descriptor;
     const double peak=static_cast<double>(aBytes)+bBytes+cBytes+scratchBytes;
     const auto largest=std::max(std::max(aBytes,bBytes),std::max(cBytes,scratchBytes));
-    if (!std::isfinite(v.maxAllocationBytes) || largest>v.maxAllocationBytes ||
-        !std::isfinite(v.totalBytes) || peak>v.totalBytes || (!std::isfinite(job.budgetBytes) && !std::isfinite(v.freeBytes)) ||
-        (std::isfinite(v.freeBytes) && peak>v.freeBytes) || peak>job.budgetBytes)
-        throw std::runtime_error("CLBlast operands and library workspace exceed verified capacity");
+    check_capacity(v,peak,largest,job.budgetBytes,"CLBlast operands and library workspace");
     // COPY_HOST_PTR completes each initialization before returning. The
     // queue is in order, so a blocking read observes the completed GEMM.
     Lease<Buffer> a(api.buffer(context,memReadOnly|memCopyHost,aBytes,const_cast<void*>(job.a),&status),api.releaseBuffer);
@@ -356,7 +433,9 @@ template<class T> void run(Api& api,const Found& device,const Gemm& job,Product<
 }
 // CLBlast caches driver-generated programs per context. Keep the library
 // mapped for the MEX module's lifetime, including command cleanup on error.
-Api& runtime() { static Api api; return api; }
+BlasApi& runtime() { static BlasApi api; return api; }
+#include "nf_clfft.hpp"
+#include "nf_clblast_ops.hpp"
 } // namespace
 
 std::vector<Device> cl_devices() {
@@ -367,7 +446,7 @@ std::vector<Device> cl_devices() {
 }
 void cl_gemm(const std::string& id,const Gemm& job) {
     if (allocation_restricted()) throw std::runtime_error("CLBlast allocation is restricted");
-    Api& api=runtime();
+    BlasApi& api=runtime();
     for (const auto& item:enumerate(api)) {
         if (item.descriptor.id!=id) continue;
         if (job.precision==Precision::single) run(api,item,job,api.sgemm,api.sbytes);
@@ -376,5 +455,56 @@ void cl_gemm(const std::string& id,const Gemm& job) {
         return;
     }
     throw std::runtime_error("Selected CLBlast device is unavailable");
+}
+void cl_cgemm(const std::string& id,const ComplexGemm& job) {
+    if (allocation_restricted()) throw std::runtime_error("CLBlast allocation is restricted");
+    auto& api=runtime();
+    for (const auto& item:enumerate(api)) if (item.descriptor.id==id && item.descriptor.cgemm) {
+        if (job.precision==Precision::single) complex_gemm(api,item,job,api.cgemm,api.cbytes);
+        else if (item.descriptor.fp64) complex_gemm(api,item,job,api.zgemm,api.zbytes);
+        else throw std::runtime_error("Unsupported CLBlast complex GEMM precision");
+        return;
+    }
+    throw std::runtime_error("Selected CLBlast complex GEMM is unavailable");
+}
+void cl_trsm(const std::string& id,const Trsm& job) {
+    if (allocation_restricted()) throw std::runtime_error("CLBlast allocation is restricted");
+    auto& api=runtime();
+    for (const auto& item:enumerate(api)) if (item.descriptor.id==id && item.descriptor.trsm) {
+        if (job.precision==Precision::single) solve(api,item,job,api.strsm,api.sbytes);
+        else if (item.descriptor.fp64) solve(api,item,job,api.dtrsm,api.dbytes);
+        else throw std::runtime_error("Unsupported CLBlast TRSM precision");
+        return;
+    }
+    throw std::runtime_error("No reviewed CLBlast TRSM workspace contract for this library/device");
+}
+void cl_permute(const std::string& id,const Permutation& job) {
+    if (allocation_restricted()) throw std::runtime_error("CLBlast allocation is restricted");
+    auto& api=runtime();
+    for (const auto& item:enumerate(api)) if (item.descriptor.id==id && item.descriptor.transpose2D) {
+        if (job.precision==Precision::single) transpose(api,item,job,api.scopy);
+        else if (item.descriptor.fp64) transpose(api,item,job,api.dcopy);
+        else throw std::runtime_error("Unsupported CLBlast transpose precision");
+        return;
+    }
+    throw std::runtime_error("Selected CLBlast transpose is unavailable");
+}
+std::vector<Device> clfft_devices() {
+    if (allocation_restricted()) return {};
+    std::vector<Device> devices;
+    for (const auto& item:enumerate(fft_runtime())) devices.push_back(item.descriptor);
+    return devices;
+}
+void cl_fft(const std::string& id,const Fft& job) {
+    if (allocation_restricted()) throw std::runtime_error("clFFT allocation is restricted");
+    FftApi& api=fft_runtime();
+    for (const auto& item:enumerate(api)) {
+        if (item.descriptor.id!=id) continue;
+        if (job.precision==Precision::single) run_fft<float>(api,item,job);
+        else if (item.descriptor.fp64) run_fft<double>(api,item,job);
+        else throw std::runtime_error("Selected clFFT device lacks FP64");
+        return;
+    }
+    throw std::runtime_error("Selected clFFT device is unavailable");
 }
 } // namespace nfvendor

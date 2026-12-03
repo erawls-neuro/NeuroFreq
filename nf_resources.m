@@ -199,13 +199,15 @@ restoreFolder = onCleanup(@() cd(originalFolder)); %#ok<NASGU>
 cd(fileparts(settings));
 eval(sourceText);
 defaults=nf_resource_defaults(cacheDir);
-fields={'useAccelerators','allowNonBitwiseGemm','preferredDevice','extraGemmShapes'};
+fields={'useAccelerators','allowNonBitwiseGemm','allowNonBitwiseOperations','preferredDevice','extraGemmShapes', ...
+    'extraFftShapes','extraFft2Shapes','extraConvShapes','extraCholSizes','extraTrsmShapes','extraSvdShapes','extraPermuteCases'};
 for i=1:numel(fields)
     if isstruct(policy) && ~isfield(policy,fields{i}), policy.(fields{i})=defaults.(fields{i}); end
 end
 if ~isstruct(policy) || ~isscalar(policy) || ...
         ~all(isfield(policy,{'memoryFraction','disabledDevices'})) || ...
         ~(islogical(policy.useAccelerators) && isscalar(policy.useAccelerators)) || ...
+        ~(islogical(policy.allowNonBitwiseOperations) && isscalar(policy.allowNonBitwiseOperations)) || ...
         ~(islogical(policy.allowNonBitwiseGemm) && isscalar(policy.allowNonBitwiseGemm)) || ...
         ~(ischar(policy.preferredDevice) && (isempty(policy.preferredDevice) || isrow(policy.preferredDevice))) || ...
         ~isnumeric(policy.memoryFraction) || ~isreal(policy.memoryFraction) || ...
@@ -216,15 +218,24 @@ end
 % Existing settings can still assign the retired executable field. It has
 % no effect on provider discovery, calibration or execution.
 if isfield(policy,'worker'), policy=rmfield(policy,'worker'); end
-shapes=policy.extraGemmShapes;
-if ~isnumeric(shapes) || issparse(shapes) || ~isreal(shapes) || ~ismatrix(shapes) || ...
-        (~isempty(shapes) && size(shapes,2)~=3) || any(~isfinite(shapes(:))) || ...
-        any(shapes(:)~=fix(shapes(:)) | shapes(:)<1 | shapes(:)>double(intmax('int32'))) || ...
-        any(prod(double(shapes),2)>flintmax)
-    error('NeuroFreq:ResourcePolicy','extraGemmShapes must contain positive BLAS-size [M N K] rows in %s.',settings);
+tables={'extraGemmShapes',3;'extraFftShapes',4;'extraFft2Shapes',5;'extraConvShapes',2;'extraCholSizes',1;'extraTrsmShapes',2;'extraSvdShapes',2};
+for i=1:size(tables,1)
+    field=tables{i,1}; width=tables{i,2}; shapes=policy.(field);
+    if ~isnumeric(shapes) || issparse(shapes) || ~isreal(shapes) || ~ismatrix(shapes) || ...
+            (~isempty(shapes) && size(shapes,2)~=width) || any(~isfinite(shapes(:))) || ...
+            any(shapes(:)~=fix(shapes(:)) | shapes(:)<1 | shapes(:)>double(intmax('int32')))
+        error('NeuroFreq:ResourcePolicy','%s requires rows of %d positive integer dimensions in %s.',field,width,settings);
+    end
+    if isempty(shapes), shapes=zeros(0,width); end
+    policy.(field)=double(shapes);
 end
-if isempty(shapes), shapes=zeros(0,3); end
-policy.extraGemmShapes=double(shapes);
+f=policy.extraFftShapes;
+if any(mod(f(:,2),f(:,3))~=0) || any(prod(policy.extraGemmShapes,2)>flintmax)
+    error('NeuroFreq:ResourcePolicy','Invalid GEMM or FFT batch/stride geometry in %s.',settings);
+end
+if ~iscell(policy.extraPermuteCases) || size(policy.extraPermuteCases,2)~=2
+    error('NeuroFreq:ResourcePolicy','extraPermuteCases must be an N-by-2 cell array in %s.',settings);
+end
 policy.cacheDir = cacheDir;
 end
 
@@ -248,15 +259,15 @@ end
 function ranks=vendor_rankings(rows)
 % Rank real host-to-host CPU and library measurements at each measured M,N,K.
 % Compare devices at matching precisions and identical dimensions only.
-ranks=struct('precision',{},'dims',{},'ids',{},'seconds',{});
+ranks=struct('operation',{},'family',{},'precision',{},'dims',{},'ids',{},'seconds',{});
 for k=1:numel(rows)
     r=rows(k);
-    if ~r.correct || any(arrayfun(@(v) strcmp(v.precision,r.precision) && isequal(v.dims,r.dims),ranks)), continue; end
-    matching=rows([rows.correct] & strcmp({rows.precision},r.precision) & ...
+    if ~r.correct || any(arrayfun(@(v) strcmp(v.operation,r.operation) && strcmp(v.family,r.family) && strcmp(v.precision,r.precision) && isequal(v.dims,r.dims),ranks)), continue; end
+    matching=rows([rows.correct] & strcmp({rows.operation},r.operation) & strcmp({rows.family},r.family) & strcmp({rows.precision},r.precision) & ...
         arrayfun(@(v) isequal(v.dims,r.dims),rows));
     ids=[{'cpu'},{matching.id}];
     [times,order]=sort([median([matching.cpuSeconds]),[matching.seconds]]);
-    ranks(end+1)=struct('precision',r.precision,'dims',r.dims,'ids',{ids(order)},'seconds',times); %#ok<AGROW>
+    ranks(end+1)=struct('operation',r.operation,'family',r.family,'precision',r.precision,'dims',r.dims,'ids',{ids(order)},'seconds',times); %#ok<AGROW>
 end
 end
 

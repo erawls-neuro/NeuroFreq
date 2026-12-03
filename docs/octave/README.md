@@ -21,7 +21,7 @@ fig = nf_run('nf_viewerapp', TF, 'power');
 | PsychoPy and ROI tables | Tested with **tablicious** on 9.4 and **datatypes** on 11.3. Install **io** for spreadsheet input. To manipulate a returned table at the prompt, load its table provider there first. |
 | Viewer and QC plots | Standard figure objects and callbacks, with a graphics toolkit. The bundled App Designer file runs on MATLAB. Octave's viewer has its own controls and a regular figure handle. |
 | Preprocessing | EEGLAB and the chosen plugins are still needed for the stages that invoke them. NF records the actual provider for its developmental ADJUST substitute. HAPPE's licensed denoiser, external AMICA executables, ICLabel/MatConvNet binaries and GEDAI have separate requirements. |
-| GPU and workers | Octave can call the vendor BLAS gateway for qualified dense matrix products when its machine policy permits. Other current calculations run on CPU. Parallel `parfor` loops run serially on the tested Octave runtimes. |
+| GPU and workers | An Octave-built vendor MEX can execute qualified Fourier, signal, solver and layout operations. The local profile controls rounding and the CPU reference. Octave parallel-worker semantics are evaluated separately. [Coverage](../deployment/vendor-libraries.md) |
 
 ### Scope of the source audit
 

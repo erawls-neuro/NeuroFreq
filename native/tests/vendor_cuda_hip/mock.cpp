@@ -1,6 +1,7 @@
 // A deterministic host-only fixture for the public CUDA/HIP and BLAS C ABI.
 // Deliberately require column-major leading dimensions and full-precision modes.
 #include <cstdint>
+#include <complex>
 #include <cstdlib>
 #include <cstring>
 #include <cstdio>
@@ -14,7 +15,7 @@ template<class T> int gemm(void* h,int na,int nb,int m,int n,int k,const T* alph
         const T* a,int lda,const T* b,int ldb,const T* beta,T* c,int ldc,bool cuda){
     const Blas& ctx=*static_cast<Blas*>(h);
     if(na!=(cuda?0:111) || nb!=na || lda!=m || ldb!=k || ldc!=m ||
-       *alpha!=1 || *beta!=0 || ctx.mode!=(cuda?2:0) || ctx.atomics!=0 || flag("NF_TEST_GEMM_FAIL"))return 7;
+       *alpha!=T(1) || *beta!=T(0) || ctx.mode!=(cuda?2:0) || ctx.atomics!=0 || flag("NF_TEST_GEMM_FAIL"))return 7;
     for(int j=0;j<n;++j)for(int i=0;i<m;++i){
         T acc=0; for(int q=0;q<k;++q)acc+=a[q*m+i]*b[j*k+q];
         c[j*m+i]=acc;
@@ -78,6 +79,10 @@ int rocblas_set_math_mode(void* h,int m){return mode(h,m);}
 int rocblas_set_atomics_mode(void* h,int m){return atomics(h,m);}
 #define NF_MOCK_GEMM(name,T,cuda) int name(void* h,int ta,int tb,int m,int n,int k,const T* a, \
     const T* A,int lda,const T* B,int ldb,const T* b,T* C,int ldc){return gemm(h,ta,tb,m,n,k,a,A,lda,B,ldb,b,C,ldc,cuda);}
+NF_MOCK_GEMM(cublasCgemm_v2,std::complex<float>,true)
+NF_MOCK_GEMM(cublasZgemm_v2,std::complex<double>,true)
+NF_MOCK_GEMM(rocblas_cgemm,std::complex<float>,false)
+NF_MOCK_GEMM(rocblas_zgemm,std::complex<double>,false)
 NF_MOCK_GEMM(cublasSgemm_v2,float,true)
 NF_MOCK_GEMM(cublasDgemm_v2,double,true)
 NF_MOCK_GEMM(rocblas_sgemm,float,false)

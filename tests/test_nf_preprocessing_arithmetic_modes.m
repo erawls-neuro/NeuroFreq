@@ -63,6 +63,19 @@ a=nf_prepdata(row,1,0,0,0,0,'arithmetic','robust');
 b=nf_prepdata(row,1,0,0,0,0,'arithmetic','standard');
 assert(abs(double(a(2))-2/3)<1e-6 && isequal(b,row-mean(row,2)));
 
+% The compiled prep route projects one multichannel epoch at a time. The
+% subsequent analytic signal must run down time separately for every channel.
+if hnf_mex_available('hnf_prep_traces_mex')
+    traces = nf_prepdata(e.data,1,1,0,0,0,'arithmetic','robust');
+    z = nf_prepdata(e.data,1,1,0,1,0,'arithmetic','robust');
+    for epoch = 1:size(z,3)
+        for channel = 1:size(z,1)
+            expected = hilbert(traces(channel,:,epoch));
+            assert(max(abs(z(channel,:,epoch)-expected))<1e-12);
+        end
+    end
+end
+
 % Six Cartesian electrodes on a unit sphere, translated far from the origin.
 e.nbchan=6; e.data=randn(6,256,2); e.icachansind=1:6; e.icaweights=eye(6);
 e.icasphere=eye(6); e.icawinv=eye(6); e.icaact=[];

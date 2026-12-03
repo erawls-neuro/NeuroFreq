@@ -1795,6 +1795,8 @@ if numel(values) < minimumLength
     found = false;
     return
 end
+% These sums are exact integer run lengths used at an inclusive threshold.
+% An FFT approximation can move an exact equality below minimumLength.
 counts = conv(double(values), ones(1, minimumLength), 'valid');
 found = any(counts >= minimumLength);
 end

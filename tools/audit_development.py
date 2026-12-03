@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "deployment"
 EXCLUDE = {"dependencies", "addons", "sandbox", ".git", "docs"}
 GATE = re.compile(r"\b(?:nf_compute|hnf_arithmetic_compute)\s*\(\s*'([^']+)'")
-CALL = re.compile(r"\b(permute|ipermute|mtimes|pagemtimes|fft|ifft|fft2|ifft2|fftn|ifftn|conv|conv2|filter|filtfilt|svd|chol|pinv|eig|qr|gpuArray|gather|which)\s*\(")
+CALL = re.compile(r"\b(permute|ipermute|mtimes|pagemtimes|fft|ifft|fft2|ifft2|fftn|ifftn|conv|conv2|hilbert|filter|filtfilt|svd|chol|pinv|eig|qr|linsolve|hnf_rank_spectrum|gpuArray|gather|which)\s*\(")
 DECL = re.compile(r"^\s*function\b\s*(.*)")
 NAME = re.compile(r"([A-Za-z]\w*(?:\.\w+)?)")
 

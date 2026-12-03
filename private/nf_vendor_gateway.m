@@ -17,7 +17,7 @@ if nargin==0 || isstruct(action) || strcmp(action,'current')
                 ~strcmp(nf_native_digest({binary},'NF binary v1'),digest)
             selected=[]; detail='Verified GPU gateway binary changed.'; return
         end
-        gateway=selected; key=['nf-vendor-gemm-v1/' digest];
+        gateway=selected; key=['nf-vendor-math-v2/' digest];
     catch problem
         selected=[]; detail=problem.message;
     end
@@ -66,10 +66,10 @@ try
         if ~isempty(info.file) && ~strcmp(nf_canonical(info.file),target)
             detail='Function handle resolved outside the verified generation.';return
         end
-        if ~strcmp(fn('abi'),'nf-vendor-gemm-v1'),detail='Unsupported vendor gateway ABI.';return;end
+        if ~strcmp(fn('abi'),'nf-vendor-math-v2'),detail='Unsupported vendor gateway ABI.';return;end
         selected=fn;
     end
-    binary=target; digest=signature; gateway=selected;key=['nf-vendor-gemm-v1/' digest]; detail='';
+    binary=target; digest=signature; gateway=selected;key=['nf-vendor-math-v2/' digest]; detail='';
 catch problem
     selected=[]; detail=problem.message;
 end

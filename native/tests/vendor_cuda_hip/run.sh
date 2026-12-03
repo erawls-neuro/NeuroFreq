@@ -42,9 +42,10 @@ if [ -n "${OCTAVE:-}" ]; then
         "$OCTAVE" -qf --eval "
             src=getenv('NF_VENDOR_TEST_SRC'); stage=getenv('NF_VENDOR_TEST_STAGE');
             cd(stage);
+            sources=dir(fullfile(src,'nf_*.cpp'));
+            portable=cellfun(@(n) fullfile(src,n),{sources.name},'UniformOutput',false);
             mkoctfile('--mex','-o','hnf_vendor_gpu_mex.mex', ...
-                fullfile(src,'hnf_vendor_gpu_mex.cpp'), fullfile(src,'nf_cuda_hip.cpp'), ...
-                fullfile(src,'nf_clblast.cpp'), '-ldl');
+                fullfile(src,'hnf_vendor_gpu_mex.cpp'), portable{:}, '-ldl');
             devices=hnf_vendor_gpu_mex('probe');
             for backend={'cublas','rocblas'}
                 g=devices(strcmp({devices.backend},backend{1})); assert(numel(g)==2);
@@ -53,6 +54,16 @@ if [ -n "${OCTAVE:-}" ]; then
                     B=reshape(cast(1:12,precision{1}),[3,4]);
                     C=hnf_vendor_gpu_mex('gemm',g(2).id,A,B,2^27);
                     assert(isequal(C,A*B));
+                    for imagA=0:1
+                        for imagB=0:1
+                            if ~imagA && ~imagB, continue; end
+                            L=A; R=B;
+                            if imagA, L=complex(A,flipud(A)-2); end
+                            if imagB, R=complex(B,fliplr(B)+1); end
+                            C=hnf_vendor_gpu_mex('cgemm',g(2).id,L,R,2^27);
+                            assert(isequal(C,L*R) && strcmp(class(C),precision{1}));
+                        end
+                    end
                     rejected=false; try
                         C=hnf_vendor_gpu_mex('gemm',g(2).id,A,B,300);
                     catch e

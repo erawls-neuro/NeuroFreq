@@ -80,7 +80,7 @@ for k = 1:numel(freqs)
         [sos,gain] = zp2sos(z,p,gain);
         analytic = hnf_zero_phase(sos,gain,3*numel(p),traces);
     end
-    if isreal(data), analytic = hilbert(analytic); end
+    if isreal(data), analytic = nf_compute('hilbert',analytic); end
     analytic = nf_compute('permute',reshape(analytic,nTimes,nChan,nTrls),[2 4 1 3]);
     [power(:,k,:,:),phase(:,k,:,:)] = hnf_powphase(analytic);
 end

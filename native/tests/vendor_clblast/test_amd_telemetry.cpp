@@ -40,8 +40,11 @@ void check_amd_metadata() {
     kibFields=2; testKiB={{24576,40960}}; d=Device(); memory(api,nullptr,ext,0x1002,d);
     assert(d.maxAllocationBytes==48*1048576); // An inconsistent second field is not evidence.
     d=Device(); memory(api,nullptr,"",0x1002,d); assert(std::isnan(d.freeBytes));
-    identity(api,nullptr,ext,0x1002,d);
-    assert(d.id=="clblast-pci-0003:b0:01.1" && d.pciBusId=="0003:b0:01.1");
+    for (const std::string backend:{"clblast","clfft"}) {
+        d=Device(); d.backend=backend;
+        identity(api,nullptr,ext,0x1002,d);
+        assert(d.id==backend+"-pci-0003:b0:01.1" && d.pciBusId=="0003:b0:01.1");
+    }
     testBdf[3]=8; d=Device(); identity(api,nullptr,ext,0x1002,d); assert(d.id.empty());
 }
 } // namespace

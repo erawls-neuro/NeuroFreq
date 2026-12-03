@@ -67,7 +67,7 @@ for sensor = 1:nChan
         % NF's phase convention uses conj(x(t))*x(t+lag). With an open
         % kernel the native result is X(f)*conj(x(t))*exp(+i*2*pi*f*t).
         products = bsxfun(@times,x(shift),conj(x));
-        ambiguity = ifft(products,[],2);
+        ambiguity = nf_compute('ifft',products,[],2);
         if useNativeFold
             try
                 folded = hnf_rid_fold_mex(ambiguity,kernel,double(nfft));
@@ -90,7 +90,7 @@ for sensor = 1:nChan
                 end
             end
         end
-        distribution = fft2(folded);
+        distribution = nf_compute('fft2',folded);
         kept = distribution(1:numel(freqs),:);
         power(sensor,:,:,trial) = real(kept);
         phase(sensor,:,:,trial) = angle(kept);

@@ -5,11 +5,14 @@ test_hnf_extreme_fullrank	completed	completed	Available assertions returned succ
 test_hnf_linalg	completed	completed	Available assertions returned successfully.
 test_hnf_normtail	completed	completed	Available assertions returned successfully.
 test_hnf_statistics	completed	completed	Available assertions returned successfully.
+test_nf_analytic_signal	completed	completed	Odd/even Fourier masks, orientation, normalization, precision and CPU parity.
 test_nf_arithmetic_option_coverage	completed	completed	Available assertions returned successfully.
 test_nf_arithmetic_primitives_modes	completed	completed	Available assertions returned successfully.
 test_nf_arithmetic_scope	completed	completed	Available assertions returned successfully.
 test_nf_compensated_sum	completed	completed	Available assertions returned successfully.
 test_nf_compute	completed	completed	Available assertions returned successfully.
+test_nf_compute_layout	completed	completed	Permutation axis order, inverse, exact byte domain and rejection of corrupted output.
+test_nf_compute_operations	completed	completed	Per-operation packing, CPU fallback, rounding policy, geometry and deliberate wrong-sign FFT rejection. Vendor MEX qualification runs separately.
 test_nf_compute_vendor	completed	completed	Default precision and shape qualification fixtures. Genuine CLBlast/PoCL CPU dispatch is separately qualified in a disposable MEX build.
 test_nf_dependency_collisions	completed	completed	Available assertions returned successfully.
 test_nf_deploy_addon_mex	completed	completed	Available assertions returned successfully.

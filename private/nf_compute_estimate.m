@@ -1,15 +1,26 @@
-function [seconds,cpuSeconds,evidence,sizes]=nf_compute_estimate(rows,id,precision,dims)
-% NF_COMPUTE_ESTIMATE  Estimate comparable host-to-host GEMM and CPU times.
-% dims=[M N K]. Use a measured shape exactly, or interpolate in work between
-% two passing fixtures with similar *ordered* aspect ratios. M and K are not
-% interchangeable. No extrapolation or estimates from disqualified precisions.
+function [seconds,cpuSeconds,evidence,sizes]=nf_compute_estimate(rows,id,precision,dims,op,family)
+% NF_COMPUTE_ESTIMATE  Match CPU and device timings to the requested workload.
+% Real GEMM may interpolate between two sizes with similar ordered aspect
+% ratios. Other operations require a passing measurement for the exact
+% workload geometry and family. Never extrapolate to unmeasured precisions.
 seconds=NaN; cpuSeconds=NaN; sizes=[]; evidence='No comparable measured shape.';
 required={'id','precision','operation','dims','family','correct','seconds','cpuSeconds','work'};
-if isempty(rows) || ~all(isfield(rows,required)) || numel(dims)~=3 || any(~isfinite(dims) | dims<=0)
+if nargin<5, op='gemm'; end
+if nargin<6, family=''; end
+if isempty(rows) || ~all(isfield(rows,required)) || isempty(dims) || any(~isfinite(dims) | dims<=0)
     return
 end
-rows=rows(strcmp(id,{rows.id}) & strcmp(precision,{rows.precision}) & strcmp('gemm',{rows.operation}));
-if isempty(rows) || any(~[rows.correct]), return; end
+rows=rows(strcmp(id,{rows.id}) & strcmp(precision,{rows.precision}) & strcmp(op,{rows.operation}));
+if ~strcmp(op,'gemm')
+    % A new length, batch, direction, triangle, precision or convolution
+    % window is a new workload. Exact rows avoid FFT factorization extrapolation.
+    if isempty(rows), return; end
+    hit=rows(strcmp(family,{rows.family}) & arrayfun(@(r) isequal(r.dims,dims),rows));
+    if numel(hit)~=1 || ~hit.correct || any(~isfinite([hit.seconds hit.cpuSeconds])) || min(hit.seconds,hit.cpuSeconds)<=0, return; end
+    seconds=hit.seconds; cpuSeconds=hit.cpuSeconds; sizes=dims; evidence='Matching end-to-end operation, shape and precision measurement.';
+    return
+end
+if numel(dims)~=3 || isempty(rows) || any(~[rows.correct]), return; end
 work=prod(dims);
 dims=reshape(dims,1,3);
 best=Inf;

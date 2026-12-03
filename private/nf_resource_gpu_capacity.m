@@ -16,7 +16,7 @@ limit=bytes_or_unknown(nf_resource_value(g,'maxAllocationBytes',NaN));
 backend=nf_resource_value(g,'backend','');
 shared=~strcmpi(nf_resource_value(g,'memoryDomain','unknown'),'device');
 allowance=free;
-if any(strcmpi(backend,{'mps','metal'})) && isfinite(recommended)
+if any(strcmpi(backend,{'mps','metal','clfft','clblast'})) && isfinite(recommended)
     if isfinite(allowance), allowance=min(allowance,recommended); else, allowance=recommended; end
 end
 if isfinite(allowance) && isfinite(total), allowance=min(allowance,total); end
@@ -34,7 +34,7 @@ cap=struct('status','unknown','reason','','freeBytes',free,'totalBytes',total, .
     'budgetBytes',budget,'deviceBudgetBytes',deviceBudget,'hostBudgetBytes',hostBudget);
 % OpenCL/Metal expose a per-buffer API ceiling. CUDA/HIP device allocation
 % can still fail below the measured free-memory budget and is retried on CPU.
-requiresLimit=any(strcmpi(backend,{'opencl','metal','clblast','mps'}));
+requiresLimit=any(strcmpi(backend,{'opencl','metal','clblast','clfft','mps'}));
 if largest>limit
     cap.status='too-large'; cap.reason='The largest device allocation exceeds its single-buffer limit.';
 elseif devicePeak>deviceBudget || devicePeak>total*fraction

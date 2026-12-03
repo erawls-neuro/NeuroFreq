@@ -44,10 +44,32 @@ template<class T> void compare(Run run,const std::string& id,Precision p) {
         assert(c[i+j*2]==total);
     }
 }
+template<class T> void complex_cases(bool cuda,const std::string& id,Precision p) {
+    const T ar[]={1,2,-1,3,2,4}, ai[]={1,-3,2,0,4,-2};
+    const T br[]={3,-1,2,1,0,1,2,4,-1,0,2,-3}, bi[]={0,1,-1,2,1,5,-1,2,3,0,-1,3};
+    T cr[8]={},ci[8]={};
+    auto compute=cuda?cuda_cgemm:hip_cgemm;
+    for(unsigned masks:{1U,2U,3U}){
+        ComplexGemm job{p,2,4,3,ar,masks&1?ai:nullptr,br,masks&2?bi:nullptr,cr,ci,5U*1024U*1024U};
+        compute(id,job);
+        for(int col=0;col<4;++col) for(int row=0;row<2;++row){
+            T re=0,im=0;
+            for(int k=0;k<3;++k){
+                int l=row+2*k,r=k+3*col;
+                T x=masks&1?ai[l]:0,y=masks&2?bi[r]:0;
+                re+=ar[l]*br[r]-x*y; im+=ar[l]*y+x*br[r];
+            }
+            assert(cr[row+2*col]==re && ci[row+2*col]==im);
+        }
+        job.budgetBytes=4U*1024U*1024U + sizeof(T)*(6+12+8); // one plane per matrix would fit.
+        assert(refused([&]{compute(id,job);}));
+    }
+}
 void check_provider(bool cuda,int (*state)(int)){
     Probe probe=cuda?cuda_devices:hip_devices; Run run=cuda?cuda_gemm:hip_gemm;
     auto ds=probe(); assert(ds.size()==2 && ds[0].id!=ds[1].id && state(0)==0);
-    const std::string id=ds[1].id; assert(ds[1].fp64 && ds[1].freeBytes==268435456);
+    const std::string id=ds[1].id; assert(ds[1].cgemm);
+    complex_cases<float>(cuda,id,Precision::single); complex_cases<double>(cuda,id,Precision::dbl); assert(ds[1].fp64 && ds[1].freeBytes==268435456);
     assert(ds[1].library.find(cuda?"cuBLAS 12.2.2|":"rocBLAS 4.5-fixture|")==0);
     compare<float>(run,id,Precision::single); compare<double>(run,id,Precision::dbl);
     float a=1,b=2,c=0;
@@ -92,5 +114,5 @@ int main(){
     assert(hip_devices().empty() && cuda_devices().size()==2);
     dlclose(other);
     dlclose(lib);
-    std::cout<<"PASS cuBLAS/rocBLAS ABI fixtures: rectangular FP32/FP64, precision modes, full-mask UUID selection, failure cleanup and context restoration.\n";
+    std::cout<<"PASS cuBLAS/rocBLAS ABI fixtures: rectangular real, complex and mixed FP32/FP64, precision modes, full-mask UUID selection, failure cleanup and context restoration.\n";
 }

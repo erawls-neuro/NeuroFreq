@@ -122,7 +122,7 @@ function stockTF = stransf_optimized(data, factor)
 data = data(:).';
 n = length(data);
 % FFT and wrap to length 2n as in original code
-vector_fft = fft(data);
+vector_fft = nf_compute('fft',data);
 vector_fft = [vector_fft, vector_fft];
 % output: (fix(n/2)+1) x n
 stockTF = zeros(fix(n / 2) + 1, n);
@@ -151,7 +151,9 @@ if isa(factor,'double') && hnf_mex_available('hnf_stockwell_window_mex')
     if halfN <= blockSize
         if ~isequal(size(cachedWeights),[n halfN]) || ~isequal(cachedFactor,factor)
             scales = baseConst./((1:halfN).^2);
-            cachedWeights = exp(nf_compute('mtimes',idx1(:),scales)) + exp(nf_compute('mtimes',idx2(:),scales));
+            % This small bank is reused across calls, including CPU-reference
+            % runs. Generate its fixed constants with the host arithmetic.
+            cachedWeights = exp(idx1(:)*scales) + exp(idx2(:)*scales);
             cachedFactor = factor;
         end
     end
@@ -171,7 +173,7 @@ if isa(factor,'double') && hnf_mex_available('hnf_stockwell_window_mex')
             nativeSucceeded = false;
             break
         end
-        stockTF(bins+1,:) = ifft(block,[],1).';
+        stockTF(bins+1,:) = nf_compute('ifft',block,[],1).';
     end
     if nativeSucceeded, return, end
 end
@@ -183,6 +185,6 @@ for banana = 1:halfN
     % frequency-domain slice for this bin
     fftSlice = vector_fft(banana + 1:banana + n);
     % inverse FFT to recover time-domain localized component
-    stockTF(banana + 1, :) = ifft(fftSlice .* gauss);
+    stockTF(banana + 1, :) = nf_compute('ifft',fftSlice .* gauss);
 end
 end

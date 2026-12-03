@@ -33,7 +33,7 @@ if ~enabled
         diagonal=1:n+1:n*n; H(diagonal)=H(diagonal)+o.ridge*hnf_la_scale(A);
     end
     if strcmp(o.structure,'positive')
-        [L,p]=chol(H,'lower');
+        [L,p]=hnf_arithmetic_compute('chol',H,'lower');
         if p~=0, error('hnf:NotPositiveDefinite','Expected a positive-definite matrix.'); end
         v=diag(L); singular=~isempty(v) && any(v<=sqrt(o.relativeTolerance)*max(v));
     elseif o.relativeTolerance>0
@@ -75,7 +75,7 @@ elseif strcmp(o.structure,'positive')
     if any(~isfinite(H(:))), error('hnf:NotPositiveDefinite','Congruence scaling overflowed; matrix is not numerically positive definite.'); end
     H=H/2+H'/2;
     logScale=logScale+2*sum(log(sd));
-    [L,p]=chol(H,'lower');
+    [L,p]=hnf_arithmetic_compute('chol',H,'lower');
     if p~=0, error('hnf:NotPositiveDefinite','Positive log determinant requires a positive-definite matrix.'); end
     v=real(diag(L)); method='chol';
     singular=any(v<=sqrt(o.relativeTolerance)*max(v));

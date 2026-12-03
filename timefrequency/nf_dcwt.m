@@ -33,8 +33,9 @@ function tfRes = nf_dcwt(data, Fs, varargin)
 %       [3,8] for example, defaults to [3 8]
 % 5) verbose: print verbose output? 0 or 1, defaults to 0
 % 6) executionEnvironment: 'auto', 'cpu', or the legacy 'gpu' preference.
-%    The vendor BLAS gateway handles dense products. This FFT-based Morlet
-%    transform runs on the CPU and returns host arrays for all preferences.
+%    CPU pins every FFT to the host. The other settings permit qualified
+%    forward/inverse FFTs on a vendor library and return host arrays.
+%    executionEnvironment is 'gpu' if at least one FFT actually used a GPU.
 %    MATLAB gpuArray input is gathered once at the transform boundary.
 %
 % The linear convolution zero-pads each epoch on both sides. freqs is
@@ -75,23 +76,27 @@ end
 half = ceil(Fs*max(cycles./freqs));
 lag = (-half:half)/Fs;
 nfft = 2^nextpow2(nTimes+2*half);
-X = fft(data, nfft, 2);
+[X,route] = nf_compute('fft',data, nfft, 2);
+usedGPU = ~strcmp(route.id,'cpu');
 power = zeros(nChan,numel(freqs),nTimes,nTrls);
 phase = power;
 for k = 1:numel(freqs)
     sigma = cycles(k)/(2*pi*freqs(k));
     wavelet = exp(2i*pi*freqs(k)*lag) .* exp(-0.5*(lag/sigma).^2);
-    H = fft(wavelet,nfft);
+    [H,route] = nf_compute('fft',wavelet,nfft);
+    usedGPU = usedGPU || ~strcmp(route.id,'cpu');
     % Unit peak gain is a real scaling; dividing by a complex FFT bin
     % would rotate every estimated phase by an arbitrary constant.
     H = H/max(abs(H));
-    coefficients = ifft(bsxfun(@times,X,H), [], 2);
+    [coefficients,route] = nf_compute('ifft',bsxfun(@times,X,H), [], 2);
+    usedGPU = usedGPU || ~strcmp(route.id,'cpu');
     coefficients = coefficients(:,half+(1:nTimes),:);
     [p,a] = hnf_powphase(coefficients);
     power(:,k,:,:) = reshape(p,nChan,1,nTimes,nTrls);
     phase(:,k,:,:) = reshape(a,nChan,1,nTimes,nTrls);
 end
 tfRes.executionEnvironment = 'cpu';
+if usedGPU, tfRes.executionEnvironment = 'gpu'; end
 tfRes.power = hnf_tf_output(power);
 tfRes.phase = hnf_tf_output(phase);
 tfRes.freqs = freqs;

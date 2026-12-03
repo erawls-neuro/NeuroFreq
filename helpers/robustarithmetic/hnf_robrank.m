@@ -19,7 +19,7 @@ if isempty(o.relativeTolerance), o.relativeTolerance=min(1,max(size(A))*eps(clas
 hnf_la_scalar(o.relativeTolerance,'relativeTolerance',0,1);
 hnf_la_scalar(o.absoluteTolerance,'absoluteTolerance',0,realmax);
 if enabled, scale=hnf_la_scale(A); else, scale=1; end
-if isempty(A), s=zeros(0,1,'like',real(A)); else, s=svd(A./scale,'econ'); end
+if isempty(A), s=zeros(0,1,'like',real(A)); else, s=hnf_rank_spectrum(A./scale,o.relativeTolerance,o.absoluteTolerance/scale); end
 if isempty(s), threshold=o.absoluteTolerance/scale;
 else, threshold=max(o.relativeTolerance*double(s(1)),o.absoluteTolerance/scale); end
 r = nnz(s>threshold);

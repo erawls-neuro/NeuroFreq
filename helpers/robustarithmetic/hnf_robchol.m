@@ -1,10 +1,11 @@
 function [L, info, Aused] = hnf_robchol(A, varargin)
 % HNF_ROBCHOL  Quiet Cholesky with bounded, reported diagonal-shift repair.
 %   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
-%   For a standard positional call, the host factors A with the requested
+%   For a standard positional call, factor A with the requested
 %   shift. Standard struct options form the Hermitian factorization in the
 %   original units. The bounded repair described below applies to the
-%   robust options interface.
+%   robust options interface. The shared compute policy can select a
+%   qualified factorization. All repair and shift choices are made here.
 %   [L,INFO,AUSED] = hnf_robchol(A,OPTS) gives L*L' approximately AUSED.
 %   hnf_robchol(A,TOL) retains legacy meaning: add absolute TOL to diagonal.
 %   Options: shift=0; repair='shift' or 'none'; symmetry='check' (default)
@@ -33,7 +34,7 @@ if ~enabled && ~isstruct(opts)
         diagonal=1:n+1:n*n;
         Aused(diagonal)=Aused(diagonal)+opts;
     end
-    L=chol(Aused,'lower');
+    L=hnf_arithmetic_compute('chol',Aused,'lower');
     if nargout>1
         info=struct('method','chol','repaired',false,'shift',opts, ...
             'requestedShift',opts,'repairShift',0,'scale',1,'attempts',1);
@@ -60,7 +61,7 @@ if ~enabled
     [Aused,defect]=hnf_unscaled_hermitian(A,o.symmetry,o.symmetryTolerance);
     diagonal=1:n+1:n*n;
     Aused(diagonal)=Aused(diagonal)+o.shift;
-    [L,p]=chol(Aused,'lower'); added=0; tries=1;
+    [L,p]=hnf_arithmetic_compute('chol',Aused,'lower'); added=0; tries=1;
     if p~=0
         if ~isfield(opts,'repair') || strcmp(o.repair,'none')
             error('hnf:NotPositiveDefinite','Direct Cholesky factorization failed.');
@@ -73,7 +74,7 @@ if ~enabled
         while p~=0 && tries<=o.maxIterations
             if added>o.maxRelativeShift*budget, error('hnf:ShiftLimit','Required diagonal shift exceeds budget.'); end
             Aused=original; Aused(diagonal)=Aused(diagonal)+added;
-            [L,p]=chol(Aused,'lower'); tries=tries+1;
+            [L,p]=hnf_arithmetic_compute('chol',Aused,'lower'); tries=tries+1;
             if p~=0, added=2*added; end
         end
         if p~=0, error('hnf:FactorizationFailed','Requested Cholesky repair failed.'); end
@@ -95,7 +96,7 @@ if tinyDiagonal && ~any(real(diag(A))>realmax(class(A))-o.shift)
     raw=hermitian_average(A);
     diagonal=1:n+1:n*n;
     raw(diagonal)=raw(diagonal)+o.shift;
-    [rawFactor,rawFailure]=chol(raw,'lower');
+    [rawFactor,rawFailure]=hnf_arithmetic_compute('chol',raw,'lower');
     if ~rawFailure && all(isfinite(rawFactor(:)))
         L=rawFactor;
         if nargout>1
@@ -110,7 +111,7 @@ end
 if o.shift>scale, H=H.*(scale/o.shift); scale=cast(o.shift,'like',real(A)); end
 shiftN=cast(o.shift,'like',real(A))/scale;
 idx=1:n+1:n*n; H(idx)=H(idx)+shiftN;
-[Ln,p]=chol(H,'lower'); autoShift=0; attempts=1; minimumEigenvalue=[];
+[Ln,p]=hnf_arithmetic_compute('chol',H,'lower'); autoShift=0; attempts=1; minimumEigenvalue=[];
 if p~=0
     if strcmp(o.repair,'none'), error('hnf:NotPositiveDefinite','Cholesky failed and repair is disabled.'); end
     eigenvalues=real(eig(H)); minimumEigenvalue=min(eigenvalues);
@@ -122,7 +123,7 @@ if p~=0
             error('hnf:ShiftLimit','Required diagonal shift exceeds maxRelativeShift.');
         end
         H=Hbase; H(idx)=H(idx)+autoShift;
-        [Ln,p]=chol(H,'lower'); attempts=attempts+1;
+        [Ln,p]=hnf_arithmetic_compute('chol',H,'lower'); attempts=attempts+1;
         if p==0, break; end
         autoShift=2*autoShift;
     end
@@ -157,7 +158,7 @@ if any(real(diag(A))>realmax(class(A))-shift)
     A=A./scale;
 end
 A(diagIdx)=A(diagIdx)+shift./scale;
-[L,p]=chol(A,'lower'); ridge=0;
+[L,p]=hnf_arithmetic_compute('chol',A,'lower'); ridge=0;
 if p
     d=abs(diag(A)); peak=max(d);
     if peak==0
@@ -172,7 +173,7 @@ if p
         scale=scale.*peak;
     end
     A(diagIdx)=A(diagIdx)+ridge;
-    L=chol(A,'lower');
+    L=hnf_arithmetic_compute('chol',A,'lower');
 end
 L=L.*sqrt(scale);
 info=[]; Aused=[];

@@ -4,7 +4,7 @@
 
 Introduces the collision-aware installer, local initialization and sandbox, native repair, first-use compute calibration, and experimental GPU routing. See `docs/deployment/README.md` for supported operations and hardware validation status.
 
-GPU products now go through a single C++ MEX gateway with dynamically loaded cuBLAS, rocBLAS, MPS and CLBlast adapters. In-process measurements replace the retired executable-worker timings. Generic N-D permutations and FFTs use the host implementation. Existing machine policies can be requalified with `nf_resources('recalibrate')`.
+The vendor MEX now benchmarks Fourier transforms, analytic signals, convolution, dense real and complex matrix multiplication, Cholesky factors, triangular solves, singular values and axis permutations. Each candidate is qualified by library, physical device, precision and workload. Robust and standard arithmetic retain CPU-reference rounding by default. Set `policy.allowNonBitwiseOperations` for rounded transforms/solvers and `policy.allowNonBitwiseGemm` for products. After updating, run `nf_resources('recalibrate')` to qualify the new binary. See the [provider matrix](docs/deployment/vendor-libraries.md).
 
 ## 2026-12-01
 

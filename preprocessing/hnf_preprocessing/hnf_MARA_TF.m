@@ -50,7 +50,7 @@ for ic=1:length(icacomps(:,1))
         if segmentCount==0, error('hnf_MARA_TF:Length','Welch estimation requires at least one second of data.'); end
         segments = reshape(icacomps(ic,1:fs*segmentCount),fs,[]);
         window = hamming(fs);
-        power = abs(fft(segments.*window)).^2 / (fs*sum(window.^2));
+        power = abs(nf_compute('fft',segments.*window)).^2 / (fs*sum(window.^2));
         pxx = mean(power(1:fs/2+1,:),2);
         pxx(2:end-1) = 2*pxx(2:end-1);
         freq = (0:fs/2)';

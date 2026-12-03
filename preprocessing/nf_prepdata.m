@@ -131,7 +131,9 @@ if useNative
             break
         end
         if isa(dEEG,'single'), epoch = single(epoch); end
-        if analytic==1, epoch = hilbert(epoch,[],2); end
+        % MATLAB hilbert operates down columns. Each column here is one
+        % channel's time course; nonconjugating transpose preserves phase.
+        if analytic==1, epoch = nf_compute('hilbert',epoch.').'; end
         dEEG(:,:,trl) = epoch;
     end
 end
@@ -161,7 +163,7 @@ if ~useNative
                 data = data(:).*w(:);
             end
             if analytic==1
-                data = hilbert(data);
+                data = nf_compute('hilbert',data);
             end
             %put it back in dEEG
             dEEG(eloc,:,trl) = data;

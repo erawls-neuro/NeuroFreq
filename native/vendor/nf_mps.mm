@@ -1,8 +1,8 @@
-// Apple Metal Performance Shaders implementation of real single-precision GEMM.
+// Apple Metal Performance Shaders matrix multiplication, factorization and solve in FP32.
 // The SDK supplies method signatures. The system frameworks and Objective-C
 // classes are resolved at run time, so an unusable MPS installation yields no
 // routable provider and never becomes a MEX loader dependency.
-#include "nf_vendor.hpp"
+#include "nf_opencl_metal.hpp"
 #include <stdexcept>
 #include <Availability.h>
 #if __MAC_OS_X_VERSION_MAX_ALLOWED >= 101300 && __has_include(<MetalPerformanceShaders/MetalPerformanceShaders.h>)
@@ -11,6 +11,7 @@
 #import <MetalPerformanceShaders/MetalPerformanceShaders.h>
 #include "nf_mps_layout.hpp"
 #include "nf_visibility.hpp"
+#include "nf_solver_checks.hpp"
 #include <algorithm>
 #include <cstring>
 #include <dlfcn.h>
@@ -30,7 +31,7 @@ struct Frameworks {
     void* mps = nullptr;
     CopyDevices devices = nullptr;
     SupportsDevice supported = nullptr;
-    Class descriptor = Nil, matrix = Nil, multiply = Nil;
+    Class descriptor = Nil, matrix = Nil, multiply = Nil, cholesky = Nil, triangular = Nil;
 
     Frameworks() {
         metal = dlopen("/System/Library/Frameworks/Metal.framework/Metal", RTLD_LOCAL | RTLD_NOW);
@@ -43,10 +44,20 @@ struct Frameworks {
         descriptor = NSClassFromString(@"MPSMatrixDescriptor");
         matrix = NSClassFromString(@"MPSMatrix");
         multiply = NSClassFromString(@"MPSMatrixMultiplication");
+        cholesky = NSClassFromString(@"MPSMatrixDecompositionCholesky");
+        triangular = NSClassFromString(@"MPSMatrixSolveTriangular");
     }
     ~Frameworks() {
         if (mps) dlclose(mps);
         if (metal) dlclose(metal);
+    }
+    bool hasCholesky() const {
+        return [cholesky instancesRespondToSelector:@selector(initWithDevice:lower:order:)] &&
+            [cholesky instancesRespondToSelector:@selector(encodeToCommandBuffer:sourceMatrix:resultMatrix:status:)];
+    }
+    bool hasTriangular() const {
+        return [triangular instancesRespondToSelector:@selector(initWithDevice:right:upper:transpose:unit:order:numberOfRightHandSides:alpha:)] &&
+            [triangular instancesRespondToSelector:@selector(encodeToCommandBuffer:sourceMatrix:rightHandSideMatrix:solutionMatrix:)];
     }
     bool available() const {
         return devices && supported &&
@@ -72,6 +83,8 @@ std::string identifier(id<MTLDevice> gpu) {
 Device describe(id<MTLDevice> gpu) {
     Device d;
     d.id = identifier(gpu);
+    d.chol = api().hasCholesky();
+    d.trsm = api().hasTriangular();
     d.idSource = "registry-id";
     d.backend = "mps";
     d.platform = "Metal";
@@ -101,10 +114,7 @@ Device describe(id<MTLDevice> gpu) {
     return d;
 }
 
-MPSMatrix* create_matrix(id<MTLDevice> device, MpsView shape, const void* source) {
-    // Packed FP32 rows are valid MPS descriptors. They avoid padding buffers
-    // and make MATLAB's live allocation accounting match the actual request.
-    const auto bytes = shape.bytes();
+id<MTLBuffer> host_buffer(id<MTLDevice> device, std::size_t bytes, const void* source) {
     // Shared storage suits a unified GPU. Managed storage on an Intel Mac
     // lets a discrete GPU work on its device-side copy. Both require host
     // backing, which placement must charge to the host budget.
@@ -120,6 +130,12 @@ MPSMatrix* create_matrix(id<MTLDevice> device, MpsView shape, const void* source
         std::memcpy(buffer.contents, source, bytes);
         if (buffer.storageMode == MTLStorageModeManaged) [buffer didModifyRange:NSMakeRange(0,bytes)];
     }
+    return buffer;
+}
+
+MPSMatrix* create_matrix(id<MTLDevice> device, MpsView shape, const void* source) {
+    // Packed FP32 rows avoid extra staging and transpose copies.
+    id<MTLBuffer> buffer=host_buffer(device,shape.bytes(),source);
     MPSMatrixDescriptor* desc = [api().descriptor matrixDescriptorWithRows:shape.rows columns:shape.columns
                                     rowBytes:shape.columns * sizeof(float) dataType:MPSDataTypeFloat32];
     if (!desc) throw std::runtime_error("MPS rejected the matrix descriptor");
@@ -128,16 +144,51 @@ MPSMatrix* create_matrix(id<MTLDevice> device, MpsView shape, const void* source
     return view;
 }
 
+// MPS may also allocate device resources when creating or encoding a kernel.
+// Charge declared buffers first, then check the process allocation delta after
+// encoding, before submission. Drivers can still reject work at commit time.
+struct Budget {
+    double ceiling;
+    uint64_t initial;
+    Budget(id<MTLDevice> gpu,double jobBudget,std::initializer_list<std::size_t> sizes) {
+        const Device d=describe(gpu);
+        ceiling=std::min(d.recommendedAvailableBytes,jobBudget);
+        initial=[gpu respondsToSelector:@selector(currentAllocatedSize)]?gpu.currentAllocatedSize:0;
+        long double bytes=0;
+        for(auto n:sizes) {
+            if(!(n<=d.maxAllocationBytes)) throw std::runtime_error("MPS buffer exceeds device limit");
+            bytes+=n;
+        }
+        if(!(bytes<=ceiling) || !(bytes<=jobBudget)) throw std::runtime_error("MPS buffers exceed live allowance");
+    }
+    void checkEncoded(id<MTLDevice> gpu) const {
+        const uint64_t now=gpu.currentAllocatedSize;
+        if((now>initial && now-initial>ceiling) || now>gpu.recommendedMaxWorkingSetSize)
+            throw std::runtime_error("Encoded MPS kernel exceeds live device allowance");
+    }
+};
+
+// Synchronization is encoded after computation and before committing the
+// command buffer, including for the Cholesky status word on discrete Macs.
+void complete(id<MTLDevice> gpu,id<MTLCommandBuffer> command,const Budget& budget,
+              id<MTLBuffer> result,id<MTLBuffer> status=nil) {
+    if(result.storageMode==MTLStorageModeManaged || (status && status.storageMode==MTLStorageModeManaged)) {
+        id<MTLBlitCommandEncoder> blit=[command blitCommandEncoder];
+        if(!blit) throw std::runtime_error("Cannot synchronize MPS result");
+        if(result.storageMode==MTLStorageModeManaged) [blit synchronizeResource:result];
+        if(status && status.storageMode==MTLStorageModeManaged) [blit synchronizeResource:status];
+        [blit endEncoding];
+    }
+    budget.checkEncoded(gpu);
+    [command commit]; [command waitUntilCompleted];
+    if(command.status!=MTLCommandBufferStatusCompleted)
+        throw std::runtime_error("MPS execution failed: "+utf8(command.error.localizedDescription));
+}
+
 void run(id<MTLDevice> gpu, const Gemm& job) {
     const MpsLayout plan(job);
-    const auto l = plan.left.bytes(), r = plan.right.bytes(), c = plan.result.bytes();
-    const auto limit = std::numeric_limits<std::size_t>::max();
-    if (r > limit - l || c > limit - (l + r)) throw std::runtime_error("MPS job byte count overflow");
-    Device d = describe(gpu);
-    if (!(std::max({l,r,c}) <= d.maxAllocationBytes && l + r + c <= d.recommendedAvailableBytes &&
-          l + r + c <= job.budgetBytes))
-        throw std::runtime_error("MPS buffer limit or live recommended allowance is insufficient");
-
+    const auto c=plan.result.bytes();
+    Budget budget(gpu,job.budgetBytes,{plan.left.bytes(),plan.right.bytes(),c});
     id<MTLCommandQueue> queue = [gpu newCommandQueue];
     id<MTLCommandBuffer> command = [queue commandBuffer];
     if (!command) throw std::runtime_error("Cannot create a Metal command buffer");
@@ -149,20 +200,83 @@ void run(id<MTLDevice> gpu, const Gemm& job) {
         interiorColumns:plan.left.columns alpha:1.0 beta:0.0];
     if (!multiply) throw std::runtime_error("Cannot initialize MPS SGEMM");
     [multiply encodeToCommandBuffer:command leftMatrix:left rightMatrix:right resultMatrix:result];
-    // Managed storage on a discrete card needs a GPU -> CPU synchronization
-    // in the same command stream. A unified shared buffer needs only the wait.
-    if (result.data.storageMode == MTLStorageModeManaged) {
-        id<MTLBlitCommandEncoder> blit = [command blitCommandEncoder];
-        if (!blit) throw std::runtime_error("Cannot synchronize the MPS result");
-        [blit synchronizeResource:result.data];
-        [blit endEncoding];
-    }
-    [command commit];
-    [command waitUntilCompleted];
-    if (command.status != MTLCommandBufferStatusCompleted)
-        throw std::runtime_error("MPS execution failed: " + utf8(command.error.localizedDescription));
+    complete(gpu,command,budget,result.data);
     std::memcpy(job.c, result.data.contents, c);
 }
+
+void run(id<MTLDevice> gpu,const Chol& job) {
+    if(job.precision!=Precision::single || !job.a || !job.c || !api().hasCholesky())
+        throw std::runtime_error("MPS Cholesky unavailable for this signature");
+    const MpsView square{job.n,job.n};
+    Budget budget(gpu,job.budgetBytes,{square.bytes(),sizeof(MPSMatrixDecompositionStatus)});
+    id<MTLCommandQueue> queue=[gpu newCommandQueue];
+    id<MTLCommandBuffer> command=[queue commandBuffer];
+    if(!command) throw std::runtime_error("Cannot create MPS command buffer");
+    const auto initial=MPSMatrixDecompositionStatusFailure;
+    id<MTLBuffer> status=host_buffer(gpu,sizeof(initial),&initial);
+    MPSMatrix* matrix=create_matrix(gpu,square,job.a);
+    // MPS sees A-transpose. The requested lower triangle is upper in the
+    // row-major view. MPS explicitly permits complete in-place Cholesky.
+    MPSMatrixDecompositionCholesky* kernel=[[api().cholesky alloc]
+        initWithDevice:gpu lower:!job.lower order:job.n];
+    if(!kernel) throw std::runtime_error("Cannot initialize MPS Cholesky");
+    [kernel encodeToCommandBuffer:command sourceMatrix:matrix resultMatrix:matrix status:status];
+    complete(gpu,command,budget,matrix.data,status);
+    MPSMatrixDecompositionStatus result=MPSMatrixDecompositionStatusFailure;
+    std::memcpy(&result,status.contents,sizeof(result));
+    if(result!=MPSMatrixDecompositionStatusSuccess)
+        throw std::runtime_error("MPS Cholesky requires the host pivot/status convention");
+    std::memcpy(job.c,matrix.data.contents,square.bytes());
+    finish_chol<float>(job);
+}
+
+void run(id<MTLDevice> gpu,const Trsm& job) {
+    if(job.precision!=Precision::single || !job.a || !job.b || !job.c || !api().hasTriangular())
+        throw std::runtime_error("MPS triangular solve unavailable for this signature");
+    const MpsView a{job.n,job.n}, rhs{job.nrhs,job.n};
+    // The Apple API does not specify an in-place solve. Reserve distinct
+    // right-hand-side and output buffers and retain both through completion.
+    Budget budget(gpu,job.budgetBytes,{a.bytes(),rhs.bytes(),rhs.bytes()});
+    check_trsm_diagonal<float>(job);
+    id<MTLCommandQueue> queue=[gpu newCommandQueue];
+    id<MTLCommandBuffer> command=[queue commandBuffer];
+    if(!command) throw std::runtime_error("Cannot create MPS command buffer");
+    MPSMatrix* coeff=create_matrix(gpu,a,job.a);
+    MPSMatrix* b=create_matrix(gpu,rhs,job.b);
+    MPSMatrix* x=create_matrix(gpu,rhs,nullptr);
+    // A X = B becomes X-transpose A-transpose = B-transpose. Each row
+    // in the row-major RHS view is one independent right-hand side.
+    MPSMatrixSolveTriangular* kernel=[[api().triangular alloc] initWithDevice:gpu
+        right:YES upper:job.lower transpose:NO unit:NO order:job.n numberOfRightHandSides:job.nrhs alpha:1.0];
+    if(!kernel) throw std::runtime_error("Cannot initialize MPS triangular solve");
+    [kernel encodeToCommandBuffer:command sourceMatrix:coeff rightHandSideMatrix:b solutionMatrix:x];
+    complete(gpu,command,budget,x.data);
+    std::memcpy(job.c,x.data.contents,rhs.bytes());
+}
+
+}
+
+bool metal_opencl_capacity(std::uint64_t registry,Device& device) {
+    @autoreleasepool {
+        @try {
+            if (!registry || !api().devices) return false;
+            id<MTLDevice> match=nil;
+            for (id<MTLDevice> gpu in api().devices()) {
+                if (![gpu respondsToSelector:@selector(registryID)] || gpu.registryID!=registry) continue;
+                if (match) return false;
+                match=gpu;
+            }
+            if (!match) return false;
+            if ([match respondsToSelector:@selector(recommendedMaxWorkingSetSize)] &&
+                [match respondsToSelector:@selector(currentAllocatedSize)]) {
+                uint64_t limit=match.recommendedMaxWorkingSetSize, used=match.currentAllocatedSize;
+                device.recommendedAvailableBytes=limit>used?limit-used:0;
+            }
+            return true;
+        } @catch (NSException* exception) {
+            (void)exception; return false;
+        }
+    }
 }
 
 std::vector<Device> mps_devices() {
@@ -180,7 +294,7 @@ std::vector<Device> mps_devices() {
     }
 }
 
-void mps_gemm(const std::string& target, const Gemm& job) {
+template<class Job> void run_selected(const std::string& target, const Job& job) {
     @autoreleasepool {
         @try {
             if (!provider_allowed("mps") || !api().available())
@@ -195,18 +309,26 @@ void mps_gemm(const std::string& target, const Gemm& job) {
             if (!selected) throw std::runtime_error("Selected MPS device is no longer available");
             run(selected, job);
         } @catch (NSException* exception) {
-            throw std::runtime_error("MPS SGEMM failed: " + utf8(exception.reason));
+            throw std::runtime_error("MPS matrix operation failed: " + utf8(exception.reason));
         }
     }
 }
+void mps_gemm(const std::string& id,const Gemm& job){run_selected(id,job);}
+void mps_chol(const std::string& id,const Chol& job){run_selected(id,job);}
+void mps_trsm(const std::string& id,const Trsm& job){run_selected(id,job);}
+
 }
 #else
 // Older build SDKs can still provide a gateway for other vendors. This
 // build of the optional MPS provider has no matrix API to expose.
 namespace nfvendor {
+bool metal_opencl_capacity(std::uint64_t,Device&) { return false; }
 std::vector<Device> mps_devices() { return {}; }
 void mps_gemm(const std::string&, const Gemm&) {
     throw std::runtime_error("The build SDK did not provide the MPS matrix API");
 }
+void mps_chol(const std::string&,const Chol&) {throw std::runtime_error("MPS Cholesky is unavailable in this SDK");}
+void mps_trsm(const std::string&,const Trsm&) {throw std::runtime_error("MPS triangular solve is unavailable in this SDK");}
+
 }
 #endif

@@ -10,6 +10,7 @@ blank=nf_resource_gpu_record();
 physical=managed(:).'; providers=blank([]); notes={}; complete=wholeNode;
 if isempty(physical), physical=blank([]); end
 for i=1:numel(physical)
+    physical(i).registryId=registry_key(physical(i));
     physical(i).physicalId=physical(i).id;
     physical(i).usable=false;
 end
@@ -38,7 +39,8 @@ for i=1:numel(rows)
     end
     d.physicalId=''; % Establish this association afresh from the current snapshot.
     d.pciBusId=pci_key(d.pciBusId);
-    if ~any(strcmp('gemm',d.executionOps)), d.usable=false; end
+    d.registryId=registry_key(d);
+    if ~any(ismember(d.executionOps,{'gemm','cgemm','fft','ifft','chol','trsm','svdvals','permute'})), d.usable=false; end
     direct=matches(d,physical);
     if identity_conflict(d,rows) || identity_conflict(d,managed)
         % Check the entire snapshot, including later rows. Multiple logical
@@ -54,7 +56,7 @@ for i=1:numel(rows)
               'processorName','appleGPUCores','managementDriver','memoryDomain','uuid','rocrUuid','pciBusId'};
         d=fill_fields(d,physical(k),fill);
         physical(k)=fill_fields(physical(k),d,{'architecture','computeUnits','computeCapability', ...
-            'totalBytes','freeBytes','processorName','appleGPUCores','memoryDomain','uuid','rocrUuid','pciBusId'});
+            'totalBytes','freeBytes','processorName','appleGPUCores','memoryDomain','uuid','rocrUuid','registryId','pciBusId'});
     elseif isempty(direct) && ~isempty(identity(d)) && all_distinct(d,physical)
         % A runtime can see a board absent from an incomplete OS census.
         % Only add a provisional physical record if the existing boards have
@@ -112,7 +114,9 @@ for k=1:numel(cards)
     if ~isempty(p) && ~isempty(q) && ~strcmp(p,q), continue; end
     if ~isempty(a) && ~isempty(b) && ~strcmp(a,b), continue; end
     if ~isempty(d.rocrUuid) && ~isempty(c.rocrUuid) && ~strcmpi(d.rocrUuid,c.rocrUuid), continue; end
-    same=(~isempty(a) && strcmp(a,b)) || (~isempty(p) && strcmp(p,q)) || ...
+    if ~isempty(d.registryId) && ~isempty(c.registryId) && ~strcmp(d.registryId,c.registryId), continue; end
+    same=(~isempty(d.registryId) && strcmp(d.registryId,c.registryId)) || ...
+        (~isempty(a) && strcmp(a,b)) || (~isempty(p) && strcmp(p,q)) || ...
         (~isempty(d.rocrUuid) && strcmpi(d.rocrUuid,c.rocrUuid)) || ...
         (~isempty(identity(d)) && strcmp(identity(d),c.id));
     if same, idx(end+1)=k; end %#ok<AGROW>
@@ -123,12 +127,21 @@ function result=identity_conflict(d,observations)
 % A bus consistent with two distinct runtime UUIDs can be partitioned.
 % Conversely the same UUID cannot safely identify two different bus slots.
 result=false;
-if isempty(d.pciBusId) || isempty(observations), return; end
+if isempty(observations), return; end
 u=uuid_key(d.uuid); vendor=nf_resource_gpu_vendor(d.vendor);
 for j=1:numel(observations)
     o=observations(j);
-    if ~isfield(o,'pciBusId'), continue; end
-    p=pci_key(o.pciBusId); if isempty(p), continue; end
+    registry=registry_key(o);
+    p=pci_key(nf_resource_value(o,'pciBusId',''));
+    if ~isempty(registry) && ~isempty(d.registryId)
+        sameRegistry=strcmp(registry,d.registryId);
+        if ~isempty(p) && ~isempty(d.pciBusId) && sameRegistry~=strcmp(p,d.pciBusId), result=true; return; end
+        v=uuid_key(nf_resource_value(o,'uuid',''));
+        if ~isempty(v) && ~isempty(u) && sameRegistry~=strcmp(v,u), result=true; return; end
+        maker=nf_resource_gpu_vendor(nf_resource_value(o,'vendor',''));
+        if sameRegistry && ~isempty(vendor) && ~isempty(maker) && ~strcmp(vendor,maker), result=true; return; end
+    end
+    if isempty(p) || isempty(d.pciBusId), continue; end
     if strcmp(p,d.pciBusId) && ~isempty(vendor) && isfield(o,'vendor')
         other=nf_resource_gpu_vendor(o.vendor);
         if ~isempty(other) && ~strcmp(vendor,other), result=true; return; end
@@ -159,7 +172,7 @@ for k=1:numel(cards)
         if ~strcmpi(d.pciBusId,c.pciBusId), continue; end
     elseif ~isempty(u) && ~isempty(v) && ~strcmp(u,v)
         continue
-    elseif strcmp(d.backend,'mps') && strncmp(c.id,'mps',3) && ~strcmp(d.id,c.id)
+    elseif ~isempty(d.registryId) && ~isempty(c.registryId) && ~strcmp(d.registryId,c.registryId)
         continue
     end
     ok=false; return
@@ -172,8 +185,20 @@ key=''; id=uuid_key(d.uuid);
 if ~isempty(id), key=['uuid-' id];
 elseif ~isempty(d.rocrUuid), key=['rocr-' lower(d.rocrUuid)];
 elseif ~isempty(d.pciBusId), key=['pci-' d.pciBusId];
-elseif strcmp(d.backend,'mps') && ~isempty(d.id), key=d.id;
+elseif ~isempty(d.registryId), key=['registry-' d.registryId];
 end
+end
+
+function key=registry_key(d)
+% IOKit registryID is a 64-bit integer. Preserve it as hexadecimal text so
+% values above flintmax remain distinct across Metal and Apple OpenCL APIs.
+key=lower(nf_resource_value(d,'registryId',''));
+if isempty(key) && strcmp(nf_resource_value(d,'idSource',''),'registry-id')
+    token=regexp(lower(d.id),'^(?:mps|clfft|clblast)-registry-([0-9a-f]{1,16})$','tokens','once');
+    if ~isempty(token), key=token{1}; end
+end
+if isempty(regexp(key,'^[0-9a-f]{1,16}$','once')), key=''; return; end
+key=regexprep(key,'^0+','');
 end
 
 function key=uuid_key(x)

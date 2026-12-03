@@ -12,7 +12,7 @@ if isfield(o,'conventional') && o.conventional
     % Backslash is the ordinary full-column-rank least-squares operation.
     % Keep the requested truncated/minimum-norm target for deficient or
     % wide designs, including weighted solves within Huber/bisquare IRLS.
-    s=svd(A,'econ');
+    s=hnf_rank_spectrum(A,[o.relativeTolerance o.rcondThreshold],[]);
     cutoff=o.relativeTolerance*s(1);
     rankA=nnz(s>cutoff);
     if m>=n && s(1)>0, reciprocalCondition=s(end)/s(1); end
@@ -34,7 +34,7 @@ if m >= n && o.ridge == 0
     % An estimated 1-norm rcond is not a spectral rank certificate. For an
     % explicit singular-value cutoff inspect singular values on the small R.
     if ~o.exactRelative && reciprocalCondition > max(o.rcondThreshold,o.relativeTolerance)
-        [X,~] = linsolve(R,Q'*B,struct('UT',true));
+        X = hnf_arithmetic_compute('trsm',R,Q'*B,'upper');
         if all(isfinite(X(:)))
             usedSVD = false; rankA = n; method = 'qr'; return;
         end

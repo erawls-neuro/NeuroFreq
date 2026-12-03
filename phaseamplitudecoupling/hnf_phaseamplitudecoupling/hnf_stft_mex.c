@@ -3,7 +3,7 @@
 #include <stdint.h>
 
 /* Pack tapered windows as contiguous columns and run a batch of MATLAB's
- * ordinary FFTs. No additional FFT library is required. Frames are bounded
+ * FFTs or NF's calibrated FFT selector. No FFT library is linked here. Frames are bounded
  * in batches to keep large, highly-overlapping EEG analyses memory-safe.
  * x is [sensor, sample, trial]; outputs are [sensor, bin, frame, trial]. */
 static size_t count_arg(const mxArray *a)
@@ -19,8 +19,8 @@ static size_t count_arg(const mxArray *a)
 
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
-    if (nrhs!=5 || nlhs!=2)
-        mexErrMsgIdAndTxt("NeuroFreq:STFTArgs","Use [power,phase]=hnf_stft_mex(x,taper,nfft,hop,gain).");
+    if ((nrhs!=5 && nrhs!=6) || nlhs!=2 || (nrhs==6 && (!mxIsLogical(prhs[5]) || mxGetNumberOfElements(prhs[5])!=1)))
+        mexErrMsgIdAndTxt("NeuroFreq:STFTArgs","Use [power,phase]=hnf_stft_mex(x,taper,nfft,hop,gain[,routeFFT]).");
     const mxArray *x = prhs[0], *w = prhs[1], *g = prhs[4];
     if (!mxIsDouble(x) || mxIsEmpty(x) || mxIsSparse(x) || mxGetNumberOfDimensions(x)>3 ||
         !mxIsDouble(w) || mxIsSparse(w) || mxIsComplex(w) ||
@@ -51,6 +51,11 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     /* Allow at most ~4 MiB per complex work tensor, or one long frame. */
     size_t batch = (4*1024*1024)/(2*sizeof(double)*nfft);
     if (!batch) batch = 1;
+    /* Preserve the previous direct FFT callback unless the caller has enabled
+     * calibrated Fourier operations. With the optional argument, nf_compute
+     * still makes its own decision for the actual packed length and batch. */
+    int routeFFT = nrhs == 6 && mxIsLogicalScalarTrue(prhs[5]);
+    mxArray *operation = routeFFT ? mxCreateString("fft") : NULL;
     for (size_t start=0; start<columns;) {
         size_t count = columns-start < batch ? columns-start : batch;
         mxArray *packed = mxCreateDoubleMatrix(nfft,count,complexX ? mxCOMPLEX : mxREAL);
@@ -77,8 +82,11 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             }
         }
         mxArray *spectrum = NULL;
-        if (mexCallMATLAB(1,&spectrum,1,&packed,"fft")!=0)
-            mexErrMsgIdAndTxt("NeuroFreq:STFTFFT","The MATLAB frame FFT failed.");
+        mxArray *inputs[2] = {operation, packed};
+        int status = routeFFT ? mexCallMATLAB(1,&spectrum,2,inputs,"nf_compute")
+                              : mexCallMATLAB(1,&spectrum,1,&packed,"fft");
+        if (status!=0)
+            mexErrMsgIdAndTxt("NeuroFreq:STFTFFT","The frame FFT failed.");
         mxDestroyArray(packed);
         int complexS = mxIsComplex(spectrum);
 #if MX_HAS_INTERLEAVED_COMPLEX
@@ -106,4 +114,5 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         mxDestroyArray(spectrum);
         start += count;
     }
+    if (operation) mxDestroyArray(operation);
 }

@@ -110,14 +110,20 @@ inline Allocation allocation() {
     a.backend="cublas"; return a;
 }
 inline bool allocation_restricted() { return allocation().restricted; }
+// Allocation masks identify a vendor driver namespace, shared by its math libraries.
+inline std::string allocation_backend(const std::string& provider) {
+    if(provider=="cufft" || provider=="cusolver" || provider=="cutensor") return "cublas";
+    if(provider=="rocfft" || provider=="rocsolver") return "rocblas";
+    return provider;
+}
 inline bool provider_allowed(const std::string& backend) {
-    auto a=allocation(); return !a.restricted || a.backend==backend;
+    auto a=allocation(); return !a.restricted || a.backend==allocation_backend(backend);
 }
 inline bool device_allowed(const Device& device) {
     auto a=allocation();
     if(!a.restricted) return true;
-    if(a.backend!=device.backend || a.backend.empty()) return false;
-    const bool amd=device.backend=="rocblas";
+    if(a.backend!=allocation_backend(device.backend) || a.backend.empty()) return false;
+    const bool amd=a.backend=="rocblas";
     return a.ids.count(allocation_uuid(amd?device.rocrUuid:device.uuid,amd))==1;
 }
 inline bool devices_allowed(const std::vector<Device>& rows) {
@@ -126,7 +132,7 @@ inline bool devices_allowed(const std::vector<Device>& rows) {
     std::set<std::string> actual;
     for(const auto& row:rows) {
         if(!device_allowed(row)) return false;
-        const bool amd=row.backend=="rocblas";
+        const bool amd=a.backend=="rocblas";
         if(!actual.insert(allocation_uuid(amd?row.rocrUuid:row.uuid,amd)).second) return false;
     }
     return !a.backend.empty() && a.ids==actual;

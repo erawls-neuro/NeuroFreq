@@ -30,10 +30,17 @@ host = nf_tftransform(eegInput,'method','stft','ExecutionEnvironment','cpu');
 requested = nf_tftransform(eegInput,'method','stft','ExecutionEnvironment','gpu');
 assert(isequaln(host,requested));
 clear scope
-% These legacy preferences also use the host FFT and complex reductions
-% without a local CPU guard. Tiling preserves each ensemble of trials.
+% Outside the guard a qualified FFT is permitted. Compare complex Morlet
+% coefficients to avoid an artificial phase discontinuity at plus/minus pi.
 requested = nf_dcwt(sample,64,4,3,false,'gpu');
-assert(isequaln(reference,requested));
+if strcmp(requested.executionEnvironment,'cpu')
+    assert(isequaln(reference,requested));
+else
+    assert(strcmp(requested.executionEnvironment,'gpu'));
+    close_to(sqrt(requested.power).*exp(1i*requested.phase), ...
+        sqrt(reference.power).*exp(1i*reference.phase),1e-10);
+end
+% CPU ensemble reductions give the same estimate for tiled trial locations.
 tiled = nf_cpm(coeff,'ExecutionEnvironment','gpu','MaxBlockLocations',3,'Verbosity','silent');
 whole = nf_cpm(coeff,'ExecutionEnvironment','cpu','Verbosity','silent');
 assert(isequaln(tiled,whole));
@@ -42,6 +49,22 @@ try
     error('NF:MissingError','An abbreviated execution preference was accepted.');
 catch err
     assert(strcmp(err.identifier,'NeuroFreq:InvalidExecutionEnvironment'));
+end
+
+% The native STFT packs several channels/trials/frames as contiguous FFT
+% columns. Its optional NF callback must agree with the original callback
+% exactly in the CPU scope, for either real or complex input.
+if hnf_mex_available('hnf_stft_mex')
+    scope = nf_compute('cpuScope');
+    packedData = reshape(sin(1:192),2,48,2);
+    taper = [0.08 .33 .81 1 .81 .33 .08];
+    gain = [1 2 2 2 1]/sum(taper);
+    for data = {packedData,complex(packedData,cos(packedData))}
+        [p0,a0] = hnf_stft_mex(data{1},taper,8,3,gain);
+        [p1,a1] = hnf_stft_mex(data{1},taper,8,3,gain,true);
+        assert(isequaln(p0,p1) && isequaln(a0,a1));
+    end
+    clear scope
 end
 
 % All three linear methods must act independently on each trial. An impulse

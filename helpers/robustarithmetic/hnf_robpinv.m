@@ -54,7 +54,7 @@ if o.ridge>0 && cast(o.ridge,'like',A)==0, error('hnf:InvalidOption','ridge is b
 if ~isempty(o.absoluteTolerance), hnf_la_scalar(o.absoluteTolerance,'absoluteTolerance',0,realmax('double')); end
 [m,n]=size(A);
 if ~enabled
-    scale=hnf_la_scale(A); singularValues=svd(A,'econ');
+    scale=hnf_la_scale(A); singularValues=hnf_rank_spectrum(A,o.relativeTolerance,o.absoluteTolerance);
     if isempty(singularValues), top=0; else, top=singularValues(1); end
     cutoff=o.absoluteTolerance;
     if isempty(cutoff), cutoff=o.relativeTolerance*top; end
@@ -118,14 +118,14 @@ else
     elseif m>=n && ~exactRelative && o.ridge==0 && isempty(o.absoluteTolerance)
         [Q,R]=qr(An,0); rc=rcond(R);
         if rc>max(o.relativeTolerance,o.rcondThreshold)
-            [P,~]=linsolve(R,Q',struct('UT',true));
+            P=hnf_arithmetic_compute('trsm',R,Q','upper');
             fast=all(isfinite(P(:))); method='qr'; rankA=n;
         end
         if ~fast, [U,S,V]=svd(R,'econ'); U=hnf_arithmetic_compute('mtimes',Q,U); end
     elseif m<n && ~exactRelative && o.ridge==0 && isempty(o.absoluteTolerance)
         [Q,R]=qr(An',0); rc=rcond(R);
         if rc>max(o.relativeTolerance,o.rcondThreshold)
-            [T,~]=linsolve(R,Q',struct('UT',true)); P=T';
+            T=hnf_arithmetic_compute('trsm',R,Q','upper'); P=T';
             fast=all(isfinite(P(:))); method='qr-transpose'; rankA=m;
         end
         if ~fast, [U,S,V]=svd(An,'econ'); end

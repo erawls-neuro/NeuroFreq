@@ -26,7 +26,7 @@ if hnf_arithmetic_enabled()
 else
     scale = 1;
 end
-if isreal(x) && numel(x)>1, x = hilbert(x); end
+if isreal(x) && numel(x)>1, x = nf_compute('hilbert',x); end
 n = numel(x);
 distribution = zeros(n,n);
 for t = 1:n
@@ -36,7 +36,7 @@ for t = 1:n
     ac(1) = abs(x(t))^2;
     ac(lag+1) = product;
     ac(n-lag+1) = conj(product);
-    distribution(:,t) = ((real(fft(ac))/n).*scale).*scale;
+    distribution(:,t) = ((real(nf_compute('fft',ac))/n).*scale).*scale;
 end
 freq = (0:n-1).'*(Fs/(2*n));
 time = (0:n-1)/Fs;

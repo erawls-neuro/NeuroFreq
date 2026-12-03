@@ -56,17 +56,17 @@ end
 acf = hnf_lacf2(x, w);
 
 % convolve with the kernel
-acf2 = fft(acf.', [], 1);
+acf2 = nf_compute('fft',acf.', [], 1);
 ker = [ker zeros(w,N-w)];
-ker2 = fft(ker.', [], 1);
-gacf = ifft(acf2.*ker2, [], 1);
+ker2 = nf_compute('fft',ker.', [], 1);
+gacf = nf_compute('ifft',acf2.*ker2, [], 1);
 gacf = gacf.';
 
 % make the gacf for negative lags
 gacf = [gacf ; zeros(nfreq-wlen+1,N) ; conj(flipud(gacf(2:w,:)))];
 
 %compute the tfd
-tfd = real(fft(gacf, [], 1));
+tfd = real(nf_compute('fft',gacf, [], 1));
 tfd = hnf_tfdshift(tfd)/nfreq;
 
 t = 1/fs * (0:N-1);

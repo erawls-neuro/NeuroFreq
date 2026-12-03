@@ -51,7 +51,7 @@ assert(isfolder(folder) && isempty(dir(fullfile(folder,'resource-profile.mat')))
 c=nf_resources('ConfigDir',folder);
 hit=find(strcmp(id,{c.inventory.providers.id})); assert(numel(hit)==1,'Expected a unique real vendor MEX provider.');
 assert(~isempty(c.calibration.dispatch),'No in-memory GEMM was calibrated.');
-rows=c.calibration.dispatch; rows=rows(strcmp(id,{rows.id}));
+rows=c.calibration.dispatch; rows=rows(strcmp(id,{rows.id}) & strcmp('gemm',{rows.operation}));
 assert(~isempty(rows) && all([rows.correct]) && all(isfinite([rows.seconds])) && all([rows.mexSeconds]>0));
 assert(~isempty(c.vendorRankings));
 a=reshape(single(sin(1:1024)),32,32); b=reshape(single(cos(1:1024)),32,32);

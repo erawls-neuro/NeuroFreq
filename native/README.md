@@ -1,17 +1,15 @@
 # Vendor GPU math gateway · development
 
-NF calls vendor GEMM implementations through a C++ MEX module. MATLAB and Octave share the host interface and use a binary built for their own interpreter and architecture. Each adapter takes contiguous, real, column-major inputs, completes the selected operation and returns a host array. Each call owns its device buffers and synchronizes before returning. The C++ provider interface in `vendor/nf_vendor.hpp` has no MATLAB dependency.
+NF calls installed GPU numerical libraries through one in-process C++ MEX. MATLAB and Octave build their own binary. Device adapters receive ordinary host buffers and expose the operations actually exported by each loaded library. An independent FFT or solver can be available when BLAS is absent. Synchronous host output allows the caller to compare with a reference using the same inputs.
 
-| Adapter | Runtime requirements | Calculation |
-|---|---|---|
-| cuBLAS | A supported NVIDIA CUDA driver and compatible cuBLAS with its runtime dependencies | Ordinary FP32 or FP64 GEMM on the selected CUDA device |
-| rocBLAS | Supported AMD hardware, a compatible HIP runtime and rocBLAS | Ordinary FP32 or FP64 GEMM on the selected HIP device |
-| Metal Performance Shaders | macOS with a Metal device supporting MPS matrix multiplication and sufficient working-set headroom | FP32 GEMM using MPS matrix descriptors, including row-stride handling |
-| CLBlast | An OpenCL GPU driver/ICD and a compatible CLBlast installation | SGEMM and, when the device advertises the required capability, DGEMM |
+| Numerical family | Runtime libraries |
+| --- | --- |
+| Matrix products and triangular solves | cuBLAS, rocBLAS, CLBlast, Apple Metal Performance Shaders |
+| FFT, inverse FFT, 2-D transforms, vector convolution and analytic signals | cuFFT, hipFFT with rocFFT, clFFT with a matching OpenCL ICD |
+| Cholesky and singular values | cuSOLVER, rocSOLVER, and MPS for FP32 Cholesky |
+| Permutation | cuTENSOR v2 for eligible N-D tensors and CLBlast OMATCOPY for a matrix transpose |
 
-These adapters request full input precision. Implementations can differ in accumulation order and rounding. The default profile preserves host GEMM rounding. Device compatibility depends on the installed library, driver, precision, stable device identification and calibration. A FirePro, Tesla or Radeon model name alone cannot establish eligibility. The host continues to supply FFT, convolution, arbitrary axis permutations, decompositions, and signatures outside the implemented GEMM contract. Accelerate supplies host numerical libraries on Apple platforms. Vulkan and persistent device-buffer handles would each require a separate, measured implementation.
-
-Vendor references: [cuBLAS](https://docs.nvidia.com/cuda/cublas/), [rocBLAS](https://rocm.docs.amd.com/projects/rocBLAS/en/latest/), [MPSMatrixMultiplication](https://developer.apple.com/documentation/metalperformanceshaders/mpsmatrixmultiplication), [CLBlast](https://github.com/CNugteren/CLBlast).
+The [operation matrix](../docs/deployment/vendor-libraries.md) gives precision, shape, workspace, and scientific limits for each route. CLBlast version-dependent solve workspace and cuTENSOR exact layout handling each require additional checks. MPS uses managed buffers on discrete macOS devices; host backing and device working-set guidance both matter. Apple OpenCL can use the IOKit GPU registry identifier to join compatible telemetry. CPU layout remains available for signed zero, NaN payloads and other inputs outside the device contract.
 
 ## Build and discovery
 
@@ -23,7 +21,7 @@ An absent vendor library can leave that adapter unavailable while other provider
 
 The gateway obtains device information from each available runtime. A row identifies a provider, its library and the runtime-visible device. The MATLAB resource layer joins board UUIDs or full PCI identities where available and keeps separate calibration evidence for each executable provider. A card visible through cuBLAS and CLBlast can therefore have two sets of timings and a single physical scheduler entry. Reported core counts and current free memory can legitimately be unknown.
 
-Within a supported allocation, the selected backend must verify the visible hardware identity. Full NVIDIA GPU UUIDs are supported. The Linux Slurm ordinal path also requires an independent CUDA driver identity check. The ROCm path requires full supported GPU identifiers. With ambiguous masks or partitions NF can decline accelerator use. CLBlast and Metal currently run on unrestricted hosts only. The node administrator should generate the whole-node Slurm inventory from an unrestricted host login and validate the resulting fragments against the local Slurm configuration.
+Within a supported allocation, the selected backend must verify the visible hardware identity. Full NVIDIA GPU UUIDs are supported. The Linux Slurm ordinal path also requires an independent CUDA driver identity check. The ROCm path requires full supported GPU identifiers. With ambiguous masks or partitions NF can decline accelerator use. OpenCL and Metal providers currently run on unrestricted hosts only. The node administrator should generate the whole-node Slurm inventory from an unrestricted host login and validate the resulting fragments against the local Slurm configuration.
 
 ## Verification
 

@@ -47,13 +47,9 @@ policy.useAccelerators = false;
 
 Run `state = nf_init();` to load that edit in the default profile. If you provided a custom ConfigDir, pass that directory again. For a reference run within an initialized session, hold `guard = nf_compute('cpuScope');` and release it with `clear guard`. CPU selection and the scientific `'arithmetic','robust'` or `'arithmetic','standard'` option are independent. Keep arithmetic mode, input data and RNG state fixed when comparing devices. The original host implementation can include its existing NF MEX optimizations. Install with `'Native','off'` for an interpreted NF reference.
 
-| Operation | Execution | Precision |
-| --- | --- | --- |
-| Dense real matrix product | Matching single or double matrices can use cuBLAS, rocBLAS or CLBlast. MPS implements single precision. The local policy must permit GEMM rounding differences and matching measurements must favor the vendor route. | Standard FP32 or FP64 inputs and accumulation. No implicit conversion to FP16 or TF32. |
-| General N-D permutation and inverse permutation | MATLAB or Octave performs the exact layout operation. | Preserves the interpreter's class, shape and element values. |
-| FFTs, convolution, decompositions and statistical fits | Existing NF host implementations. A supported matrix product inside a routine can be routed independently. | The calling algorithm keeps its requested arithmetic mode. |
+The machine policy has two independent rounding options, both initially false. `policy.allowNonBitwiseGemm` permits qualified real or complex matrix products. `policy.allowNonBitwiseOperations` permits qualified FFT, Hilbert, convolution, Cholesky, triangular solve and singular-value results. Exact axis permutations can use a qualifying provider under the CPU-rounding policy. The master switch stops all NF-controlled device execution.
 
-For an actual pair of matrices use `route = nf_compute('plan','mtimes',A,B);` to inspect eligibility without running the product. `[C,route] = nf_compute('mtimes',A,B);` reports what ran. Measurements include copies, synchronization, output return and route-selection costs. NF also checks current host RAM, device capacity, precision, driver and library identity. A CPU result can be the quickest outcome on a GPU-equipped host. [Routing guide](compute-routing.md) · [Design and migration notes](vendor-libraries.md)
+For an EEG matrix and a particular sample axis, call `route = nf_compute('plan','fft',X,[],2)` to inspect the decision. `[Y,route] = nf_compute('fft',X,[],2)` reports what actually ran. Each library has its own capabilities and measurements, including conversions, transfers, synchronization, precision and shape. [Machine settings](compute-routing.md) · [Provider and operation matrix](vendor-libraries.md)
 
 ## GPU discovery and node administration
 

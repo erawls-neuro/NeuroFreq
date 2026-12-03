@@ -26,7 +26,7 @@ freqs = (Fs*(motherCenter./(2*pi*scales))).';
 
 % Joining the epoch to its time reversal gives a period of 2N, with
 % reflection at both half-sample boundaries and no data from adjacent trials.
-spectrum = fft([x,fliplr(x)]).';
+spectrum = nf_compute('fft',[x,fliplr(x)]).';
 omega = pi*(0:N)'/N;
 coefficients = complex(zeros(numel(scales),N,'like',x));
 % A real unit cosine has half its Fourier amplitude on the positive axis;
@@ -39,7 +39,9 @@ persistent cachedN bank
 if isempty(cachedN) || cachedN ~= N
     bank = [];
     if 8*(N+1)*numel(scales) <= 8*1024^2
-        bank = exp(-0.5*(nf_compute('mtimes',omega,scales)-motherCenter).^2);
+        % Repeated epochs can span a device-policy change. Keep the small
+        % persistent response independent of the previously selected backend.
+        bank = exp(-0.5*(omega*scales-motherCenter).^2);
     end
     cachedN = N;
 end
@@ -53,7 +55,7 @@ for first = 1:step:numel(scales)
     end
     filtered = zeros(2*N,numel(cols),'like',spectrum);
     filtered(1:N+1,:) = spectrum(1:N+1).*response;
-    values = ifft(filtered,[],1);
+    values = nf_compute('ifft',filtered,[],1);
     coefficients(cols,:) = values(1:N,:).';
 end
 end
