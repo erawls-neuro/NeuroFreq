@@ -60,6 +60,22 @@ cfg.policy.disabledDevices = {g.id}; x=nf_resource_select(cfg,j,inv); assert(str
 cfg.policy.disabledDevices = {}; cfg.calibration.measurements(3).correct=false;
 x=nf_resource_select(cfg,j,inv); assert(strcmp(x.id,'cpu'));
 j.operation='tfce'; x=nf_resource_select(cfg,j,inv); assert(strcmp(x.status,'cpu-reference') && isnan(x.estimatedSeconds));
+% A Metal working-set allowance can support planning when free VRAM is unknown.
+% Shared host staging, the single-buffer ceiling and the master policy still apply.
+metal=inv; metal.gpus.id='metal-registry-a2'; metal.gpus.backend='metal';
+metal.gpus.idSource='registry-id'; metal.gpus.uuid=''; metal.gpus.memoryDomain='shared';
+metal.gpus.freeBytes=NaN; metal.gpus.recommendedAvailableBytes=1e6; mcfg=cfg; mcfg.inventory=metal;
+mr=rows; [mr(3:4).id]=deal(metal.gpus.id); mcfg.calibration.measurements=mr;
+mj=struct('operation','gemm','precision','single','n',32,'workingBytes',3*32^2*4,'requireBitwise',false);
+x=nf_resource_select(mcfg,mj,metal); c=x.candidates(2);
+assert(strcmp(x.id,metal.gpus.id) && c.fits && isnan(c.availableBytes) && c.recommendedAvailableBytes==1e6);
+assert(c.hostWorkingBytes==2*c.deviceWorkingBytes && c.deviceBudgetBytes==8e5);
+limited=metal; limited.memory.availableBytes=30000; x=nf_resource_select(mcfg,mj,limited);
+assert(~x.candidates(2).fits && strcmp(x.candidates(2).capacityStatus,'insufficient'));
+limited=metal; limited.gpus.maxAllocationBytes=NaN; x=nf_resource_select(mcfg,mj,limited);
+assert(~x.candidates(2).fits && strcmp(x.candidates(2).capacityStatus,'unknown'));
+mcfg.policy.useAccelerators=false; x=nf_resource_select(mcfg,mj,metal);
+assert(strcmp(x.id,'cpu') && ~x.candidates(2).eligible);
 % With three measured points choose the two neighboring sizes only.
 j=struct('operation','gemm','precision','single','n',128,'workingBytes',1e6,'requireBitwise',false);
 rows(3).correct=true; extended=rows;

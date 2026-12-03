@@ -4,6 +4,10 @@ function choice = nf_resource_select(config,job,varargin)
 % For production permutations and real dense products, use
 % nf_compute('plan',operation,A,B) to inspect the actual transport-based policy.
 % For an offline plan or test, supply an explicit third argument liveInventory.
+% Candidate availableBytes holds reported free memory. For Metal, the
+% recommended working-set allowance has its own recommendedAvailableBytes
+% field. Compare deviceWorkingBytes and hostWorkingBytes with their respective
+% deviceBudgetBytes and hostBudgetBytes when the staging footprints differ.
 % workingBytes is the peak across simultaneous inputs, outputs, staging and
 % scratch (combined host + device on shared-memory machines). The host-to-host
 % fixtures need distinct host and OpenCL buffers. Add backend-specific scratch.
@@ -85,18 +89,21 @@ else
     source = 'live probe'; workerKey = '';
     [live.cpu,live.memory,live.host] = nf_resource_host();
     live.gpus = struct([]);
-    try
-        [live.gpus,~,notes,~,workerPath] = nf_resource_gpus('probe',policy);
-        if ~isempty(live.gpus), workerKey=nf_resource_worker_key(workerPath); end
-    catch err
-        notes = {['GPU probe: ' err.message]};
+    if nf_resource_value(policy,'useAccelerators',true)
+        try
+            [live.gpus,~,notes,~,workerPath] = nf_resource_gpus('probe',policy);
+            if ~isempty(live.gpus), workerKey=nf_resource_worker_key(workerPath); end
+        catch err
+            notes = {['GPU probe: ' err.message]};
+        end
     end
 end
 if ~isstruct(live) || ~isscalar(live) || ~all(isfield(live,{'cpu','memory','host','gpus'}))
     error('NF:resource:Inventory','Live inventory requires cpu, memory, host and gpus.');
 end
 candidate = struct('id','','backend','','fits',false,'eligible',false,'availableBytes',NaN, ...
-    'workingBytes',NaN,'budgetBytes',NaN,'maxAllocationBytes',NaN,'capacityStatus','unknown','capacityReason','', ...
+    'workingBytes',NaN,'deviceWorkingBytes',NaN,'hostWorkingBytes',NaN,'budgetBytes',NaN,'deviceBudgetBytes',NaN,'hostBudgetBytes',NaN, ...
+    'recommendedAvailableBytes',NaN,'maxAllocationBytes',NaN,'capacityStatus','unknown','capacityReason','', ...
     'estimatedSeconds',NaN,'evidence','','measurementSizes',[],'reason','');
 choice = struct('id','','status','indeterminate','estimatedSeconds',NaN,'reason','', ...
     'operation',op,'precision',precision,'accumulatorPrecision',accum,'arithmetic',mode, ...
@@ -131,6 +138,7 @@ choice.workingBytes = peak; choice.largestAllocationBytes = largest;
 cpu = candidate; cpu.workingBytes = peak; cpu.id = 'cpu'; cpu.backend = 'cpu';
 cpu.availableBytes = nf_resource_value(live.memory,'availableBytes',NaN);
 [cpu.fits,cpu.capacityReason,cpu.capacityStatus,cpu.budgetBytes] = fits(cpu.availableBytes,peak,fraction);
+cpu.hostBudgetBytes=cpu.budgetBytes; cpu.hostWorkingBytes=peak;
 cpu.reason = cpu.capacityReason;
 if any(strcmp('cpu',disabled))
     cpu.reason = 'Disabled by policy.';
@@ -152,29 +160,18 @@ end
 choice.candidates = cpu;
 for k = 1:numel(live.gpus)
     gpu = live.gpus(k); c = candidate; c.id = gpu.id; c.backend = nf_resource_value(gpu,'backend','');
-    c.availableBytes = nf_resource_value(gpu,'freeBytes',NaN);
     c.workingBytes = peak;
     shared = ~strcmpi(nf_resource_value(gpu,'memoryDomain','unknown'),'device');
     if shared && strcmp(residency,'host-to-host'), c.workingBytes=max(peak,2*operationBytes); end
-    [c.fits,c.capacityReason,c.capacityStatus,c.budgetBytes] = fits(c.availableBytes,c.workingBytes,fraction);
-    limit = nf_resource_value(gpu,'maxAllocationBytes',NaN);
-    c.maxAllocationBytes = limit;
-    if positive(limit) && largest>limit
-        c.fits = false; c.capacityStatus = 'insufficient'; c.capacityReason = 'Largest device allocation exceeds its limit.';
-    elseif c.fits && strcmpi(c.backend,'opencl') && ~positive(limit)
-        c.fits = false; c.capacityStatus = 'unknown'; c.capacityReason = 'OpenCL allocation limit is unknown.';
-    end
-    if shared
-        [hostOK,hostReason,hostStatus,hostBudget] = fits(cpu.availableBytes,c.workingBytes,fraction);
-        if isfinite(c.budgetBytes) && isfinite(hostBudget), c.budgetBytes=min(c.budgetBytes,hostBudget);
-        else, c.budgetBytes=NaN; end
-    else
-        hostOK=cpu.fits; hostStatus=cpu.capacityStatus; hostReason=cpu.capacityReason;
-    end
-    if ~hostOK && (c.fits || strcmp(hostStatus,'insufficient'))
-        c.fits = false; c.capacityStatus = hostStatus;
-        c.capacityReason = ['Host staging: ' hostReason];
-    end
+    % workingBytes includes host and device staging in a shared pool. For
+    % the fixture's device budget, peak covers at least its device buffers.
+    cap=nf_resource_gpu_capacity(gpu,cpu.availableBytes,peak,c.workingBytes,largest,fraction);
+    c.availableBytes=cap.freeBytes; c.recommendedAvailableBytes=cap.recommendedAvailableBytes;
+    c.maxAllocationBytes=cap.maxAllocationBytes; c.budgetBytes=cap.budgetBytes;
+    c.hostBudgetBytes=cap.hostBudgetBytes; c.deviceBudgetBytes=cap.deviceBudgetBytes;
+    c.deviceWorkingBytes=peak; c.hostWorkingBytes=c.workingBytes;
+    c.fits=strcmp(cap.status,'fits'); c.capacityStatus=cap.status; c.capacityReason=cap.reason;
+    if strcmp(cap.status,'too-large'), c.capacityStatus='insufficient'; end
     c.reason = c.capacityReason;
     if isfield(policy,'useAccelerators') && ~policy.useAccelerators
         c.reason = 'Accelerator use is disabled in the local machine configuration.';

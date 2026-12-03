@@ -7,7 +7,10 @@ function result = nf_resource_fit(config, id, dimensions, precision, varargin)
 % when their allocations draw from the same physical memory pool.
 % WorkspaceBytes is the sum of additional temporary storage; by default it
 % counts as one allocation. Set LargestWorkspaceBytes for multiple buffers.
-% A fit is a snapshot with policy headroom, not a reservation. For placement,
+% For a GPU, availableBytes reports free device bytes. recommendedAvailableBytes
+% separately reports the Metal working-set allowance. deviceBudgetBytes and
+% hostBudgetBytes show the policy ceilings; budgetBytes combines them on shared
+% memory devices. A fit is a snapshot rather than a reservation. For placement,
 % nf_resource_select also checks arithmetic, timing evidence and host staging.
 %
 % Pass matrix dimensions as element counts. Include simultaneously resident copies and
@@ -58,58 +61,57 @@ largest=max(bytes,double(o.LargestWorkspaceBytes));
 r=o.LiveInventory;
 if isempty(r)
     source='live probe';
-    [~,r.memory]=nf_resource_host();
-    if ~strcmp(id,'cpu'), [r.gpus,~,r.notes]=nf_resource_gpus('probe',config.policy); end
 else
     source='supplied snapshot';
 end
 result=struct('id',id,'status','unknown','source',source,'matrixBytes',bytes, ...
     'peakBytes',peak,'largestAllocationBytes',largest,'availableBytes',NaN, ...
-    'totalBytes',NaN,'maxAllocationBytes',NaN,'budgetBytes',NaN,'reason','');
+    'totalBytes',NaN,'maxAllocationBytes',NaN,'recommendedAvailableBytes',NaN, ...
+    'deviceBudgetBytes',NaN,'hostBudgetBytes',NaN,'budgetBytes',NaN,'reason','');
 fraction=config.policy.memoryFraction;
 if ~(isnumeric(fraction)&&isscalar(fraction)&&isreal(fraction)&&fraction>0&&fraction<=1)
     error('NeuroFreq:ResourcePolicy','Invalid memoryFraction.');
 end
-if any(strcmp(id,config.policy.disabledDevices))
+disabled=config.policy.disabledDevices;
+if ~strcmp(id,'cpu') && ~nf_resource_value(config.policy,'useAccelerators',true)
+    result.status='disabled'; result.reason='Accelerator use is disabled in the local machine configuration.'; return
+end
+if any(strcmp(id,disabled))
     result.status='disabled'; result.reason='Device disabled in the local policy.'; return
+end
+if isempty(r)
+    [~,r.memory]=nf_resource_host();
+    if ~strcmp(id,'cpu'), r.gpus=nf_resource_gpus('probe',config.policy); end
 end
 if strcmp(id,'cpu')
     result.availableBytes=r.memory.availableBytes; result.totalBytes=r.memory.totalBytes;
-    requiresLimit=false;
-else
-    idx=[]; if ~isempty(r.gpus), idx=find(strcmp({r.gpus.id},id)); end
-    if numel(idx)~=1
-        result.status='not-visible'; result.reason='Device ID is absent or ambiguous in this scope.'; return
+    result.hostBudgetBytes=floor(result.availableBytes*fraction);
+    result.budgetBytes=result.hostBudgetBytes;
+    if peak>result.budgetBytes || peak>result.totalBytes*fraction
+        result.status='too-large'; result.reason='The requested allocations exceed a reported host limit.';
+    elseif isfinite(result.budgetBytes)
+        result.status='fits'; result.reason='The declared peak fits the available RAM budget.';
+    else
+        result.reason='Live host headroom is unknown.';
     end
-    g=r.gpus(idx);
-    result.availableBytes=g.freeBytes; result.totalBytes=g.totalBytes;
-    result.maxAllocationBytes=g.maxAllocationBytes;
-    requiresLimit=strcmpi(g.backend,'opencl');
-    if isfield(g,'memoryDomain') && any(strcmpi(g.memoryDomain,{'shared','unified'}))
-        % Both ceilings apply to UMA buffers. A host-level free RAM figure
-        % cannot establish the driver's available capacity (or vice versa).
-        hostFree=NaN; if isfield(r,'memory'), hostFree=r.memory.availableBytes; end
-        if isfinite(hostFree) && hostFree>=0 && isfinite(result.availableBytes) && result.availableBytes>=0
-            result.availableBytes=min(result.availableBytes,hostFree);
-        elseif isfinite(hostFree) && hostFree>=0 && peak>floor(hostFree*fraction)
-            result.status='too-large'; result.budgetBytes=floor(hostFree*fraction);
-            result.reason='Peak exceeds the host share of this unified memory pool.'; return
-        elseif isfinite(result.availableBytes) && result.availableBytes>=0 && peak>floor(result.availableBytes*fraction)
-            result.status='too-large'; result.budgetBytes=floor(result.availableBytes*fraction);
-            result.reason='Peak exceeds the device share of this unified memory pool.'; return
-        else
-            result.availableBytes=NaN;
-        end
-    end
+    return
 end
-if isfinite(result.availableBytes) && result.availableBytes>=0, result.budgetBytes=floor(fraction*result.availableBytes); end
-if largest>result.maxAllocationBytes || peak>result.totalBytes*fraction || peak>result.budgetBytes
-    result.status='too-large'; result.reason='An allocation or the total peak exceeds a known memory limit.';
-elseif ~isfinite(result.budgetBytes) || (requiresLimit && ~isfinite(result.maxAllocationBytes))
-    result.reason='Live headroom or the maximum single allocation is unknown.';
-else
-    result.status='fits'; result.reason='The declared peak and largest buffer fit the observed budget.';
+idx=[]; if ~isempty(r.gpus), idx=find(strcmp({r.gpus.id},id)); end
+if numel(idx)~=1
+    result.status='not-visible'; result.reason='Device ID is absent or ambiguous in this scope.'; return
 end
+g=r.gpus(idx);
+uuid=nf_resource_value(g,'uuid',''); rocr=nf_resource_value(g,'rocrUuid','');
+if (~isempty(uuid) && any(strcmpi(uuid,disabled))) || (~isempty(rocr) && any(strcmpi(rocr,disabled)))
+    result.status='disabled'; result.reason='Device disabled in the local policy.'; return
+end
+hostPeak=[];
+if ~strcmpi(nf_resource_value(g,'memoryDomain','unknown'),'device'), hostPeak=peak; end
+host=nf_resource_value(r,'memory',struct());
+cap=nf_resource_gpu_capacity(g,nf_resource_value(host,'availableBytes',NaN),peak,hostPeak,largest,fraction);
+result.availableBytes=cap.freeBytes;
+fields={'status','reason','totalBytes','recommendedAvailableBytes','maxAllocationBytes','budgetBytes','deviceBudgetBytes','hostBudgetBytes'};
+for i=1:numel(fields), result.(fields{i})=cap.(fields{i}); end
 end
 
 function yes=integer_scalar(x)

@@ -18,7 +18,7 @@ All four robust/standard and CPU/allowed-device combinations can be requested. A
 
 ## Coverage
 
-The [declaration ledger](function-audit.csv) covers 418 MATLAB source files, including administrative helpers, test fixtures, the settings script and the executable XML in the App Designer package. It identifies 1,638 named function declarations and one settings script. Every entry has adjacent help, and the edited App Designer callbacks are synchronized between the model and executable text. For comparison, the baseline had 1,412 declarations in 305 files, with 1,038 lacking an immediately following help block. Some had descriptive comments preceding the declaration.
+The [declaration ledger](function-audit.csv) covers 419 MATLAB source files, including administrative helpers, test fixtures, the settings script and the executable XML in the App Designer package. It identifies 1,640 named function declarations and one settings script. Every entry has adjacent help, and the edited App Designer callbacks are synchronized between the model and executable text. For comparison, the baseline had 1,412 declarations in 305 files, with 1,038 lacking an immediately following help block. Some had descriptive comments preceding the declaration.
 
 The inventory records selected direct compute-call hints and explicit `nf_compute` or arithmetic-adapter calls. It is a source index with line locations, not a runtime trace. In this revision 49 scientific routine bodies in 42 files contain explicit dispatch calls. An NF endpoint can reach one of these through a helper. A call in the ledger does not establish that a specific dataset was sent to a device.
 
@@ -34,6 +34,10 @@ The same audit compared complete declaration sections of at least four non-comme
 | External OpenCL | 54 array/file-protocol cases per Octave version exercised real kernels on PoCL on a CPU. The public adapter exercised 36 calibration cases, current memory allowances, stale measurements, failed-worker retry, arithmetic mode and CPU override. GPU identity and memory were supplied by fixtures. |
 | Native builds and allocation | The Linux worker compiled with CMake. A Windows x64 executable was cross-compiled. Synthetic Linux AMD and NVIDIA allocation fixtures tested device identity and mask handling. Compiling a Windows executable and inspecting Objective-C++ syntax provide limited portability evidence. |
 | Desktop and physical hardware | The interactive MATLAB desktop, actual MATLAB parallel workers, a physical Windows GPU, macOS Metal, a Tesla P4, the Mac Pro FirePros and multinode Slurm performance each require their own execution evidence. The Octave viewer and packaged MATLAB callback consistency can be checked headlessly. |
+
+The final branch runner finished all 49 test entry points on both Octave 9.4 and 11.3. The [per-test record](test-results.tsv) distinguishes completed assertions from hardware- and MATLAB-specific gates. The optional external-device check ran separately on PoCL. The Octave 9.4 mixed-model fixtures ran with Tablicious and R/lme4, and the Octave 11.3 fixtures ran with datatypes and fitlmematrix. The offline all-dependencies installer acquired and activated 18 fixture archives including EEGLAB. Separate interpreters verified installer locking and shared a single newly built NF MEX binary.
+
+The final capacity checks use one implementation for the public fit report, resource selection and actual external dispatch. Metal's recommended process allowance and physical free memory retain distinct fields. The regression cases exercise shared RAM, per-allocation limits, unknown memory, a tighter physical limit and the master CPU switch in Octave 9.4 and 11.3.
 
 ## Reproduce
 

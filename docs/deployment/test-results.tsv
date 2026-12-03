@@ -1,0 +1,50 @@
+test entry point	Octave 9.4 (Linux)	Octave 11.3 (Linux)	scope
+test_hnf_auxiliary	completed	completed	Available assertions returned successfully.
+test_hnf_elementwise	completed	completed	Available assertions returned successfully.
+test_hnf_extreme_fullrank	completed	completed	Available assertions returned successfully.
+test_hnf_linalg	completed	completed	Available assertions returned successfully.
+test_hnf_normtail	completed	completed	Available assertions returned successfully.
+test_hnf_statistics	completed	completed	Available assertions returned successfully.
+test_nf_arithmetic_option_coverage	completed	completed	Available assertions returned successfully.
+test_nf_arithmetic_primitives_modes	completed	completed	Available assertions returned successfully.
+test_nf_arithmetic_scope	completed	completed	Available assertions returned successfully.
+test_nf_compensated_sum	completed	completed	Available assertions returned successfully.
+test_nf_compute	completed	completed	Available assertions returned successfully.
+test_nf_compute_worker	gated	gated	Explicit worker/device invocation exercised separately on PoCL CPU with simulated identity and memory.
+test_nf_dependency_collisions	completed	completed	Available assertions returned successfully.
+test_nf_deploy_addon_mex	completed	completed	Available assertions returned successfully.
+test_nf_deploy_integrity	completed	completed	Available assertions returned successfully.
+test_nf_deploy_native	completed	completed	Available assertions returned successfully.
+test_nf_deploy_sandbox	completed	completed	Available assertions returned successfully.
+test_nf_deployment_end_to_end	completed	completed	Available assertions returned successfully.
+test_nf_gedai_compute_policy	completed	completed	Base fixture ran. Separate runs supplied official v1.7 source and simulated a visible GPU.
+test_nf_install	completed	completed	Available assertions returned successfully.
+test_nf_normbase_arithmetic	completed	completed	Available assertions returned successfully.
+test_nf_octave_preprocessing	completed	completed	Available assertions returned successfully.
+test_nf_octave_signal	completed	completed	Available assertions returned successfully.
+test_nf_octave_statistics	completed	completed	Octave 9.4 ran with Tablicious and R/lme4. Octave 11.3 ran with datatypes and fitlmematrix.
+test_nf_octave_tfce	completed	completed	Available assertions returned successfully.
+test_nf_octave_viewer	completed	completed	Figure-based checks are conditional on the availability of a graphics toolkit.
+test_nf_pac	completed	completed	Available assertions returned successfully.
+test_nf_parallel_statistics_modes	gated	gated	Requires process-based MATLAB Parallel Computing Toolbox workers.
+test_nf_preprocessing_arithmetic_modes	completed	completed	Available assertions returned successfully.
+test_nf_preprocessing_provider_scope	completed	completed	Available assertions returned successfully.
+test_nf_provider_deployment	completed	completed	Available assertions returned successfully.
+test_nf_resource_calibrate	completed	completed	Available assertions returned successfully.
+test_nf_resource_fit	completed	completed	Available assertions returned successfully.
+test_nf_resource_gpus	completed	completed	Available assertions returned successfully.
+test_nf_resource_host	completed	completed	Available assertions returned successfully.
+test_nf_resource_select	completed	completed	Available assertions returned successfully.
+test_nf_resource_slurm	completed	completed	Available assertions returned successfully.
+test_nf_resource_wait	completed	completed	Available assertions returned successfully.
+test_nf_resources_startup	completed	completed	Available assertions returned successfully.
+test_nf_roblerp	completed	completed	Available assertions returned successfully.
+test_nf_robust_core	completed	completed	Available assertions returned successfully.
+test_nf_signal_arithmetic_modes	completed	completed	Available assertions returned successfully.
+test_nf_signal_range	completed	completed	Available assertions returned successfully.
+test_nf_standard_ridge	completed	completed	Available assertions returned successfully.
+test_nf_statistic_arithmetic_modes	completed	completed	Available assertions returned successfully.
+test_nf_statistics_modes	completed	completed	The standard runner invoked the default fixture. LME specifications were also checked by test_nf_octave_statistics.
+test_nf_statistics_scaling	completed	completed	Available assertions returned successfully.
+test_nf_timefrequency	completed	completed	Available assertions returned successfully.
+test_nf_viewer	completed	completed	Headless checks include numerical mapping and synchronized App Designer code. MATLAB desktop callback execution is conditional.

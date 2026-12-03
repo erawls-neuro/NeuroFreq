@@ -49,20 +49,13 @@ for i=priority
     g=devices(matches);
     if ~g.usable || ~nf_compute_same_gpu(config.inventory,g) || ~any(strcmp(job.operation,g.executionOps)), continue; end
     if strcmp(job.operation,'gemm') && strcmp(job.precision,'double') && ~(g.fp64Known && g.fp64), continue; end
-    budget=g.freeBytes;
-    % Metal publishes a per-process working-set recommendation. It is an
-    % allocation budget, distinct from measured free device memory.
-    if strcmpi(g.backend,'metal') && isfinite(g.recommendedAvailableBytes)
-        if isfinite(budget), budget=min(budget,g.recommendedAvailableBytes); else, budget=g.recommendedAvailableBytes; end
-    end
-    if ~isfinite(g.maxAllocationBytes) || job.largestBytes>g.maxAllocationBytes || ...
-            ~isfinite(budget) || job.deviceBytes>budget*p.memoryFraction, continue; end
     % Live free host memory already excludes the caller's existing inputs.
     % Allow for staging/output in interpreter and worker, complex packing,
     % and shared/unclassified physical GPU memory on unified devices.
     hostPeak=2*job.deviceBytes + job.complex*min(job.largestBytes,4*2^20);
     if ~strcmpi(g.memoryDomain,'device'), hostPeak=hostPeak+job.deviceBytes; end
-    if ~isfinite(host.memory.availableBytes) || hostPeak>host.memory.availableBytes*p.memoryFraction, continue; end
+    capacity=nf_resource_gpu_capacity(g,host.memory.availableBytes,job.deviceBytes,hostPeak,job.largestBytes,p.memoryFraction);
+    if ~strcmp(capacity.status,'fits'), continue; end
     selected=g;
     if ~isempty(p.preferredDevice), reason='User-preferred qualified external provider.';
     else, reason='Fastest qualified end-to-end estimate for this layout and size.'; end

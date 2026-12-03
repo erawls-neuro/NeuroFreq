@@ -41,6 +41,30 @@ z=inv; z.gpus.memoryDomain='shared'; z.memory.availableBytes=300; z.gpus.freeByt
 r=nf_resource_fit(cfg,g.id,241,'uint8','LiveInventory',z); assert(strcmp(r.status,'too-large'));
 r=nf_resource_fit(cfg,g.id,240,'uint8','LiveInventory',z); assert(strcmp(r.status,'fits'));
 z.gpus.freeBytes=NaN; r=nf_resource_fit(cfg,g.id,100,'uint8','LiveInventory',z); assert(strcmp(r.status,'unknown'));
+% Metal's working-set estimate qualifies a fit without inventing free VRAM.
+z=inv; z.gpus.backend='metal'; z.gpus.freeBytes=NaN; z.gpus.recommendedAvailableBytes=2000;
+r=nf_resource_fit(cfg,g.id,1600,'uint8','LiveInventory',z);
+assert(strcmp(r.status,'fits') && isnan(r.availableBytes) && r.recommendedAvailableBytes==2000 && r.deviceBudgetBytes==1600);
+r=nf_resource_fit(cfg,g.id,1601,'uint8','LiveInventory',z); assert(strcmp(r.status,'too-large'));
+z.gpus.freeBytes=500; r=nf_resource_fit(cfg,g.id,401,'uint8','LiveInventory',z);
+assert(strcmp(r.status,'too-large') && r.availableBytes==500 && r.budgetBytes==400);
+z.gpus.freeBytes=NaN; z.gpus.memoryDomain='unknown'; % treat unclassified memory as shared
+r=nf_resource_fit(cfg,g.id,1001,'uint8','LiveInventory',z);
+assert(strcmp(r.status,'too-large') && r.budgetBytes==1000 && r.hostBudgetBytes==1000);
+z.memory.availableBytes=NaN; r=nf_resource_fit(cfg,g.id,50,'uint8','LiveInventory',z);
+assert(strcmp(r.status,'unknown') && isnan(r.budgetBytes));
+r=nf_resource_fit(cfg,g.id,1601,'uint8','LiveInventory',z); assert(strcmp(r.status,'too-large'));
+z.gpus.memoryDomain='device'; z.gpus.maxAllocationBytes=NaN;
+r=nf_resource_fit(cfg,g.id,10,'uint8','LiveInventory',z); assert(strcmp(r.status,'unknown'));
+z.gpus.maxAllocationBytes=5;
+r=nf_resource_fit(cfg,g.id,6,'uint8','LiveInventory',z); assert(strcmp(r.status,'too-large'));
+z.gpus.backend='opencl'; r=nf_resource_fit(cfg,g.id,1,'uint8','LiveInventory',z);
+assert(strcmp(r.status,'unknown')); % OpenCL has no Metal allowance.
+cfg.policy.useAccelerators=false;
+r=nf_resource_fit(cfg,g.id,1,'uint8','LiveInventory',inv); assert(strcmp(r.status,'disabled'));
+r=nf_resource_fit(cfg,'cpu',1,'uint8','LiveInventory',inv); assert(strcmp(r.status,'fits'));
+cfg.policy.useAccelerators=true; z.gpus.uuid='device-uuid'; cfg.policy.disabledDevices={'DEVICE-UUID'};
+r=nf_resource_fit(cfg,g.id,1,'uint8','LiveInventory',z); assert(strcmp(r.status,'disabled'));
 cfg.policy.disabledDevices={g.id}; r=nf_resource_fit(cfg,g.id,1,'uint8','LiveInventory',inv); assert(strcmp(r.status,'disabled'));
 invalid(@() f('cpu',[-1 1],'single'));
 invalid(@() f('cpu',[1.5 2],'single'));
