@@ -17,7 +17,7 @@ function report = nf_init(varargin)
 %
 % The returned report identifies the provider selection, release integrity, sandbox
 % location and native build state for this initialization. Inspect the resource paths
-% in the report to locate the editable machine policy and scheduler fragments.
+% in the report to locate the editable machine policy.
 persistent cachedReport cachedProviders cachedProfile
 session = ~isempty(varargin) && (ischar(varargin{1}) || (isstring(varargin{1}) && isscalar(varargin{1}))) ...
     && strcmpi(varargin{1},'session');
@@ -93,7 +93,6 @@ if ~session && nargout==0
         end
         fprintf('NF MEX kernels ready: %d of %d (%s).\n',report.native.ready,report.native.total,report.native.mode);
         fprintf('Local settings: %s\n',report.resources.settingsFile);
-        fprintf('Slurm node: %s\nGPU resources: %s\n',report.resources.slurmFile,report.resources.gresFile);
         fprintf('Sandbox: %s\n',report.sandbox);
     end
 end

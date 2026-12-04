@@ -1,6 +1,6 @@
 function [physical,measurements,notes,complete,gatewayKey,restricted,providers]=nf_resource_gpus(action,policy)
-% NF_RESOURCE_GPUS  Enumerate the physical node and its callable vendor endpoints.
-% Physical boards are counted once for scheduling. The seventh output retains
+% NF_RESOURCE_GPUS  Enumerate local physical boards and callable vendor endpoints.
+% Physical boards are represented once. The seventh output retains
 % each matching math library for profiling and dispatch. Its library string
 % identifies the provider version and gatewayKey identifies the authorized
 % compiled adapter. Management-only discovery cannot authorize a computation.
@@ -22,11 +22,11 @@ if ~isfield(policy,'useAccelerators') || policy.useAccelerators
     end
 end
 if restricted
-    % The gateway filters hardware using its current driver/scheduler view.
+    % The gateway filters hardware using its current driver view.
     % Only already-authorized NVIDIA UUIDs can be passed to management tools
     % inside an allocation. Broad PCI, nvidia-smi and OS display scans might
-    % expose cards outside the allocation on a multi-tenant machine.
-    notes{end+1}='Restricted GPU visibility. Whole-node scheduler inventory is unavailable.';
+    % expose cards outside this process's allowed device set.
+    notes{end+1}='Restricted GPU visibility. Physical inventory may be incomplete.';
     targets={};
     if ~isempty(rows) && isfield(rows,'uuid') && isfield(rows,'vendor')
         for i=1:numel(rows)
@@ -46,11 +46,9 @@ disabled={}; if isfield(policy,'disabledDevices'), disabled=policy.disabledDevic
 end
 
 function limited=allocation_limited()
-% Scheduler jobs and explicit visibility masks describe process-local access.
+% Explicit device visibility masks describe process-local access.
 % POSIX differentiates an unset variable from an intentionally empty mask.
-keys={'SLURM_JOB_ID','SLURM_JOBID','SLURM_STEP_ID','SLURM_STEPID','SLURM_JOB_GPUS','SLURM_STEP_GPUS', ...
-    'PBS_JOBID','LSB_JOBID','JOB_ID','FLUX_URI','COBALT_JOBID','FLUX_JOB_ID', ...
-    'CUDA_VISIBLE_DEVICES','ROCR_VISIBLE_DEVICES','HIP_VISIBLE_DEVICES','GPU_DEVICE_ORDINAL', ...
+keys={'CUDA_VISIBLE_DEVICES','ROCR_VISIBLE_DEVICES','HIP_VISIBLE_DEVICES','GPU_DEVICE_ORDINAL', ...
     'NVIDIA_VISIBLE_DEVICES','ZE_AFFINITY_MASK','ONEAPI_DEVICE_SELECTOR','SYCL_DEVICE_FILTER','RUSTICL_ENABLE', ...
     'HSA_VISIBLE_DEVICES','CUDA_DEVICE_ORDINAL','OPENCL_VISIBLE_DEVICES','OCL_VISIBLE_DEVICES', ...
     'GGML_VK_VISIBLE_DEVICES','GPU_VISIBLE_DEVICES','RUSTICL_DEVICE_TYPE'};

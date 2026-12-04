@@ -16,9 +16,9 @@ policy.preferredDevice = '';
 % Add exact real matrix product shapes for your workload. Each row [M N K]
 % asks NF to test (M-by-K)*(K-by-N) in single and supported double precision.
 % For example, [64 8192 64; 2048 2048 2048] adds a wide and a square job.
-% Repeated CPU and vendor timings can take substantial cluster time. NF skips
+% Repeated CPU and vendor timings can take substantial time. NF skips
 % shapes that exceed currently known memory headroom. Apply edits by running
-% nf_resources('recalibrate') within the intended scheduler allocation.
+% nf_resources('recalibrate') with the intended local resource limits.
 policy.extraGemmShapes = zeros(0,3);
 % FFT rows specify [FFT length, batch count, input stride, input length].
 % The stride is the product of input dimensions before the transform axis.
@@ -54,12 +54,7 @@ policy.disabledDevices = {};
 % c.inventory lists distinct physical GPUs; c.inventory.providers lists
 % runnable vendor libraries. Timings in c.calibration.dispatch include the
 % transfer, computation and fully synchronized result readback for each operation.
-% Existing CLI timings are ineligible. Explicitly rebuild measurements with
-% c = nf_resources('recalibrate'); NF preserves this file and the scheduler
-% fragments. Normal startup retains your measurements unchanged.
-% c.slurmFile and c.gresFile point to the node and GPU declaration fragments
-% from that original inventory. Inside a limited allocation they contain
-% diagnostic comments. NF preserves administrator edits on later starts.
-% c.slurmDetails.ready describes the original scan, before any file edits.
-% Use nf_resource_inventory(c.policy) for a NEW live snapshot without timing.
-% NF does not write to /etc/slurm or submit any jobs from this script.
+% Rebuild measurements explicitly after changing libraries or target shapes:
+% c = nf_resources('recalibrate'); NF preserves this editable settings file.
+% Normal startup retains measurements. Use nf_resource_inventory(c.policy)
+% for a fresh local hardware and capacity snapshot without calibration.

@@ -2,6 +2,8 @@
 
 ## Development branch (untested)
 
+Initialization now publishes local settings and calibration profiles. Resource APIs return one structured output, and profile migration preserves edited settings while applying the current local resource schema.
+
 Introduces the collision-aware installer, local initialization and sandbox, native repair, first-use compute calibration, and experimental GPU routing. See `docs/deployment/README.md` for supported operations and hardware validation status.
 
 The vendor MEX now benchmarks Fourier transforms, analytic signals, convolution, dense real and complex matrix multiplication, Cholesky factors, triangular solves, singular values and axis permutations. Each candidate is qualified by library, physical device, precision and workload. Robust and standard arithmetic retain CPU-reference rounding by default. Set `policy.allowNonBitwiseOperations` for rounded transforms/solvers and `policy.allowNonBitwiseGemm` for products. After updating, run `nf_resources('recalibrate')` to qualify the new binary. See the [provider matrix](docs/deployment/vendor-libraries.md).

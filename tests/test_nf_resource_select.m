@@ -1,7 +1,7 @@
 function test_nf_resource_select()
 % TEST_NF_RESOURCE_SELECT  Check square and rectangular MEX routing from saved evidence.
 % Synthetic timings make the expected winner deterministic. One physical card
-% has two independent BLAS routes and must still count once in a Slurm export.
+% has two independent BLAS routes and one physical identity.
 p=struct('disabledDevices',{{}},'memoryFraction',0.8,'useAccelerators',true, ...
     'allowNonBitwiseGemm',true,'preferredDevice','');
 g=struct('physicalId','board-1','id','cublas-uuid-0123456789abcdef0123456789abcdef', ...

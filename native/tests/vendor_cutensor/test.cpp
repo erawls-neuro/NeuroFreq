@@ -23,5 +23,5 @@ template<class T> void check(const std::string& id,Precision precision) {
 int main(){
     const auto rows=cutensor_devices();assert(rows.size()==2);
     check<float>(rows[0].id,Precision::single);check<double>(rows[1].id,Precision::dbl);
-    setenv("SLURM_JOB_ID","fixture",1);assert(cutensor_devices().empty());
+    setenv("CUDA_VISIBLE_DEVICES","",1);assert(cutensor_devices().empty());
 }

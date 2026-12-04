@@ -8,9 +8,6 @@
 #include <cstdlib>
 #include <set>
 #include <sstream>
-#if defined(__linux__)
-#include "nf_cuda_allocation.hpp"
-#endif
 
 namespace nfvendor {
 inline std::string lower_ascii(std::string s) {
@@ -70,20 +67,16 @@ inline Allocation allocation() {
     if((rusticl && !bare_rusticl_drivers(rusticl)) || std::getenv("RUSTICL_DEVICE_TYPE")) {
         a.restricted=true; return a;
     }
-    for(const char* key:{"PBS_JOBID","LSB_JOBID","JOB_ID","FLUX_JOB_ID","FLUX_URI","COBALT_JOBID",
-            "OPENCL_VISIBLE_DEVICES","OCL_VISIBLE_DEVICES","ONEAPI_DEVICE_SELECTOR","ZE_AFFINITY_MASK",
+    for(const char* key:{"OPENCL_VISIBLE_DEVICES","OCL_VISIBLE_DEVICES","ONEAPI_DEVICE_SELECTOR","ZE_AFFINITY_MASK",
             "HSA_VISIBLE_DEVICES","CUDA_DEVICE_ORDINAL","GPU_DEVICE_ORDINAL","SYCL_DEVICE_FILTER",
             "GPU_VISIBLE_DEVICES","GGML_VK_VISIBLE_DEVICES"})
         if(std::getenv(key)){a.restricted=true; return a;}
-    bool slurm=false;
-    for(const char* k:{"SLURM_JOB_ID","SLURM_JOBID","SLURM_STEP_ID","SLURM_STEPID","SLURM_JOB_GPUS","SLURM_STEP_GPUS"})
-        if(std::getenv(k)) slurm=true;
     const char* cuda=std::getenv("CUDA_VISIBLE_DEVICES");
     const char* hip=std::getenv("HIP_VISIBLE_DEVICES");
     const char* rocr=std::getenv("ROCR_VISIBLE_DEVICES");
     const char* container=std::getenv("NVIDIA_VISIBLE_DEVICES");
     if(container && std::string(container)=="all") container=nullptr;
-    a.restricted=slurm||cuda||hip||rocr||container;
+    a.restricted=cuda||hip||rocr||container;
     if(!a.restricted) return a;
     if(hip || rocr) {
         if(cuda||container||!allocation_uuid_list(rocr?rocr:hip,true,a.ids)) return a;
@@ -93,15 +86,9 @@ inline Allocation allocation() {
         }
         a.backend="rocblas"; return a;
     }
-    if(!cuda && slurm) return a;
-    if(!allocation_uuid_list(cuda?cuda:container,false,a.ids)) {
-#if defined(__linux__)
-        a.ids.clear();
-        if(!slurm||!cuda||!verified_cuda_ordinals(cuda,a.ids)||a.ids.empty()) return a;
-#else
-        return a;
-#endif
-    }
+    // Ordinal masks do not identify the physical device after a runtime has
+    // initialized. Require complete identities before creating a context.
+    if(!allocation_uuid_list(cuda?cuda:container,false,a.ids)) return a;
     if(container){
         std::set<std::string> other;
         if(!allocation_uuid_list(container,false,other) ||

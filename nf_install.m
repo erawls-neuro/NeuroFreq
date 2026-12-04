@@ -86,8 +86,8 @@ if isfile(fullfile(root,'nf_init.m')) && isfile(fullfile(root,'private','nf_depl
     end
 end
 % The host-local updater lock also supports incomplete older distributions.
-% Provider selection and publication in a shared installation require a
-% second lock on the filesystem that actually holds its deployment state.
+% Serialize provider selection and path configuration beside the local
+% checkout so simultaneous sessions cannot publish conflicting settings.
 if isfile(fullfile(root,'private','nf_deploy_install_lock.m'))
     sharedLock=nf_deploy_install_lock(root); %#ok<NASGU>
 end
@@ -106,8 +106,6 @@ if report.configured && isfile(fullfile(root,'nf_init.m'))
     report.initialization = nf_init();
     if report.initialization.ready
         report.resourceSettings = report.initialization.resources.settingsFile;
-        report.slurmFile = report.initialization.resources.slurmFile;
-        report.gresFile = report.initialization.resources.gresFile;
         targets = report.initialization.native.targets;
         report.native = [{targets.name}',{targets.status}',{targets.detail}'];
     end

@@ -1,24 +1,20 @@
-function [config, slurmText, gresText, details] = nf_resources(varargin)
+function config = nf_resources(varargin)
 % NF_RESOURCES  Initialize or read the local NeuroFreq compute configuration.
 %   c = nf_resources();                 % execute the local startup settings
 %   c = nf_resources('current');        % last initialized profile in session
 %   c = nf_resources('recalibrate');    % explicitly refresh active timings
 %   c = nf_resources('active');         % pure lookup; [] before startup
-%   [c,node,gres,info] = nf_resources();
 %   c = nf_resources('ConfigDir', absoluteDirectory);
 % nf_run initializes automatically. Direct .m callers can initialize here.
 % NF_RESOURCE_CONFIG_HOME selects a root containing per-machine/runtime profiles.
 % ConfigDir selects an exact profile directory (useful for an isolated review).
 % Calibration runs when a new profile is created, or on an explicit
-% 'recalibrate' request. Recalibration keeps user settings and Slurm fragments.
+% 'recalibrate' request. Recalibration keeps user settings.
 % The snapshot contains the calibration-time inventory and measurements.
 % c.vendorRankings orders CPU and vendor timings by workload and precision.
 % c.liveInventory is the inventory observed at this initialization. The
 % 'current' accessor returns it without starting another machine scan.
 % c.vendorGatewayStatus reports the local MEX build/verification outcome.
-% c.slurmFile and c.gresFile name the node and device fragments saved with
-% the initial inventory. c.slurmDetails describes that source. The optional
-% text outputs describe the live inventory at this initialization.
 %
 % The persisted snapshot contains the most recent calibration. The returned configuration
 % also includes live observations for capacity decisions. Keep host settings and
@@ -45,9 +41,7 @@ if current && isequal(cachedFolder,folder) && ~isempty(cachedConfig)
 else
     settings = fullfile(folder,'nf_local_config.m');
     snapshot = fullfile(folder,'resource-profile.mat');
-    slurmFile = fullfile(folder,'slurm.conf.fragment');
-    gresFile = fullfile(folder,'gres.conf.fragment');
-    artifacts = {settings,snapshot,slurmFile,gresFile};
+    artifacts = {settings,snapshot};
     base = nf_resource_defaults(fullfile(folder,'native-cache'));
     if refresh || ~all(cellfun(@isfile,artifacts))
         [record,policy,measuredNow,gatewayStatus] = initialize(folder,key,artifacts,base,refresh);
@@ -67,28 +61,21 @@ else
     config.settingsFile = settings;
     config.vendorGatewayStatus = gatewayStatus;
     config.snapshotFile = snapshot;
-    config.slurmFile = slurmFile;
-    config.gresFile = gresFile;
-    [~,~,config.slurmDetails] = nf_resource_slurm(nf_resource_value(record,'schedulerInventory',record.inventory));
     config.policy = policy;
     cachedFolder = folder; cachedConfig = config;
-end
-if nargout>1
-    [slurmText,gresText,details] = nf_resource_slurm(config.liveInventory);
 end
 end
 
 function [record,policy,measuredNow,gatewayStatus] = initialize(folder,key,artifacts,base,refresh)
 % Reuse an existing host snapshot and execute its editable policy. On first creation,
-% stage the settings, calibration and scheduler text before publishing output files.
+% stage the settings and calibration before publishing the local profile.
 measuredNow = false;
 settings = artifacts{1}; snapshot = artifacts{2};
 if ~isfolder(folder)
     [ok,msg] = mkdir(folder);
     if ~ok, error('NeuroFreq:ResourceStorage','Cannot create %s: %s',folder,msg); end
 end
-% The same lock covers first use, interrupted publication and backfilling
-% scheduler fragments on profiles created by a previous NF version.
+% The same lock covers first use and recovery after interrupted publication.
 [guard,progress] = nf_resource_first_use(folder,artifacts,300,refresh); %#ok<NASGU>
 hasSettings = isfile(settings); hasSnapshot = isfile(snapshot);
 if hasSettings && ~hasSnapshot
@@ -123,10 +110,6 @@ if ~hasSnapshot || refresh
     progress();
     if ~hasSnapshot
         record=struct('schemaVersion',1,'machineKey',key,'createdAt',datestr(now,30));
-    elseif ~isfield(record,'schedulerInventory')
-        % Cluster administrators may already have reviewed or edited the
-        % scheduler fragments. Preserve the source inventory for those files.
-        record.schedulerInventory=record.inventory;
     end
     record.inventory=inventory; record.calibration=calibration;
     record.calibratedAt=datestr(now,30);
@@ -141,34 +124,7 @@ if ~hasSnapshot || refresh
     end
     measuredNow=true;
 end
-% Persist scope-appropriate scheduler text from the same snapshot as the
-% timings. A job or container generates diagnostic comments. A subsequent
-% job with a smaller allocation must never replace an administrator's work.
-[nodeText,gresText] = nf_resource_slurm(nf_resource_value(record,'schedulerInventory',record.inventory));
-publish_fragment(stage,artifacts{3},nodeText);
-publish_fragment(stage,artifacts{4},gresText);
 if ~hasSettings, publish(script,settings); end
-end
-
-function publish_fragment(stage,target,contents)
-% Write the complete fragment to a staged file before promotion. Preserve a fragment
-% already present at the destination.
-if isfile(target), return, end
-[~,name,ext] = fileparts(target);
-staged = fullfile(stage,[name ext]);
-[fid,msg] = fopen(staged,'wb');
-if fid<0, error('NeuroFreq:ResourceStorage','Cannot stage %s: %s',target,msg); end
-bytes = unicode2native(contents,'UTF-8');
-try
-    written = fwrite(fid,bytes,'uint8');
-catch err
-    fclose(fid); rethrow(err);
-end
-status = fclose(fid);
-if written~=numel(bytes) || status~=0
-    error('NeuroFreq:ResourceStorage','Incomplete write for %s.',target);
-end
-publish(staged,target);
 end
 
 function record = read_record(snapshot,key)
@@ -182,6 +138,36 @@ if ~isfield(data,'record') || ~isfield(data.record,'schemaVersion') || ...
     error('NeuroFreq:ResourceProfileMismatch','Unknown or foreign resource profile: %s',snapshot);
 end
 record = data.record;
+allowed={'schemaVersion','machineKey','createdAt','calibratedAt', ...
+    'inventory','calibration','rankings','vendorRankings'};
+record=rmfield(record,setdiff(fieldnames(record),allowed));
+record.inventory=local_inventory(record.inventory);
+end
+
+function inventory=local_inventory(inventory)
+% Read older local profiles through the current resource schema. Extra
+% descriptive fields never authorize execution and are not returned.
+allowed={'schemaVersion','capturedAt','host','cpu','memory','gpus', ...
+    'providers','gpuInventoryComplete','gatewayKey','notes'};
+inventory=rmfield(inventory,setdiff(fieldnames(inventory),allowed));
+schemas=struct('host',{{'name','os','arch','inventoryComplete','scope','restrictionReasons'}}, ...
+    'cpu',{{'model','sockets','coresPerSocket','coreCountsBySocket','threadsPerCore', ...
+        'physicalCores','logicalThreads','availableThreads','affinityThreads', ...
+        'affinityList','quotaCPUs','clockMHz','maxClockMHz','isa'}}, ...
+    'memory',{{'totalBytes','availableBytes','hostAvailableBytes','cgroupLimitBytes', ...
+        'cgroupHeadroomBytes','addressSpaceHeadroomBytes','availabilitySource'}});
+for item=fieldnames(schemas).'
+    name=item{1};
+    if isfield(inventory,name) && isstruct(inventory.(name))
+        inventory.(name)=rmfield(inventory.(name),setdiff(fieldnames(inventory.(name)),schemas.(name)));
+    end
+end
+for name={'gpus','providers'}
+    if isfield(inventory,name{1}) && isstruct(inventory.(name{1}))
+        inventory.(name{1})=rmfield(inventory.(name{1}), ...
+            setdiff(fieldnames(inventory.(name{1})),fieldnames(nf_resource_gpu_record())));
+    end
+end
 end
 
 function policy = startup_policy(settings,policy)

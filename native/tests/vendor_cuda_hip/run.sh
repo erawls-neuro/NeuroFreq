@@ -31,7 +31,7 @@ END_GLOBAL
 extern "C" int nf_mock_isolated_opencl(){return 0;}
 END_OPENCL
 "$cxx" -std=c++11 -Wall -Wextra -Werror -I"$native/vendor" "$test_dir/test.cpp" "$native/vendor/nf_cuda_hip.cpp" -ldl -o "$stage/check"
-# No inherited CUDA/ROCm/Slurm masks or libraries may alter the fixtures.
+# No inherited CUDA/ROCm device masks or libraries may alter the fixtures.
 env -i PATH="$PATH" LD_LIBRARY_PATH="$stage" "$stage/check"
 # Supply OCTAVE to also build and invoke the shipped gateway through the
 # interpreter's own MEX ABI. Both precisions and the reported budget travel
@@ -75,7 +75,7 @@ if [ -n "${OCTAVE:-}" ]; then
             disp(['PASS production vendor MEX through Octave ' version]);
         "
     # Now exercise native library lifetimes with the host's real provider
-    # stack and original scheduler constraints. A second dlopen of some
+    # stack and original device visibility. A second dlopen of some
     # versions of HIP once aborted the whole interpreter on CPU-only hosts.
     NF_VENDOR_TEST_STAGE="$stage" "$OCTAVE" -qf --eval "
         cd(getenv('NF_VENDOR_TEST_STAGE'));

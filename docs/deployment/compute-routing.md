@@ -59,11 +59,11 @@ disp(actual)
 
 Forward, inverse, one- and two-dimensional transforms, convolution modes and triangular orientation have independent measurements. The extended operations require an exact workload signature. Raw FFT timings alone cannot authorize a Hilbert transform or convolution. Measurements include marshaling, layout changes and transfers. Local case lists can make first-use calibration expensive; dimensions above live memory allowances are skipped.
 
-Use `nf_resources('recalibrate')` to replace stale measurements for the active profile, or specify `'ConfigDir',absoluteDirectory`. Existing editable policy survives recalibration. A profile with only historical standalone-worker timings supplies no vendor-MEX execution evidence. When calibrating under Slurm, use the intended task, GPU visibility and thread allocation. Use a separate profile directory for materially different allocations:
+Use `nf_resources('recalibrate')` to replace stale measurements for the active profile, or specify `'ConfigDir',absoluteDirectory`. Existing editable policy survives recalibration. A profile with only historical standalone-worker timings supplies no vendor-MEX execution evidence. Calibrate with the CPU threads and GPU visibility intended for the analysis. A separate profile directory can retain measurements for a different local resource configuration.
 
 ```matlab
 r = nf_init('ConfigDir',absoluteDirectory);
 nf_resources('recalibrate','ConfigDir',absoluteDirectory);
 ```
 
-Physical GPU records support scheduler inventory. Each callable provider has a separate record for the local ranker, even if multiple libraries refer to the same board. Unverified identities, live memory limits or incomplete visibility can prevent routing or generation of a whole-node GRES entry. See the [native interface](../../native/README.md) and [deployment guide](README.md) for the supported providers and cluster setup.
+Physical GPU records identify local hardware. Each callable provider has a separate record for the local ranker, even if multiple libraries refer to the same board. Unverified identities, live memory limits or incomplete visibility can prevent routing. See the [native interface](../../native/README.md) and [installation guide](README.md) for the supported providers and local setup.

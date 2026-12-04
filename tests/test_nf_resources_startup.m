@@ -34,24 +34,25 @@ snapshot = bytes(first.snapshotFile);
 original = bytes(first.settingsFile);
 assert(~isempty(snapshot) && isequal(original,bytes(fullfile(root,'templates','nf_local_config.m'))));
 assert(first.policy.memoryFraction==0.80);
-[node,gres,scope] = nf_resource_slurm(first.inventory);
-assert(isfile(first.slurmFile) && isfile(first.gresFile));
-assert(strcmp(fileread(first.slurmFile),node) && strcmp(fileread(first.gresFile),gres));
-assert(isequaln(first.slurmDetails,scope));
-% Fill in files for an older profile or interrupted publication, without
-% rewriting a fragment edited by the administrator or recalibrating.
-write(first.slurmFile,uint8(sprintf('# Site reservation retained\n')),'ab');
-siteNode=bytes(first.slurmFile);
-delete(first.gresFile);
+% The local profile publishes only the editable script and measurement data.
+files=dir(first.directory); files=files(~[files.isdir]);
+assert(isequal(sort({files.name}),sort({'nf_local_config.m','resource-profile.mat'})));
+assert(nargout('nf_resources')==1 && nargout('nf_resource_inventory')==1);
+% Older snapshots may carry descriptive extras. Reading uses the current
+% local schema while leaving the original on-disk snapshot intact.
+data=load(first.snapshotFile,'record'); record=data.record;
+record.legacyExtra=true; record.inventory.legacyExtra=true;
+for part={'host','cpu','memory'}
+    record.inventory.(part{1}).legacyExtra=true;
+end
+save(first.snapshotFile,'record','-v7'); snapshot=bytes(first.snapshotFile);
 again = nf_resources();
+assert(~isfield(again,'legacyExtra') && ~isfield(again.inventory,'legacyExtra'));
+for part={'host','cpu','memory'}
+    assert(~isfield(again.inventory.(part{1}),'legacyExtra'));
+end
 assert(isequaln(again.calibration,first.calibration) && isequaln(again.rankings,first.rankings));
 assert(isequal(bytes(first.snapshotFile),snapshot) && isequal(bytes(first.settingsFile),original));
-assert(isequal(bytes(first.slurmFile),siteNode) && strcmp(fileread(first.gresFile),gres));
-% Backfill both fragments as on a pre-fragment installation.
-delete(first.slurmFile); delete(first.gresFile);
-nf_resources();
-assert(strcmp(fileread(first.slurmFile),node) && strcmp(fileread(first.gresFile),gres));
-assert(isequal(bytes(first.snapshotFile),snapshot));
 
 % A real user script can alter values and execute code at every startup.
 append = sprintf(['\npolicy.memoryFraction = 0.37;\npolicy.disabledDevices = {''cpu''};\n' ...

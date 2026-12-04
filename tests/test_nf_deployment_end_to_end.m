@@ -79,13 +79,8 @@ assert(~first.dependencyComplete);
 active={start.addons.catalog([start.addons.catalog.available]).key};
 assert(all(ismember({'fieldfun','fminsearchbnd'},active)));
 cfg=start.resources;
-artifacts={cfg.settingsFile,cfg.snapshotFile,cfg.slurmFile,cfg.gresFile};
+artifacts={cfg.settingsFile,cfg.snapshotFile};
 assert(all(cellfun(@isfile,artifacts)));
-assert(~strcmp(cfg.slurmFile,cfg.gresFile));
-assert(~isempty(fileread(cfg.slurmFile)) && ~isempty(fileread(cfg.gresFile)));
-if ~cfg.slurmDetails.ready
-    assert(isCommentFragment(fileread(cfg.slurmFile)) && isCommentFragment(fileread(cfg.gresFile)));
-end
 original=readBytes(cfg.snapshotFile);
 assert(nf_run('nf_deployment_fixture',7)==8);
 assert(nf_run(@() qa_deployment_shared())==37);
@@ -98,13 +93,10 @@ personal=nf_sandbox(sourceRelative);
 assert(isfile(personal) && ~strcmp(personal,source));
 writeText(personal,sprintf('function y = nf_deployment_fixture(x)\ny = x+40;\nend\n'));
 assert(nf_sandbox('run',sourceRelative,7)==47 && nf_run('nf_deployment_fixture',7)==8);
-originalSlurm=fileread(cfg.slurmFile);
-appendText(cfg.slurmFile,sprintf('\n# Local administrator note\n'));
 appendText(cfg.settingsFile,sprintf('\npolicy.memoryFraction = 0.61;\n'));
 again=nf_init();
 assert(again.integrity.ok && again.resources.policy.memoryFraction==0.61);
 assert(isequal(original,readBytes(cfg.snapshotFile)));
-assert(strcmp(fileread(cfg.slurmFile),[originalSlurm sprintf('\n# Local administrator note\n')]));
 assert(nf_run('nf_deployment_fixture',7)==8);
 % The next explicit startup must detect loss of a selected third-party
 % entry point, independently of the integrity of the official NF files.
@@ -146,7 +138,7 @@ catch failure
     denied = strcmp(failure.identifier,'NeuroFreq:ReleaseDrift');
 end
 assert(denied,'A new initialization found altered official code but nf_run still executed it.');
-fprintf('PASS offline install, two complete providers, exact helper quarantine, public startup, scoped analysis, sandbox execution, preserved node artifacts, and all three release drift classes.\n');
+fprintf('PASS offline install, two complete providers, exact helper quarantine, public startup, scoped analysis, sandbox execution, preserved local settings, and all three release drift classes.\n');
 end
 
 function makeMirror(root,work)
@@ -227,12 +219,6 @@ end
 mkdir(fullfile(dst,'dependencies'));
 readme=fullfile(src,'dependencies','readme_dependencies.txt');
 if isfile(readme), copyfile(readme,fullfile(dst,'dependencies')); end
-end
-
-function yes=isCommentFragment(value)
-% Recognize an advisory Slurm fragment containing only blank or commented lines.
-lines=regexp(strtrim(value),'\r?\n','split');
-yes=all(cellfun(@(s) isempty(strtrim(s)) || strncmp(strtrim(s),'#',1),lines));
 end
 
 function data=readBytes(file)

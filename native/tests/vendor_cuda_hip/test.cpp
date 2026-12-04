@@ -18,10 +18,10 @@ void check_rusticl_visibility() {
     for(const char* value:{"iris","iris,radeonsi","future_driver2"}) {
         setenv("RUSTICL_ENABLE",value,1); assert(!allocation_restricted());
     }
-    setenv("SLURM_JOB_ID","12",1); assert(!provider_allowed("clblast"));
+    setenv("CUDA_VISIBLE_DEVICES","",1); assert(!provider_allowed("clblast"));
     setenv("CUDA_VISIBLE_DEVICES","GPU-01010101-0101-0101-0101-010101010101",1);
     assert(provider_allowed("cublas") && !provider_allowed("clblast"));
-    unsetenv("SLURM_JOB_ID"); unsetenv("CUDA_VISIBLE_DEVICES");
+    unsetenv("CUDA_VISIBLE_DEVICES");
     for(const char* value:{"","iris:1","iris,radeonsi:1","iris,","iris,,foo","0","iris\n"}) {
         setenv("RUSTICL_ENABLE",value,1);
         assert(allocation_restricted() && !provider_allowed("clblast"));
@@ -32,6 +32,13 @@ void check_rusticl_visibility() {
         assert(allocation_restricted() && !provider_allowed("clblast"));
     }
     unsetenv("RUSTICL_ENABLE");unsetenv("RUSTICL_DEVICE_TYPE");
+    // Local numeric masks cannot establish a physical UUID mapping. Deny
+    // them instead of trusting an interpreter runtime's cached device order.
+    for(const char* value:{"", "0", "0,1", "1,0", "GPU-incomplete"}) {
+        setenv("CUDA_VISIBLE_DEVICES",value,1);
+        assert(allocation_restricted() && !provider_allowed("cublas"));
+    }
+    unsetenv("CUDA_VISIBLE_DEVICES");
 }
 template<class F> bool refused(F f) {
     try { f(); } catch (const std::runtime_error&) { return true; } return false;
@@ -96,12 +103,12 @@ void check_provider(bool cuda,int (*state)(int)){
     // Require complete, unique physical IDs before opening a context.
     const char* mask=cuda?"CUDA_VISIBLE_DEVICES":"ROCR_VISIBLE_DEVICES";
     const char* value=cuda?"GPU-01010101-0101-0101-0101-010101010101":"GPU-1111111111111111";
-    setenv("SLURM_JOB_ID","55",1);setenv(mask,value,1);
+    setenv(mask,value,1);
     int prior=state(5); assert(probe().empty());assert(prior==state(5));
     setenv("NF_TEST_ONE","1",1);auto allocated=probe(); assert(allocated.size()==1);
     compare<float>(run,allocated[0].id,Precision::single);
     assert(refused([&](){compare<double>(run,id,Precision::dbl);}));
-    unsetenv(mask);unsetenv("NF_TEST_ONE");unsetenv("SLURM_JOB_ID");
+    unsetenv(mask);unsetenv("NF_TEST_ONE");
 }
 }
 int main(){

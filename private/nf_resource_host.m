@@ -1,24 +1,24 @@
 function [cpu, memory, host] = nf_resource_host(procRoot,session)
 % Discover OS-visible hardware and separately estimate this process's budget.
 % NaN or an empty string/list means unknown. Headroom is a changing ceiling,
-% shared with other work in the same OS, cgroup, or scheduler allocation.
+% shared with other work in the same OS or cgroup.
 % An optional procfs mount allows Linux parsers to inspect captured fixtures.
 % session optionally supplies CPU topology from the current machine's active
-% NF session. Affinity, available memory and scheduler limits are read anew.
+% NF session. Affinity and available memory are read anew.
 %
-% CPU topology describes observed hardware. Affinity, scheduler and memory limits can
+% CPU topology describes observed hardware. Affinity and memory limits can
 % reduce what the current process can actually use.
 if nargin<1 || isempty(procRoot), procRoot = '/proc'; end
 if nargin<2, session=[]; end
 cpu = struct('model','','sockets',NaN,'coresPerSocket',NaN, ...
     'coreCountsBySocket',[],'threadsPerCore',NaN,'physicalCores',NaN, ...
     'logicalThreads',NaN,'availableThreads',NaN,'affinityThreads',NaN, ...
-    'affinityList','','quotaCPUs',NaN,'schedulerThreads',NaN, ...
+    'affinityList','','quotaCPUs',NaN, ...
     'clockMHz',NaN,'maxClockMHz',NaN,'isa',{{}});
 memory = struct('totalBytes',NaN,'availableBytes',NaN,'hostAvailableBytes',NaN, ...
-    'cgroupLimitBytes',NaN,'cgroupHeadroomBytes',NaN,'schedulerLimitBytes',NaN, ...
+    'cgroupLimitBytes',NaN,'cgroupHeadroomBytes',NaN, ...
     'addressSpaceHeadroomBytes',NaN,'availabilitySource','');
-host = struct('name','','os','','arch','','inAllocation',false, ...
+host = struct('name','','os','','arch','', ...
     'inventoryComplete',false,'scope','','restrictionReasons',{{}});
 reasons = {};
 if ispc
@@ -56,26 +56,6 @@ elseif isunix
 end
 if isempty(host.arch), host.arch = computer; end
 
-host.inAllocation = ~isempty(getenv('SLURM_JOB_ID')) || ...
-    ~isempty(getenv('SLURM_JOBID')) || ~isempty(getenv('SLURM_STEP_ID'));
-if host.inAllocation
-    reasons{end+1} = 'Slurm allocation';
-    perTask = positive(getenv('SLURM_CPUS_PER_TASK'));
-    perNode = positive(getenv('SLURM_CPUS_ON_NODE'));
-    if isnan(perNode)
-        perNode = allocation_node_cpus(getenv('SLURM_JOB_CPUS_PER_NODE'),getenv('SLURM_NODEID'));
-    end
-    if isnan(perTask) && ~isempty(getenv('SLURM_PROCID')) && positive(getenv('SLURM_NTASKS')) > 1
-        % srun assigns one CPU per task by default.
-        perTask = 1;
-    end
-    cpu.schedulerThreads = min_known([perTask perNode]);
-    perNodeMiB = positive(getenv('SLURM_MEM_PER_NODE'));
-    perCPUMiB = positive(getenv('SLURM_MEM_PER_CPU'));
-    perGPUMiB = positive(getenv('SLURM_MEM_PER_GPU'));
-    nodeGPUs = positive(getenv('SLURM_GPUS_ON_NODE'));
-    memory.schedulerLimitBytes = min_known([perNodeMiB perCPUMiB*perNode perGPUMiB*nodeGPUs])*2^20;
-end
 if isfinite(memory.addressSpaceHeadroomBytes)
     reasons{end+1} = 'process address space limit';
 end
@@ -85,18 +65,18 @@ end
 quotaThreads = max(1,floor(cpu.quotaCPUs));
 if isnan(cpu.quotaCPUs), quotaThreads = NaN; end
 cpu.availableThreads = min_known([cpu.logicalThreads cpu.affinityThreads ...
-    quotaThreads cpu.schedulerThreads]);
+    quotaThreads]);
 memory.availableBytes = min_known([memory.hostAvailableBytes memory.cgroupHeadroomBytes ...
-    memory.cgroupLimitBytes memory.schedulerLimitBytes memory.addressSpaceHeadroomBytes]);
+    memory.cgroupLimitBytes memory.addressSpaceHeadroomBytes]);
 topology = [cpu.sockets cpu.coresPerSocket cpu.threadsPerCore ...
     cpu.physicalCores cpu.logicalThreads memory.totalBytes];
 if any(~isfinite(topology)) || isempty(host.name)
-    reasons{end+1} = 'incomplete or nonuniform node topology';
+    reasons{end+1} = 'incomplete or nonuniform CPU topology';
 end
 host.inventoryComplete = isempty(reasons);
 host.restrictionReasons = reasons;
 if host.inventoryComplete
-    host.scope = 'OS-visible node';
+    host.scope = 'OS-visible machine';
 else
     host.scope = strjoin(reasons,', ');
 end
@@ -404,24 +384,6 @@ function path = mount_path(path)
 % Decode proc mount-table escape sequences before looking up a controller path.
 path = strrep(path,'\040',' '); path = strrep(path,'\011',char(9));
 path = strrep(path,'\134','\');
-end
-
-function n = allocation_node_cpus(text,nodeID)
-% sbatch can encode a heterogeneous allocation, e.g. 72(x2),36.
-%
-% Decode the entry for the requested node in Slurm's compressed CPU-count string.
-n = NaN;
-if isempty(regexp(text,'^\d+(\(x\d+\))?(,\d+(\(x\d+\))?)*$','once')), return; end
-pieces = strsplit(text,','); ordinal = nonnegative(nodeID);
-if numel(pieces)>1 && isnan(ordinal), return; end
-if isnan(ordinal), ordinal = 0; end
-for i = 1:numel(pieces)
-    counts = regexp(pieces{i},'\d+','match');
-    cpus = positive(counts{1}); repeats = 1;
-    if numel(counts)==2, repeats = positive(counts{2}); end
-    if ordinal<repeats, n = cpus; return; end
-    ordinal = ordinal-repeats;
-end
 end
 
 function [count,list] = cpu_list(text)

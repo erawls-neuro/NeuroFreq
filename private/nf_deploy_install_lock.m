@@ -1,5 +1,5 @@
 function release=nf_deploy_install_lock(root)
-% Serialize administrators configuring the same deployment from different
+% Serialize processes configuring the same installation from different
 % nodes. Unlike a machine-local temp lock this file sits in the shared depot.
 %
 % Retain the returned cleanup handle while changing shared configuration. Contention

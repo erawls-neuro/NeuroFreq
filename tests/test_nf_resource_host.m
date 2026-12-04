@@ -1,8 +1,8 @@
 function test_nf_resource_host()
-% Live smoke and deterministic Linux procfs/cgroup/scheduler fixtures.
+% Live smoke and deterministic Linux procfs/cgroup fixtures.
 %
 % Compare host and process resources under synthetic controller limits, CPU affinities
-% and node allocations.
+% and process address-space limits.
 base = fileparts(fileparts(mfilename('fullpath')));
 originalPath = path;
 restorePath = onCleanup(@() path(originalPath)); %#ok<NASGU>
@@ -13,12 +13,6 @@ assert(isnan(c.availableThreads) || c.availableThreads>=1);
 assert(isnan(m.availableBytes) || isnan(m.totalBytes) || ...
     (m.availableBytes>=0 && m.availableBytes<=m.totalBytes));
 if ~strcmp(h.os,'Linux'), return; end
-envKeys = {'SLURM_JOB_ID','SLURM_JOBID','SLURM_STEP_ID','SLURM_CPUS_ON_NODE', ...
-    'SLURM_CPUS_PER_TASK','SLURM_NTASKS','SLURM_PROCID','SLURM_MEM_PER_NODE','SLURM_MEM_PER_CPU', ...
-    'SLURM_MEM_PER_GPU','SLURM_GPUS_ON_NODE','SLURM_JOB_CPUS_PER_NODE','SLURM_NODEID'};
-saved = cellfun(@getenv,envKeys,'UniformOutput',false);
-restoreEnvironment = onCleanup(@() put_environment(envKeys,saved)); %#ok<NASGU>
-put_environment(envKeys,repmat({''},size(envKeys)));
 fixture = tempname; mkdir(fixture);
 cleanFixture = onCleanup(@() rmdir(fixture,'s')); %#ok<NASGU>
 mkdir(fullfile(fixture,'self')); mkdir(fullfile(fixture,'sys','kernel'));
@@ -65,20 +59,15 @@ write(mm,'job/memory.limit_in_bytes','4194304'); write(mm,'job/memory.usage_in_b
 [c,m] = nf_resource_host(fixture);
 assert(c.availableThreads==1 && c.quotaCPUs==0.5);
 assert(m.cgroupLimitBytes==4194304 && m.availableBytes==3145728);
-% A Slurm cap can be tighter than either physical RAM or its cgroup.
-setenv('SLURM_JOB_ID','1234'); setenv('SLURM_CPUS_ON_NODE','4');
-setenv('SLURM_CPUS_PER_TASK','2'); setenv('SLURM_MEM_PER_NODE','1');
+% A process address-space cap can be tighter than available physical RAM
+% and controller memory. Changes must be visible in a reused session too.
+write(fixture,'self/limits','Max address space    3072000   3072000   bytes');
 [c,m,h] = nf_resource_host(fixture);
-assert(h.inAllocation && ~h.inventoryComplete && c.schedulerThreads==2);
-assert(m.availableBytes==2^20 && m.totalBytes==16384*1024);
-setenv('SLURM_MEM_PER_NODE',''); setenv('SLURM_CPUS_ON_NODE','');
-setenv('SLURM_CPUS_PER_TASK',''); setenv('SLURM_JOB_CPUS_PER_NODE','8(x2),2');
-setenv('SLURM_NODEID','2'); setenv('SLURM_MEM_PER_CPU','1');
-[c,m] = nf_resource_host(fixture);
-assert(c.schedulerThreads==2 && m.schedulerLimitBytes==2*2^20);
-setenv('SLURM_MEM_PER_CPU',''); setenv('SLURM_GPUS_ON_NODE','3'); setenv('SLURM_MEM_PER_GPU','1');
-[~,m] = nf_resource_host(fixture);
-assert(m.schedulerLimitBytes==3*2^20);
+assert(m.addressSpaceHeadroomBytes==3072000-8*1024 && m.availableBytes==3072000-8*1024);
+assert(~h.inventoryComplete && any(strcmp(h.restrictionReasons,'process address space limit')));
+[~,live]=nf_resource_host(fixture,struct('cpu',c,'host',h));
+assert(live.availableBytes==m.availableBytes);
+
 end
 
 function write(root,name,data)
@@ -86,10 +75,4 @@ function write(root,name,data)
 f = fopen(fullfile(root,name),'w'); assert(f>=0);
 guard = onCleanup(@() fclose(f)); %#ok<NASGU>
 fwrite(f,data,'char');
-end
-
-function put_environment(keys,values)
-% Install or restore the named scheduler environment values during resource-limit
-% fixtures.
-for i = 1:numel(keys), setenv(keys{i},values{i}); end
 end

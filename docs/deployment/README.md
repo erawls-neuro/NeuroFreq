@@ -1,4 +1,4 @@
-# NeuroFreq development deployment
+# Installing and initializing NeuroFreq
 
 **UNTESTED for production use.** This branch changes installation, initialization and selected compute call sites. Run a representative pipeline against the release used in your study before adopting the branch for analyses. The [audit and validation record](audit.md) identifies the comparisons made, the execution environments and the outstanding hardware tests.
 
@@ -14,7 +14,7 @@ disp(state.resources.settingsFile)
 disp(state.resources.snapshotFile)
 ```
 
-The installer looks for an update on the development branch, selects the EEGLAB installation and optional providers, prepares the dependency depot and calls the first initialization. A site with staged dependencies can use the command below. The report records which capabilities that installation can provide.
+The installer looks for an update on the development branch, selects the EEGLAB installation and optional providers, prepares the dependency depot and calls the first initialization. If the dependencies are already installed on this computer, use the command below. The report records which capabilities that installation can provide.
 
 ```matlab
 installReport = nf_install('Repository','local','Dependencies','existing','SavePath',false);
@@ -33,11 +33,11 @@ editable = nf_sandbox('setutilities/nf_epoch.m');
 % TF = nf_sandbox('run','setutilities/nf_epoch.m', ...);
 ```
 
-A manifest defines the official bytes for the checkout. Initialization reports added, missing and changed files. Dispatch refuses an affected executable source. The sandbox keeps the original path relative to NF so experiments remain identifiable. For a cluster, set `NF_SANDBOX_HOME` and `NF_RESOURCE_CONFIG_HOME` to writable user locations before starting the interpreter. The installed release can then be shared read-only after its installation phase.
+A manifest defines the official bytes for the checkout. Initialization reports added, missing and changed files. Dispatch refuses an affected executable source. The sandbox keeps the original path relative to NF so experiments remain identifiable. `NF_SANDBOX_HOME` and `NF_RESOURCE_CONFIG_HOME` can select writable locations for personal copies and the local machine profile.
 
 ## CPU reference and machine calibration
 
-The first initialization creates a snapshot, a heavily commented MATLAB settings script and two Slurm fragments in the machine profile. An existing snapshot retains its original measurements across subsequent launches. Initialization reads the editable policy and refreshes hardware visibility. A new profile can be measured in isolation with `s = nf_init('ConfigDir', '/absolute/new/profile')`. Use `nf_resources('recalibrate')` to regenerate timings after a driver, provider or gateway change. NF retains the editable settings and scheduler fragments.
+The first initialization creates a local machine snapshot and a heavily commented MATLAB settings script. An existing snapshot retains its original measurements across subsequent launches. Initialization reads the editable policy and refreshes hardware visibility. A new profile can be measured in isolation with `s = nf_init('ConfigDir', '/absolute/new/profile')`. Use `nf_resources('recalibrate')` to regenerate timings after a driver, provider or gateway change. NF retains the editable settings.
 
 At the top of the file returned by `state.resources.settingsFile`, set
 
@@ -51,17 +51,15 @@ The machine policy has two independent rounding options, both initially false. `
 
 For an EEG matrix and a particular sample axis, call `route = nf_compute('plan','fft',X,[],2)` to inspect the decision. `[Y,route] = nf_compute('fft',X,[],2)` reports what actually ran. Each library has its own capabilities and measurements, including conversions, transfers, synchronization, precision and shape. [Machine settings](compute-routing.md) · [Provider and operation matrix](vendor-libraries.md)
 
-## GPU discovery and node administration
+## Local GPU discovery
 
-The optional MEX is built for the local interpreter and platform. It opens available vendor libraries at runtime and passes dense host matrices through one MATLAB/Octave interface. On macOS, MPS support is tested for each Metal device. A discrete GPU can expose multiple libraries, each with separate timings. The physical inventory supplies Slurm counts. Use `s.resources.liveInventory.providers` to inspect the executable endpoints and `s.resources.liveInventory.gpus` for physical records. [Native build and test guide](../../native/README.md)
+The optional MEX is built for the local interpreter and platform. It opens available vendor libraries at runtime and passes dense host matrices through one MATLAB/Octave interface. On macOS, MPS support is tested for each Metal device. A discrete GPU can expose multiple libraries, each with separate timings. Use `s.resources.liveInventory.providers` to inspect the executable endpoints and `s.resources.liveInventory.gpus` for physical records. [Native build and test guide](../../native/README.md)
 
 The 2013 Mac Pro shipped with AMD FirePro GPUs. Overall Metal compatibility alone cannot establish that its operating system and each card support the required MPS matrix API or an installed OpenCL/CLBlast pairing. Each card must pass its own runtime and calibration checks. [Mac Pro specifications](https://support.apple.com/en-us/112025) · [MPS matrix multiplication](https://developer.apple.com/documentation/metalperformanceshaders/mpsmatrixmultiplication)
 
-Within Slurm, NF must respect the process allocation. An ambiguous device mask cannot authorize work. To prepare scheduler files, collect inventory on each unrestricted compute node with `tools/admin/nf_collect_node.m`. Inspect `details.ready` alongside both fragments. A partial job or container view can produce diagnostic comments instead of an active node declaration. A cluster administrator chooses site GRES names, reservations and partitions and validates the fragments with the site's Slurm. NF does not install system scheduler files. [Slurm GRES documentation](https://slurm.schedmd.com/gres.html)
-
 ## Maintaining the branch
 
-Run the focused scientific and deployment tests, inspect [the declaration inventory](function-audit.csv), and regenerate it with `python3 tools/audit_development.py` after changing function contracts. Build the release manifest as the last packaging operation from a clean staging tree containing only intended release files.
+Run the focused scientific and installation tests, inspect [the declaration inventory](function-audit.csv), and regenerate it with `python3 tools/audit_development.py` after changing function contracts. Build the release manifest as the last packaging operation from a clean staging tree containing only intended release files.
 
 ```matlab
 root = '/path/to/clean/staged/NeuroFreq';

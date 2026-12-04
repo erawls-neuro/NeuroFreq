@@ -61,7 +61,7 @@ int main() {
     auto count=reinterpret_cast<int(*)(int)>(dlsym(drv,"nf_mock_counters"));assert(count);
     for(int i=0;i<=3;++i) assert(count(i)==0); // current device, contexts, handles, buffers
     auto created=count(5);
-    setenv("SLURM_JOB_ID","synthetic",1);
+    setenv("CUDA_VISIBLE_DEVICES","",1);
     assert(cusolver_devices().empty() && rocsolver_devices().empty());
     setenv("CUDA_VISIBLE_DEVICES","GPU-01010101-0101-0101-0101-010101010101,GPU-02020202-0202-0202-0202-020202020202",1);
     assert(cusolver_devices().size()==2 && rocsolver_devices().empty());

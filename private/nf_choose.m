@@ -2,7 +2,7 @@ function answer = nf_choose(question, titleText, choices, default)
 % Every prompt has an explicit safe default for a dismissed dialog or batch
 % session. A terminal/batch run never waits for an invisible dialog.
 %
-% Return one of the supplied choice strings. Batch installation and a dismissed dialog
+% Return one of the supplied choice strings. Unattended installation and a dismissed dialog
 % follow the same explicit default.
 answer = default;
 if ~nf_desktop()

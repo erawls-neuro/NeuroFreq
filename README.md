@@ -36,11 +36,11 @@ Open the NeuroFreq folder in the MATLAB desktop and run:
 report = nf_install;
 ```
 
-The development installer tracks the `development` branch when checking GitHub. An approved update saves the previous tree in a sibling backup. To use the local release manifest and existing dependencies on an offline cluster, run `nf_install('Repository','local','Dependencies','existing','SavePath',false)`.
+The development installer tracks the `development` branch when checking GitHub. An approved update saves the previous tree in a sibling backup. To use the local release manifest and existing dependencies without network access, run `nf_install('Repository','local','Dependencies','existing','SavePath',false)`.
 
 Installation selects EEGLAB and the redistributable dependency catalog, audits conflicting paths, and calls `nf_init`. Initialization verifies NF source files, prepares the user sandbox, builds eligible NF MEX kernels, and opens the per-machine compute profile. After `s = nf_init();`, `s.resources.settingsFile` identifies the editable settings script. `nf_verify_release()` lists local changes. User edits belong in the directory returned by `nf_sandbox()`.
 
-The profile includes hardware, timings by operation, and local Slurm node and GRES fragments. The compute policy supplies a CPU reference switch independently of `'arithmetic','robust'` and `'arithmetic','standard'`. The C++ MEX gateway can call installed BLAS, FFT, solver and tensor libraries on NVIDIA, AMD, Apple and OpenCL devices. NF qualifies each operation by card, library, precision and workload. See the [vendor-library design and migration notes](docs/deployment/vendor-libraries.md).
+The local compute profile records available hardware and timings by operation. The compute policy supplies a CPU reference switch independently of `'arithmetic','robust'` and `'arithmetic','standard'`. The C++ MEX gateway can call installed BLAS, FFT, solver and tensor libraries on NVIDIA, AMD, Apple and OpenCL devices. NF qualifies each operation by card, library, precision and workload. See the [vendor-library design and migration notes](docs/deployment/vendor-libraries.md).
 
 Only the top-level NeuroFreq folder needs to stay on the MATLAB path. To run one function with the dependencies you selected, or to run an existing analysis function that contains ordinary `nf_*` calls, use:
 

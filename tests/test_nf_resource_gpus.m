@@ -1,5 +1,5 @@
 function test_nf_resource_gpus()
-% TEST_NF_RESOURCE_GPUS  Separate physical scheduler records from vendor math endpoints.
+% TEST_NF_RESOURCE_GPUS  Separate physical boards from vendor math endpoints.
 % Drivers on one board can expose both native and OpenCL BLAS. Check their
 % independent fingerprints, one physical GPU, live memory enrichment and
 % conflict handling with synthetic records that never allocate a GPU.
@@ -49,16 +49,16 @@ assert(~c && numel(e)==2 && isscalar(b) && isempty(e(2).physicalId));
 % OS devices outside the allocation. A stub management command records any call.
 if ispc, return; end
 folder=tempname; mkdir(folder); cleanup=onCleanup(@() rmdir(folder,'s')); %#ok<NASGU>
-keys={'SLURM_JOB_ID','CUDA_VISIBLE_DEVICES','PATH','RUSTICL_ENABLE','RUSTICL_DEVICE_TYPE'};
+keys={'CUDA_VISIBLE_DEVICES','PATH','RUSTICL_ENABLE','RUSTICL_DEVICE_TYPE'};
 old=cellfun(@getenv,keys,'UniformOutput',false); restore=onCleanup(@() restore_environment(keys,old)); %#ok<NASGU>
-setenv('SLURM_JOB_ID','1'); setenv('CUDA_VISIBLE_DEVICES','0'); setenv('PATH',[folder pathsep old{3}]);
+setenv('CUDA_VISIBLE_DEVICES','0'); setenv('PATH',[folder pathsep old{2}]);
 write_exe(fullfile(folder,'nvidia-smi'),['touch "' folder '/management-called"']);
 [d,m,notes,c,key,limited,e]=nf_resource_gpus('probe',struct('useAccelerators',false));
 assert(limited && isempty(d) && isempty(m) && isempty(e) && isempty(key) && ~c && ~isempty(notes));
 assert(~isfile(fullfile(folder,'management-called')));
 % Test bare driver enablement against the caller's remaining allocation
-% constraints. On a scheduled test node those constraints still apply.
-restore_environment(keys(1:2),old(1:2));
+% constraints. Existing process limits still apply.
+restore_environment(keys(1),old(1));
 % Preserve a caller's Rusticl allocation, including an explicitly empty
 % mask. The unrestricted variations are only valid on an unmasked host.
 if system('/bin/sh -c ''test -z "${RUSTICL_ENABLE+x}${RUSTICL_DEVICE_TYPE+x}"''')~=0, return; end
@@ -99,10 +99,10 @@ for value={38,'38'}
     info=struct('sppci_model','Apple M2 Max','sppci_cores',value{1},'spdisplays_vram','64 GB');
     os=nf_resource_display_info('macos',jsonencode(struct('SPDisplaysDataType',info)));
     assert(os.appleGPUCores==38 && strcmp(os.architecture,'Apple M2 Max') && strcmp(os.memoryDomain,'shared') && isnan(os.totalBytes));
-    os.freeBytes=100; os.pciBusId='0000:01:00.0'; os.slurmType='example'; os.maxAllocationBytes=90;
+    os.freeBytes=100; os.pciBusId='0000:01:00.0'; os.maxAllocationBytes=90;
     d=nf_resource_describe_gpus(source,os);
     assert(d.appleGPUCores==38 && strcmp(d.memoryDomain,'shared') && strcmp(d.architecture,'Apple M2 Max'));
-    assert(strcmp(d.id,'clblast-unlinked') && isempty(d.pciBusId) && isnan(d.freeBytes) && isnan(d.maxAllocationBytes) && isempty(d.slurmType));
+    assert(strcmp(d.id,'clblast-unlinked') && isempty(d.pciBusId) && isnan(d.freeBytes) && isnan(d.maxAllocationBytes));
     assert(~isempty(d.descriptionSource) && isnan(d.coresFP32) && strcmp(d.driver,'OpenCL driver'));
     d=nf_resource_describe_gpus(source,[os os]); assert(isnan(d.appleGPUCores));
     d=nf_resource_describe_gpus([source source],os); assert(all(isnan([d.appleGPUCores])));

@@ -3,7 +3,7 @@ function test_clblast_gateway(gateway,id)
 % Pass a handle to a compiled vendor gateway and a discovered CLBlast device ID.
 % Small exact dyadic cases expose swapped operands and wrong leading dimensions.
 % Larger non-dyadic tests use a dot-product roundoff bound in each precision.
-% A temporary scheduler mask also checks the in-process gateway on this same
+% A temporary device mask also checks the in-process gateway on this same
 % interpreter; no data buffer or native handle is reused after a denied call.
 devices=gateway('probe');
 hit=find(strcmp({devices.id},id));
@@ -38,20 +38,20 @@ try, y=gateway('gemm',id,ones(19,29,'single'),ones(29,13,'single'),16); %#ok<NAS
 catch, failed=true;
 end
 assert(failed);
-old=getenv('SLURM_JOB_ID');
-cleanup=onCleanup(@() restore_slurm(old)); %#ok<NASGU>
-setenv('SLURM_JOB_ID','nf-clblast-allocation-test');
+old=getenv('CUDA_VISIBLE_DEVICES');
+cleanup=onCleanup(@() restore_mask(old)); %#ok<NASGU>
+setenv('CUDA_VISIBLE_DEVICES','-1');
 masked=gateway('probe'); assert(~any(strcmp({masked.backend},'clblast')));
 failed=false;
 try, y=gateway('gemm',id,ones(3,'single'),ones(3,'single')); %#ok<NASGU>
 catch, failed=true;
 end
 assert(failed);
-fprintf('PASS CLBlast gateway rectangular and precision cases, capacity and scheduler masks.\n');
+fprintf('PASS CLBlast gateway rectangular and precision cases, capacity and device masks.\n');
 end
 
-function restore_slurm(old)
+function restore_mask(old)
 % An originally absent mask must also be absent to a POSIX native library.
-if isempty(old) && exist('OCTAVE_VERSION','builtin'), unsetenv('SLURM_JOB_ID');
-else, setenv('SLURM_JOB_ID',old); end
+if isempty(old) && exist('OCTAVE_VERSION','builtin'), unsetenv('CUDA_VISIBLE_DEVICES');
+else, setenv('CUDA_VISIBLE_DEVICES',old); end
 end

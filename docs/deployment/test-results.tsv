@@ -1,4 +1,4 @@
-test entry point	Octave 9.4 (Linux)	Octave 11.3 (Linux)	scope
+test entry point	Octave 9.4 (current profile revision)	Octave 11.3 (prior revision f572073)	scope
 test_hnf_auxiliary	completed	completed	Available assertions returned successfully.
 test_hnf_elementwise	completed	completed	Available assertions returned successfully.
 test_hnf_extreme_fullrank	completed	completed	Available assertions returned successfully.
@@ -38,7 +38,6 @@ test_nf_resource_fit	completed	completed	Available assertions returned successfu
 test_nf_resource_gpus	completed	completed	Available assertions returned successfully.
 test_nf_resource_host	completed	completed	Available assertions returned successfully.
 test_nf_resource_select	completed	completed	Available assertions returned successfully.
-test_nf_resource_slurm	completed	completed	Available assertions returned successfully.
 test_nf_resource_wait	completed	completed	Available assertions returned successfully.
 test_nf_resources_startup	completed	completed	Available assertions returned successfully.
 test_nf_roblerp	completed	completed	Available assertions returned successfully.

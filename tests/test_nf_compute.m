@@ -31,7 +31,7 @@ try, permute(a,[1 1 2]); catch ex, reference_error=ex.message; end
 try, nf_compute('permute',a,[1 1 2]); catch ex, actual_error=ex.message; end
 assert(~isempty(reference_error) && strcmp(actual_error,reference_error));
 
-% Edit a profile as a site might have done before any compute fields existed.
+% Read user settings written before the compute routing fields existed.
 data=load(cfg.snapshotFile,'record'); record=data.record;
 record.calibration=rmfield(record.calibration,'dispatch');
 save(cfg.snapshotFile,'record','-v7');
@@ -45,11 +45,10 @@ fid=fopen(cfg.settingsFile,'a'); fprintf(fid,'policy.useAccelerators=false;\n');
 nf_resources('ConfigDir',cache);
 assert(~nf_compute('enabled'));
 [out,r]=nf_compute('permute',a,order); assert(isequal(out,expected) && strcmp(r.backend,'cpu'));
-settings=fileread(cfg.settingsFile); admin=sprintf('# administrator-selected scheduler text\n');
-fid=fopen(cfg.slurmFile,'w'); fprintf(fid,'%s',admin); fclose(fid);
+settings=fileread(cfg.settingsFile);
 new=nf_resources('recalibrate');
 assert(strcmp(new.directory,cache) && new.calibration.schemaVersion==2);
-assert(strcmp(fileread(new.settingsFile),settings) && strcmp(fileread(new.slurmFile),admin));
+assert(strcmp(fileread(new.settingsFile),settings));
 assert(~new.policy.useAccelerators && ~isfield(new.policy,'worker'));
 end
 

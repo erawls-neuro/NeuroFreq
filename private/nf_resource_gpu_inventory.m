@@ -44,7 +44,7 @@ for i=1:numel(rows)
     direct=matches(d,physical);
     if identity_conflict(d,rows) || identity_conflict(d,managed)
         % Check the entire snapshot, including later rows. Multiple logical
-        % devices on one bus cannot borrow whole-board capacity or a Slurm ID.
+        % devices on one bus cannot borrow whole-board capacity or a physical device ID.
         k=[]; complete=false;
         notes{end+1}=sprintf('Conflicting UUID/PCI identities for %s.',d.id);
     elseif numel(direct)==1

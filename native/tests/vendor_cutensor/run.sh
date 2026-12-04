@@ -1,6 +1,6 @@
 #!/bin/sh
 # Linux CPU-only tests for cuTENSOR v2 descriptor construction, data layout,
-# exceptional FP values, allocation limits, and scheduler restrictions.
+# exceptional FP values, allocation limits, and device-visibility restrictions.
 set -eu
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 native=$(CDPATH= cd -- "$here/../.." && pwd)
