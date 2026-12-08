@@ -6,6 +6,8 @@
 - Replaced the version-specific QR call with blocked economy QR and added rank-verified conditional-information channel rescue.
 - Forwarded PCA dimensions to runica, Picard and AMICA and preserved rectangular subtraction residuals. Official ADJUST/MADE plus PCA now fails before processing with a named option conflict; published classifiers are not adapted or silently replaced.
 - Added integrated channel/PCA, QC, provider, path-isolation and numerical regression tests. See [ICA rank handling](docs/ica-rank-options.md).
+- Corrected installer verification of empty and multi-block Git blobs in MATLAB. The MATLAB regression runner now reports each failing test in a single run. Viewer checks use temporary copies of private sources, and the parallel regression requests the process-pool profile available in R2021a.
+- Corrected the robust two-sided normal quantile for positive subnormal probabilities. Regression tests include independently calculated quantiles down to the smallest positive double.
 
 ## 2026-12-01
 

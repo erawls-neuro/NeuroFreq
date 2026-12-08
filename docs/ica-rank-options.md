@@ -103,4 +103,6 @@ test_nf_ica_classifier_providers(eeglabDir, adjustDir, madeDir, fasterDir, maraD
 
 The provider tests use short synthetic runs to verify shapes, calls and signal preservation. They do not establish convergence or physiological validity for a recording. External classifier runtimes still need their own dependencies. Published ADJUST and MADE are not adapted for rectangular inputs. Full MARA requires its released MATLAB APIs. Full ICLabel neural inference depends on its MatConvNet runtime. The tests report unavailable provider paths explicitly.
 
-MathWorks documents the economy-vector numeric-zero QR form in its [R2021b documentation](https://www.mathworks.com/help/releases/R2021b/matlab/ref/qr.html). The newer `econ` option was introduced in R2022a. The compatibility workflow includes R2021a and R2025b as explicit execution targets.
+MATLAB R2021a and R2025b both passed the synthetic rank-planning, classifier-option, component-subtraction and preprocessing regression tests. GNU Octave 9.4 and 11.3 also ran the installed runica, Picard and AMICA providers on synthetic recordings with both rank policies and both arithmetic modes. These runs did not include the recording that prompted the original rank report. [MATLAB qualification workflow](../.github/workflows/numerical-checks.yml)
+
+MathWorks documents the numeric-zero economy QR form for MATLAB R2021b. The newer `econ` syntax was introduced in R2022a. [R2021b QR documentation](https://www.mathworks.com/help/releases/R2021b/matlab/ref/qr.html)
