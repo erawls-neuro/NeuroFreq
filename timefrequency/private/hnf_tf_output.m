@@ -2,7 +2,7 @@ function output = hnf_tf_output(values, varargin)
 % Keep frequency, time, and trial axes intact, even when only one frequency
 % or one STFT frame is requested. NF omits only a singleton sensor axis.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 if ~isempty(varargin)
     [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,1,0); %#ok<NASGU>
 end

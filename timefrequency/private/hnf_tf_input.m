@@ -2,7 +2,7 @@ function data = hnf_tf_input(data, Fs, varargin)
 % A vector represents one sensor; a matrix is sensors x time. Trials always
 % occupy dimension 3 and must never share a filter or convolution boundary.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 if ~isempty(varargin)
     [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,0); %#ok<NASGU>
 end

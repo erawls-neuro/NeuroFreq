@@ -96,7 +96,7 @@ function [EEG, info, EEG_preRemoval] = nf_cleanic(EEG, varargin)
 %   picardMaxIterations   500
 %   picardTolerance       1e-8
 %   runicaStop            1e-7
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [args, inputCount, arithmeticGuard, ~, varargin] = hnf_arithmetic_arguments(varargin,1,2); %#ok<NASGU>
 [method, aggressive] = args{:};

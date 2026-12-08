@@ -4,7 +4,7 @@ function phase = hnf_phase_at_sample(TF, varargin)
 % a frequency/time subset, supply the matching indices into the original
 % TF axes. The original sensor/trial dimensions and storage shape are kept.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,1,3); %#ok<NASGU>
 [phase, freqIndices, timeIndices] = args{:};
 if inputCount < 2, phase = TF.phase; end

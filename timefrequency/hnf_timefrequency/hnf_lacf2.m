@@ -2,7 +2,7 @@ function lacf = hnf_lacf2(x, varargin)
 % lacf2 -- Type II local autocorrelation function (positive lags only)
 %          Optionally uses lacf2_mex if present.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,1,1); %#ok<NASGU>
 mlag = args{1};

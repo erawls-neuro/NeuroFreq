@@ -219,7 +219,7 @@ function [handle,Zi,grid,Xi,Yi] = hnf_topoplot(Values, varargin)
 %
 %%%%%%%%%%%%%%%%%%%%%%%% Set defaults %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [args, inputCount, arithmeticGuard, ~, varargin] = hnf_arithmetic_arguments(varargin,1,1); %#ok<NASGU>
 loc_file = args{1};

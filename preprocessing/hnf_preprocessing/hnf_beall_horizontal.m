@@ -21,7 +21,7 @@ function horizontal = hnf_beall_horizontal(cwb, topog, chanlocs, n, varargin)
 % Outputs:
 %   horizontal - list of detected blinks
 %
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [~, ~, arithmeticGuard, robust] = hnf_arithmetic_arguments(varargin,4,0); %#ok<NASGU>
 horizontal = [];

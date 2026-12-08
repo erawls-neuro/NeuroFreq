@@ -58,10 +58,11 @@ for arithmetic={'robust','standard'}
         'peakToPeakOptions',struct('channelIndices',6), ...
         'localInterp',false,'globalInterpolation',false, ...
         'rereference',false,'qualityCompute',true, ...
-        'minimumSamplesPerRankSquared',1,'arithmetic',arithmetic{1}};
+        'minimumSamplesPerRankSquared',1};
     for policy={'channels','pca'}
         NF_ICA_RANK_TEST=state(EEG.data);
-        [out,report,quality]=nf_preprocess(EEG,'rankDeficiency',policy{1},common{:});
+        [out,report,quality]=nf_preprocess(EEG,'rankDeficiency',policy{1},common{:}, ...
+            'arithmetic',arithmetic{1});
         assert(report.ica.applied && report.steps.ica.applied && ~report.requiresReview);
         assert(strcmp(report.steps.ica.rankDeficiency,policy{1}));
         assert(report.quality.computed && ~isfield(quality,'error'));
@@ -83,6 +84,16 @@ for arithmetic={'robust','standard'}
             assert(out.nbchan==3 && NF_ICA_RANK_TEST.fitCalls{1}.nChannels==3);
             assert(strcmp(quality.metrics.icaSpatialImpact.decompositionShape,'square'));
         end
+        if strcmp(arithmetic{1},'standard')
+            % The public default must reproduce the explicitly requested
+            % channel decisions, ICA-cleaned samples and QC measurements.
+            NF_ICA_RANK_TEST=state(EEG.data);
+            [ordinary,ordinaryReport,ordinaryQuality]=nf_preprocess(EEG, ...
+                'rankDeficiency',policy{1},common{:});
+            assert(isequaln(ordinary.data,out.data) && isequaln(ordinary.chanlocs,out.chanlocs));
+            assert(isequaln(ordinaryReport.ica.rank,report.ica.rank));
+            assert(isequaln(ordinaryQuality.metrics,quality.metrics));
+        end
     end
 
     % The channel policy cannot remove explicitly required electrodes.
@@ -90,7 +101,7 @@ for arithmetic={'robust','standard'}
     % omitted requested cleaning in both the pipeline report and QC.
     NF_ICA_RANK_TEST=state(EEG.data);
     [out,report,quality]=nf_preprocess(EEG,'rankDeficiency','channels', ...
-        'rankProtectedChannels',1:6,common{:});
+        'rankProtectedChannels',1:6,common{:},'arithmetic',arithmetic{1});
     assert(out.nbchan==6 && out.trials==8 && out.pnts==128);
     assert(~report.ica.applied && ~report.steps.ica.applied && report.requiresReview);
     assert(strcmp(report.steps.ica.status,'not-applied-rank') && ~isempty(report.steps.ica.reason));

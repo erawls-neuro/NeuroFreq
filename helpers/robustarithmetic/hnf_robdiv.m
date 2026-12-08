@@ -1,22 +1,22 @@
 function [y, info] = hnf_robdiv(a, b, varargin)
 % HNF_ROBDIV  Safe elementwise division, including implicit expansion.
-%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Select 'arithmetic','standard' (default) or 'arithmetic','robust'.
 %   Y = HNF_ROBDIV(A,B,OPTS) supports real/complex full CPU float arrays.
-%   Two inputs preserve NeuroFreq's original contract: invalid operands or
+%   With two inputs, standard mode returns A./B. In robust mode invalid operands or
 %   a zero denominator return zero. Finite real overflow returns signed Inf.
 %   Pass an options struct (including struct()) to select the policies below.
 %   Options (scalar struct):
-%     denominatorPolicy : 'nan' (default), 'floor', 'native', or 'error'
+%     denominatorPolicy : 'native' (standard default), 'nan' (robust default), 'floor', or 'error'
 %     denominatorFloor  : absolute denominator threshold, default 0
 %     inputPolicy       : 'propagate' (default), 'fill', or 'error'
 %     fillValue         : replacement for nonfinite input in fill mode (0)
-%     overflow          : 'error' (default), 'saturate', or 'allow'
+%     overflow          : 'allow' (standard default), 'error' (robust default), or 'saturate'
 %     underflow         : 'allow' (default) or 'error'
 %   Thresholds use B's units. Floor mode requires a strictly positive
 %   threshold and preserves nonzero complex phase; exact zero maps to the
 %   positive real floor. Native mode deliberately uses IEEE zero division.
 %   NaN inputs propagate by default. Ordinary complex quotients use native
-%   division; extreme components or collapsed native results trigger an
+%   division. Robust mode handles extreme components or collapsed results with an
 %   exponent-scaled rescue. This is ./, not a linear solve. An optional
 %   second output includes the number of rescued complex quotients.
 [positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,2,1); %#ok<ASGLU>

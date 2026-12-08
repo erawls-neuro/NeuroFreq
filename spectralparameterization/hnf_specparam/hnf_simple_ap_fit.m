@@ -1,7 +1,7 @@
 function aperiodicParams = hnf_simple_ap_fit(freqs, powerSpectrum, aperiodicMode, varargin)
 % SIMPLE_AP_FIT Fit the aperiodic component of a log10 power spectrum.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,3,2); %#ok<NASGU>
 [aperiodicGuess, frequencyCache] = args{:};

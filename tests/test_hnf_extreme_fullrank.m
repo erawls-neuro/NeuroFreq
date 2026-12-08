@@ -1,6 +1,7 @@
 function result = test_hnf_extreme_fullrank()
 % Check retained directions in physical units. Scaling a residual by only
 % the largest singular value would allow the small direction to disappear.
+[~,arithmeticGuard] = hnf_arithmetic_scope({'arithmetic','robust'}); %#ok<ASGLU>
 A = [1e200 1e-225;1e200 -1e-225];
 P = hnf_robpinv(A,1e-230);
 assert(norm(diag([1e200,1e-225])*P - [.5 .5;.5 -.5],inf) < 2e-13);

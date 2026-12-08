@@ -4,6 +4,8 @@ old=rng; savedPath=path;
 if exist('OCTAVE_VERSION','builtin'), pkg load statistics; end
 addpath(root,genpath(fullfile(root,'statistics')),genpath(fullfile(root,'helpers')), ...
     genpath(fullfile(root,'phaseamplitudecoupling')),bin);
+% The permutation-statistic kernel being timed is used in robust mode.
+[~,arithmeticGuard] = hnf_arithmetic_scope({'arithmetic','robust'}); %#ok<NASGU>
 pol=hnf_mex_available('scope',struct()); guard=onCleanup(@()cleanup(pol,old,savedPath)); %#ok<NASGU>
 rng(2401);
 % Fixed seed reuses exactly the same per-subject signs in either run.

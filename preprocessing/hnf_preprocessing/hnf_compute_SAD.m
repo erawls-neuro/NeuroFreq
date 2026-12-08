@@ -18,7 +18,7 @@ function [rapp,var_front,var_back,mean_front,mean_back] = hnf_compute_SAD(topog,
 %   mean_back  - Posterior Area average values
 %
 %
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,3,0); %#ok<NASGU>
 nchannels=length(chanlocs);

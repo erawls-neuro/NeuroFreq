@@ -1,6 +1,7 @@
 function test_hnf_statistics
 % TEST_HNF_STATISTICS  Base-MATLAB assertions; invoke after addpath(module).
 % These cases check estimator contracts and difficult numerical regimes.
+[~,arithmeticGuard] = hnf_arithmetic_scope({'arithmetic','robust'}); %#ok<ASGLU>
 x = [1 4 7; 2 5 8; 3 6 9];
 assertClose(hnf_robmean(x),mean(x),1e-14);
 assertClose(hnf_robstd(x),std(x),1e-14);

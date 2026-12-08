@@ -1,7 +1,7 @@
 function mvl = hnf_mvl_kernel(phas, pow, varargin)
 % HNF_MVL_KERNEL  Select the native or interpreted mean-vector-length evaluator.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,1); %#ok<NASGU>
 use_mex = args{1};

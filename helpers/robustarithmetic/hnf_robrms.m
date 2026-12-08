@@ -1,9 +1,9 @@
 function [Y, info] = hnf_robrms(X, varargin)
-% HNF_ROBRMS  RMS without squaring unscaled real/complex input.
-%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+% HNF_ROBRMS  Root mean square, with optional scaled accumulation.
+%   Select 'arithmetic','standard' (default) or 'arithmetic','robust'.
 %   Y = hnf_robrms(X,dim,opts); dimension defaults to first nonsingleton.
 %   opts.nonfinite='error' | 'omit' | 'propagate' (NaN for affected slices).
-%   opts.overflow='error' | 'allow' | 'saturate'. Empty/all-omitted => NaN.
+%   opts.overflow='allow' (standard default) | 'error' (robust default) | 'saturate'. Empty/all-omitted => NaN.
 %   Dense CPU single/double only. Complex RMS is sqrt(mean(abs(X).^2)).
 [positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,1,2); %#ok<ASGLU>
 dim = positional{1};

@@ -6,7 +6,7 @@ function ICs_to_keep = hnf_spatial_info_eyes(blinks, eye_electrodes, topog, chan
 %
 
 %define variables
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [~, ~, arithmeticGuard, robust] = hnf_arithmetic_arguments(varargin,5,0); %#ok<NASGU>
 nchannels=length(chanlocs);

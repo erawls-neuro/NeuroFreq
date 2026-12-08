@@ -1,7 +1,7 @@
 function [rho, pval] = hnf_clcorr_kernel(alpha, x, varargin)
 % HNF_CLCORR_KERNEL  Select the native or interpreted circular-linear correlation evaluator.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,1); %#ok<NASGU>
 use_mex = args{1};

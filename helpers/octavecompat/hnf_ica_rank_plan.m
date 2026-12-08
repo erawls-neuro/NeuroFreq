@@ -33,7 +33,7 @@ function [keep, details] = hnf_ica_rank_plan(data, rankValue, quality, protected
 % and details.success=false. The caller can preserve the recording with an
 % explicit unsuccessful ICA status. A failed search does not prove that no
 % globally optimal multi-channel exchange could exist.
-% Append 'arithmetic','standard' to use conventional arithmetic in this call.
+% A top-level call uses 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in.
 
 [~,~,arithmeticGuard] = hnf_arithmetic_arguments(varargin,4,0); %#ok<NASGU>
 if nargin<3 || isempty(quality), quality=zeros(size(data,1),1); end

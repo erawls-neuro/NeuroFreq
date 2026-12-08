@@ -1,6 +1,6 @@
 function [v, info] = hnf_robvar(x, varargin)
 % HNF_ROBVAR  Variance or squared robust scale with explicit overflow policy.
-%   'arithmetic','standard' calls native VAR on the selected or winsorized observations
+%   'arithmetic','standard' (top-level default) calls native VAR on the selected or winsorized observations
 %   and uses squared MAD when that estimator is requested.
 %   V = HNF_ROBVAR(X,DIM,OPTS) accepts HNF_ROBSTD options (same defaults).
 %   method='std' is classical variance (complex uses absolute squares).

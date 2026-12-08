@@ -1,6 +1,6 @@
 function [W, info, Cused] = hnf_robwhiten(C, varargin)
 % HNF_ROBWHITEN  Covariance whitening with explicit rank/regularization policy.
-%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Select 'arithmetic','standard' (default) or 'arithmetic','robust'.
 %   [W,INFO,CUSED]=hnf_robwhiten(C,OPTS), applied as W*channelBySampleData.
 %   C is a square Hermitian covariance, not a samples-by-channels data array.
 %   If C=hnf_robcov(X) for samples-by-variables X, apply X*W'. For native

@@ -1,6 +1,6 @@
 function [s, info] = hnf_robmad(x, varargin)
 % HNF_ROBMAD  Median absolute deviation, raw by default (no toolbox needed).
-%   'arithmetic','standard' takes the median of absolute deviations in original units.
+%   'arithmetic','standard' (top-level default) takes the median of absolute deviations in original units.
 %   S = HNF_ROBMAD(X,DIM,OPTS); real dense single/double; DIM=[] automatic.
 %   opts.consistency=1 (raw MAD); choose 1.482602218505602 for asymptotic
 %   normal-model scale. opts.nonfinite='error'|'omit'|'propagate' and

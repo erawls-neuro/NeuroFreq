@@ -12,9 +12,9 @@ either demo from MATLAB or GNU Octave:
   demo_EEGLAB
   demo_synthetic
 
-Both demos inherit the active arithmetic mode. For example,
-``demo_synthetic('arithmetic','standard')`` selects conventional arithmetic
-for all transforms in that run.
+Both demos use standard arithmetic when called directly and inherit the
+arithmetic mode of an enclosing NF call. To compare the same transforms
+using robust arithmetic, run ``demo_synthetic('arithmetic','robust')``.
 
 The EEGLAB demo removes the EOG channels, prepares the trials and compares
 nine transforms. The scalp maps show mean 8–12 Hz power, while the adjacent

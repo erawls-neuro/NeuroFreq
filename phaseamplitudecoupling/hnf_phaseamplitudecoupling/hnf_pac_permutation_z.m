@@ -5,7 +5,7 @@ function z = hnf_pac_permutation_z(phase, weights, observed, nperm, metric, nbin
 % Keep the established per-draw calls and order. A single large randi call
 % can consume a different number of random values on some MATLAB runtimes.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 if ~isempty(varargin)
     [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,8,0); %#ok<NASGU>
 end

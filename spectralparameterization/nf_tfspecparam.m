@@ -50,7 +50,7 @@ function TF = nf_tfspecparam(TF, varargin)
 %   'FoD'           : 'fit' returns model fit; 'data' returns modeled data (default 'data')
 %
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 
 [varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>

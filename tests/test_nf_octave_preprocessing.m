@@ -19,10 +19,10 @@ assert(isnan(b(1).rt_1back) && b(2).rt_1back==.25);
 state=rng; restore=onCleanup(@() rng(state)); %#ok<NASGU>
 rng(417,'twister'); e.data=randn(3,256,2); e.nbchan=3;e.pnts=256;e.trials=2;
 e.srate=128;e.xmin=0;e.xmax=255/128;e.chanlocs=struct('labels',{'Fz','Cz','Oz'});
-reference=nf_eegquality(e,e,'plot',false);
+reference=nf_eegquality(e,e,'plot',false,'arithmetic','robust');
 for gain=[1e-190,1e190]
     x=e;x.data=x.data*gain;
-    q=nf_eegquality(x,x,'plot',false);
+    q=nf_eegquality(x,x,'plot',false,'arithmetic','robust');
     a=reference.metrics.preclean.artifact.measurements;
     z=q.metrics.preclean.artifact.measurements;
     assert(max(abs(z.rmsMicrovolts(:)/gain-a.rmsMicrovolts(:)))<1e-10);
@@ -40,6 +40,7 @@ for gain=[1e-180 1 1e180]
     assert(norm((expected-got)*gain,'fro')<1e-12);
 end
 if exist('hnf_qc_window_mex','file')==3
+    [~,arithmeticGuard] = hnf_arithmetic_scope({'arithmetic','robust'}); %#ok<ASGLU>
     raw=randn(16,256);
     for xx={raw*1e190,raw*1e-190,raw+1e15}
         v=xx{1}; [ref,sd,peak,rmsValue]=hnf_qc_window_mex(v);

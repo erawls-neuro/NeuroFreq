@@ -1,6 +1,6 @@
 function [H, info] = hnf_robentropy(P, varargin)
 % HNF_ROBENTROPY  Shannon entropy with the continuous convention 0*log(0)=0.
-%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Select 'arithmetic','standard' (default) or 'arithmetic','robust'.
 %   H = hnf_robentropy(P,dim,opts); real finite nonnegative probabilities.
 %   opts.normalize=false requires each slice to sum to one within tolerance.
 %   opts.normalize=true first calls hnf_robprob (zero mass still errors).

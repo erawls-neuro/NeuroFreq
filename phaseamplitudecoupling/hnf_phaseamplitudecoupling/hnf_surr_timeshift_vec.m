@@ -31,7 +31,7 @@ function Xs = hnf_surr_timeshift_vec(X, varargin)
 %     time axis is changed.
 %
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 % basic checks
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,1,2); %#ok<NASGU>

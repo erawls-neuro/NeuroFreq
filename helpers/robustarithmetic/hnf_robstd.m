@@ -1,6 +1,6 @@
 function [s, info] = hnf_robstd(x, varargin)
 % HNF_ROBSTD  Stable standard deviation, MAD scale, or winsorized deviation.
-%   'arithmetic','standard' calls native STD on the selected data or computes the
+%   'arithmetic','standard' (top-level default) calls native STD on the selected data or computes the
 %   requested median absolute deviation in the original units.
 %   S = HNF_ROBSTD(X,DIM,OPTS). Dense CPU single/double; DIM=[] automatic.
 %   Complex X supported for method='std': sqrt(sum(abs(X-MU).^2)/denom).
@@ -10,7 +10,7 @@ function [s, info] = hnf_robstd(x, varargin)
 %     deviation for method='mad'; this is an asymptotic normal-model factor.
 %   opts.trim=.1 clips each tail at type-7 quantiles for method='winsor'.
 %   opts.nonfinite='error'|'omit'|'propagate'; omit removes NaN AND Inf.
-%   opts.overflow='error'|'allow'|'saturate'; default error. An actually
+%   opts.overflow='error'|'allow'|'saturate'; standard default 'allow', robust default 'error'. An actually
 %     unrepresentable SD cannot be made finite without changing its value.
 %   Constants/singletons have SD zero; empty/all-omitted slices give NaN.
 [positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,1,3); %#ok<ASGLU>

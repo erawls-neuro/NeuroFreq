@@ -4,6 +4,7 @@ function result = test_hnf_elementwise
 root = fileparts(fileparts(mfilename('fullpath')));
 oldPath = path; restorePath = onCleanup(@() path(oldPath)); %#ok<NASGU>
 addpath(fullfile(root,'helpers','robustarithmetic'));
+[~,arithmeticGuard] = hnf_arithmetic_scope({'arithmetic','robust'}); %#ok<ASGLU>
 R = realmax; r = realmin; tiny = realmin.*eps;
 
 % Division: broadcasting, domain policy, representable complex extremes.

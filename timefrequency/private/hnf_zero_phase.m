@@ -4,7 +4,7 @@ function y = hnf_zero_phase(sos, gain, pad, x, varargin)
 % A high-order transfer polynomial can become unstable even for a perfectly
 % stable narrowband filter, notably at low EEG frequencies and high Fs.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 if ~isempty(varargin)
     [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,4,0); %#ok<NASGU>
 end

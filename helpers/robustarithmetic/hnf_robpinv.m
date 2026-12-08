@@ -1,7 +1,8 @@
 function [P, info] = hnf_robpinv(A, varargin)
 % HNF_ROBPINV  Scaled Moore-Penrose inverse; no observation-sized identity.
-%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
-%   P = hnf_robpinv(A) or hnf_robpinv(A,TOL) retains singular values > TOL
+%   Select 'arithmetic','standard' (default) or 'arithmetic','robust'.
+%   Standard mode uses PINV for the positional forms hnf_robpinv(A) and
+%   hnf_robpinv(A,TOL). An explicit tolerance retains singular values > TOL
 %   in original units, matching pinv's absolute-tolerance convention.
 %   Options: absoluteTolerance=[]; relativeTolerance=size*eps;
 %   rcondThreshold=1e-12 (double), 1e-5 (single); ridge=0.

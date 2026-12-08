@@ -18,7 +18,7 @@ function [art, horiz, vert, blink, disc] = hnf_ADJUST(EEG, developmental, vararg
 %   Fit only thresholds used by eligible detectors; compute kurtosis only
 %   for the classic blink detector. Preserve the existing decision rules.
 %
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [~, ~, arithmeticGuard, robust] = hnf_arithmetic_arguments(varargin,2,0); %#ok<NASGU>
 num_epoch = size(EEG.data,3);

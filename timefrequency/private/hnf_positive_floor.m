@@ -2,7 +2,7 @@ function values = hnf_positive_floor(values, varargin)
 % Replace negative/zero RID values using the smallest positive value in
 % the same sensor/trial. A silent epoch has exactly zero power.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 if ~isempty(varargin)
     [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,1,0); %#ok<NASGU>
 end

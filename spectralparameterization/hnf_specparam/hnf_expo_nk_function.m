@@ -14,7 +14,7 @@ function ys = hnf_expo_nk_function(freqs, params, varargin)
 %       ys :    1xn array
 %           Output values for exponential (no-knee) function.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 if ~isempty(varargin)
     [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,0); %#ok<NASGU>

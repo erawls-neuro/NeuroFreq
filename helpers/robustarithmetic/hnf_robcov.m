@@ -1,6 +1,6 @@
 function [c, mu, info] = hnf_robcov(x, varargin)
 % HNF_ROBCOV  Stable complete-row covariance, optionally regularized.
-%   'arithmetic','standard' takes the ordinary centered Gram matrix divided by its
+%   'arithmetic','standard' (top-level default) takes the ordinary centered Gram matrix divided by its
 %   requested denominator. Explicit shrinkage, loading and projection still apply.
 %   [C,MU,INFO] = HNF_ROBCOV(X,OPTS). Rows=observations; columns=variables.
 %   Dense CPU real/complex single/double. Complex convention is (X-MU)'*
@@ -15,7 +15,7 @@ function [c, mu, info] = hnf_robcov(x, varargin)
 %   opts.psdrepair=false: optional eigenvalue clipping of the scaled matrix.
 %   opts.eigenfloor=0 in [0,1]: floor relative to largest nonnegative
 %     eigenvalue; nonzero value also enables eigenvalue projection.
-%   opts.overflow='error'|'allow'|'saturate' (default error). Saturation is
+%   opts.overflow='error'|'allow'|'saturate' (standard default 'allow', robust default 'error'). Saturation is
 %     elementwise and loses a PSD guarantee. Singular covariance is permitted.
 %   Returned MU is mean of the selected/clipped observations. No pairwise
 %   deletion, automatic shrinkage, or hidden ridge is applied.

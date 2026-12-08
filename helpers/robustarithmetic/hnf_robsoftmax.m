@@ -1,6 +1,6 @@
 function [y, info] = hnf_robsoftmax(x, varargin)
 % HNF_ROBSOFTMAX  Stable softmax, with explicit infinite-logit conventions.
-%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Select 'arithmetic','standard' (default) or 'arithmetic','robust'.
 %   Options: temperature=1 (>0),
 %   infinityPolicy='nan' (default)|'equal'|'error',
 %   degeneratePolicy='nan' (default)|'uniform'|'error',
@@ -9,7 +9,7 @@ function [y, info] = hnf_robsoftmax(x, varargin)
 %   NaN makes its entire slice NaN. 'equal' explicitly assigns equal mass
 %   among +Inf logits; 'uniform' explicitly assigns equal mass when every
 %   logit is -Inf. Neither convention is a uniquely defined mathematical
-%   limit. Finite logits use max subtraction BEFORE temperature division.
+%   limit. Robust mode subtracts the maximum finite logit before temperature division.
 %   A temperature rescales the model and is not numerical regularization.
 [positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,1,2); %#ok<ASGLU>
 dim = positional{1};

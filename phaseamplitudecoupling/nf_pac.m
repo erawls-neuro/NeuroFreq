@@ -73,7 +73,7 @@ function pac = nf_pac(TF, foiLow, foiHi, varargin)
 %   'use_mex'  : logical, enable MEX acceleration (default true)
 %
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 % Input parsing
 [varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>

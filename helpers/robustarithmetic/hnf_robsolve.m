@@ -1,6 +1,6 @@
 function [X, info] = hnf_robsolve(A, B, varargin)
 % HNF_ROBSOLVE  Solve A*X approximately B with quiet QR/Cholesky/SVD routes.
-%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Select 'arithmetic','standard' (default) or 'arithmetic','robust'.
 %   [X,INFO]=hnf_robsolve(A,B,OPTS) accepts hnf_robols options plus
 %   structure='general' (default) or 'positive' (Hermitian positive definite).
 %   The positive hint uses Cholesky if successful and well conditioned;

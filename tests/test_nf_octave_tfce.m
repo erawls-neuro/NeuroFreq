@@ -47,7 +47,7 @@ clear arithmeticGuard
 assert(isequal(hnf_tfce_integrate([tiny -tiny],1,[0 0],'arithmetic','robust'), [tiny -tiny]));
 % Dense symmetric, directed, repeated, zero-terminated, and empty rows.
 if exist('hnf_tfce_clusters_mex','file') == 3
-    check_extremes(@hnf_tfce_clusters_mex);
+    check_extremes(@(x,n,e) hnf_tfce_clusters_mex(x,n,e,true));
     check_modes(@hnf_tfce_clusters_mex);
     rng(114,'twister');
     for rows = {[1 2 2;2 1 0;3 0 3],[0 2 1;1 2 0;2 3 0]}
@@ -68,7 +68,8 @@ if exist('hnf_tfce_clusters_mex','file') == 3
     % Guard the neighbouring and dimension-index ABIs and seed sign.
     x = [realmax/100 -realmax/100 0];
     assert(max(abs(hnf_tfce_clusters_mex(x,1,[0 0])-x)) <= max(abs(x))*3e-15);
-    assert(isequal(hnf_tfce_clusters_mex([tiny -tiny],1,[0 0]), [tiny -tiny]));
+    assert(isequal(hnf_tfce_clusters_mex([tiny -tiny],1,[0 0]), [0 0]));
+    assert(isequal(hnf_tfce_clusters_mex([tiny -tiny],1,[0 0],true), [tiny -tiny]));
     assert(isequal(hnf_tfce_clusters_mex(zeros(0,2),zeros(0,1),[0 0]),zeros(0,2)));
     x = zeros(1,40000); x(end-1:end) = [1 -1];
     assert(max(abs(hnf_tfce_clusters_mex(x,1,[0 0])-x))<1e-14);

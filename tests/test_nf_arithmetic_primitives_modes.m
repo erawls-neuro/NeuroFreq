@@ -43,7 +43,8 @@ for k=1:size(cases,1)
     fun=str2func(['hnf_rob' cases{k,1}]); args=cases{k,2};
     ordinary=fun(args{:},'arithmetic','standard');
     close_enough(ordinary,cases{k,3});
-    close_enough(fun(args{:},'arithmetic','robust'),fun(args{:}));
+    assert(isequaln(fun(args{:}),ordinary));
+    close_enough(fun(args{:},'arithmetic','robust'),cases{k,3});
 end
 % Eigenvectors are sign-indeterminate. Check the reconstructed covariance.
 for flag=[false true]
@@ -55,19 +56,26 @@ end
 % Several operations coincide on ordinary inputs. Diagnose actual numerical
 % mode selection where their native intermediate cannot represent the value.
 R=realmax;
-assert(isinf(hnf_robdiv(1,0,'arithmetic','standard')) && hnf_robdiv(1,0)==0);
-assert(isinf(hnf_roblogsumexp([1000,1000],'arithmetic','standard')));
-close_enough(hnf_roblogsumexp([1000,1000]),1000+log(2));
-assert(all(isnan(hnf_robsoftmax([1000,1000],'arithmetic','standard'))));
-assert(all(hnf_robsoftmax([1000,1000])==.5));
-assert(isinf(hnf_robrms([R R],2,'includenan','arithmetic','standard')));
-assert(hnf_robrms([R R],2,'includenan')==R);
-assert(hnf_robnorm([1e-200 0],2,'arithmetic','standard')==0);
-assert(hnf_robnorm([1e-200 0],2)>0);
-assert(isinf(hnf_robpower(R,struct('output','log'),'arithmetic','standard')));
-assert(isfinite(hnf_robpower(R,struct('output','log'))));
-assert(isinf(hnf_roblogdet(diag([1e300,1e300]),'arithmetic','standard')));
-assert(isfinite(hnf_roblogdet(diag([1e300,1e300]))));
+standard = {'arithmetic','standard'};
+robust = {'arithmetic','robust'};
+assert(isinf(hnf_robdiv(1,0)) && hnf_robdiv(1,0,robust{:})==0);
+assert(isinf(hnf_roblogsumexp([1000,1000])));
+close_enough(hnf_roblogsumexp([1000,1000],robust{:}),1000+log(2));
+assert(all(isnan(hnf_robsoftmax([1000,1000]))));
+assert(all(hnf_robsoftmax([1000,1000],robust{:})==.5));
+assert(isinf(hnf_robrms([R R],2,'includenan')));
+assert(hnf_robrms([R R],2,'includenan',robust{:})==R);
+assert(hnf_robnorm([1e-200 0],2)==0);
+assert(hnf_robnorm([1e-200 0],2,robust{:})>0);
+assert(isinf(hnf_robpower(R,struct('output','log'))));
+assert(isfinite(hnf_robpower(R,struct('output','log'),robust{:})));
+assert(isinf(hnf_roblogdet(diag([1e300,1e300]))));
+assert(isfinite(hnf_roblogdet(diag([1e300,1e300]),robust{:})));
+% Check the two remaining primitives' metadata as well as their values.
+[v0,d0,i0]=hnf_robeig(a); [v1,d1,i1]=hnf_robeig(a,standard{:});
+assert(isequaln(v0,v1) && isequaln(d0,d1) && isequaln(i0,i1));
+[s0,m0,z0]=hnf_robmoments(X); [s1,m1,z1]=hnf_robmoments(X,standard{:});
+assert(isequaln(s0,s1) && isequaln(m0,m1) && isequaln(z0,z1));
 assert(isequaln(hnf_robdiv([Inf NaN],2,'arithmetic','standard'),[Inf NaN]));
 % Explicit policies still apply on either numerical path. Check omission,
 % native complex-domain behavior, weighted OLS, regularization and metadata.
@@ -88,7 +96,7 @@ tri=[4 99;1 3];
 close_enough(L,chol(tri,'lower')); close_enough(used,[4 1;1 3]);
 ill=diag([1.5 2*eps]);
 close_enough(hnf_robpinv(ill,'arithmetic','standard'),pinv(ill));
-assert(hnf_arithmetic_enabled());
+assert(~hnf_arithmetic_enabled());
 end
 
 function close_enough(actual,expected)

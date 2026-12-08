@@ -7,7 +7,7 @@ function [distribution,freq,time] = hnf_wvd(signal, Fs, varargin)
 % Values are signed energy per bin: sum(D,1) is abs(analytic(x)).^2.
 % MATLAB wvd uses an oversampled time grid and a different normalization.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 if ~isempty(varargin)
     [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,0); %#ok<NASGU>
 end

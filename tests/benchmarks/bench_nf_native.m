@@ -23,6 +23,9 @@ for directory={'preprocessing','timefrequency','setutilities','phaseamplitudecou
     addpath(genpath(fullfile(root,directory{1})));
 end
 addpath(root,bin);
+% Several profiled kernels are specific to robust arithmetic. Hold the
+% mode constant while alternating only which native kernels are available.
+[~,arithmeticGuard] = hnf_arithmetic_scope({'arithmetic','robust'}); %#ok<NASGU>
 oldPolicy=hnf_mex_available('scope',struct());
 guard=onCleanup(@()restore(p,r,oldPolicy,previousThreads)); %#ok<NASGU>
 src=dir(fullfile(bin,['*.' mexext])); native=struct();

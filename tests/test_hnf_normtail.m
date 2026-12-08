@@ -1,6 +1,7 @@
 function test_hnf_normtail
 % Standard-normal known answers and tails beyond probability range.
 % Reference values are upper-tail integrals of exp(-t^2/2)/sqrt(2*pi).
+[~,arithmeticGuard] = hnf_arithmetic_scope({'arithmetic','robust'}); %#ok<ASGLU>
 Z = [0 1.96 8 40];
 [P,L,info] = hnf_robnormtail(Z,struct('sides',1));
 reference = [0.5 0.0249978951482204358 6.22096057427178412e-16];

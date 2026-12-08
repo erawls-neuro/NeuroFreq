@@ -1,7 +1,7 @@
 function [args, guard, enabled] = hnf_arithmetic_scope(args)
 % HNF_ARITHMETIC_SCOPE  Resolve a routine's arithmetic keyword and scope it.
 %   Keep GUARD alive for the call. Without an explicit option the routine
-%   inherits its caller's mode. A top-level call defaults to 'robust'.
+%   inherits its caller's mode. A top-level call defaults to 'standard'.
 guard = [];
 enabled = hnf_arithmetic_enabled();
 if isempty(args), return, end

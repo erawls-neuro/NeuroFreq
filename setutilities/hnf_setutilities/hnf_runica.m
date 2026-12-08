@@ -99,7 +99,7 @@
 % 03-19-02 text edition -sm
 
 function [ALLEEG, com] = hnf_runica( ALLEEG, varargin )
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
 inputCount = min(nargin,1) + numel(varargin);

@@ -1,12 +1,12 @@
 function [y, info] = hnf_robpower(x, varargin)
 % HNF_ROBPOWER  Magnitude squared, or its logarithm, with safe scaling.
-%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Select 'arithmetic','standard' (default) or 'arithmetic','robust'.
 %   Y = HNF_ROBPOWER(X) computes |X|^2, NOT arbitrary elementwise X.^P.
 %   Options: output='linear' (default)|'log'|'log10'|'db',
 %   floorValue=0 (absolute power floor), overflow='error'|'saturate'|'allow'
-%   (default 'error'), underflow='allow'|'floor'|'error' (default 'allow'),
+%   (standard default 'allow', robust default 'error'), underflow='allow'|'floor'|'error' (default 'allow'),
 %   inputPolicy='propagate'|'fill'|'error', fillValue=0.
-%   Log outputs are computed before squaring, remaining finite even where
+%   Standard mode first evaluates abs(X).^2. Robust log outputs stay finite even where
 %   linear power would overflow or underflow. Zero power gives -Inf unless
 %   a positive floorValue is requested. dB output is 10*log10(power).
 %   A floor modifies the estimand; it is not inferred from machine epsilon.

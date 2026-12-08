@@ -2,7 +2,7 @@ function guess = hnf_specparam_slope_guess(freqs, spectrum, varargin)
 % Endpoint slope in log10-Hz. Take a log difference for very wide grids
 % and log1p for adjacent frequencies whose separately rounded logs coincide.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 if ~isempty(varargin)
     [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,0); %#ok<NASGU>
 end

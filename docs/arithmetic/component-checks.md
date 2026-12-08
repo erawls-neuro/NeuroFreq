@@ -1,6 +1,6 @@
 # Numerical checks by component
 
-The [operation inventory](README.md) covers the full source tree. The domain reviews below explain the choices at consequential numerical sites and identify the tests that constrain those choices. The [release results](verification.md) give the combined-suite outcome from each runtime.
+These component reviews describe and benchmark the robust implementations. To exercise those branches in current NF, pass `'arithmetic','robust'` to the enclosing call. Top-level calls now use standard arithmetic. [Operation inventory](README.md) · [Release results](verification.md)
 
 ### Robust numerical library and native reductions
 

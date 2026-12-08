@@ -1,6 +1,6 @@
 function [z, location, scale, info] = hnf_robzscore(x, varargin)
 % HNF_ROBZSCORE  Stable standardization without subtracting huge raw values.
-%   'arithmetic','standard' computes (x-location)./scale in original units.
+%   'arithmetic','standard' (top-level default) computes (x-location)./scale in original units.
 %   [Z,LOCATION,SCALE,INFO] = HNF_ROBZSCORE(X,DIM,OPTS), CPU single/double.
 %   Complex X supported in standard mode, using real magnitude-based SD.
 %   opts.method='standard' (mean/SD) or 'mad' (median/normal-consistent MAD).

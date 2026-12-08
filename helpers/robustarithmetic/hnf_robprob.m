@@ -1,12 +1,12 @@
 function [P, info] = hnf_robprob(X, varargin)
 % HNF_ROBPROB  Scale-safe normalization of nonnegative weights.
-%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Select 'arithmetic','standard' (default) or 'arithmetic','robust'.
 %   P = hnf_robprob(X,dim,opts) normalizes along dim (first nonsingleton).
 %   opts.pseudocount = 0: additive count in the SAME UNITS as X.
 %   opts.negative = 'error' | 'clip': negative weights require explicit repair.
 %   opts.zero = 'error' | 'uniform' | 'nan': behavior for zero-mass slices.
 %   Inputs must be finite real full CPU single/double. No implicit omission.
-%   Scaling avoids sum overflow even for weights near realmax. Positive
+%   Robust mode scales weights to avoid sum overflow even for weights near realmax. Positive
 %   probabilities below the representable range can underflow to zero.
 [positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,1,2); %#ok<ASGLU>
 dim = positional{1};

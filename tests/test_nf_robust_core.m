@@ -1,6 +1,6 @@
 function test_nf_robust_core()
 % Scale tests exercise the public functions through the scoped entry point.
-nf_run(@check_core);
+nf_run(@check_core,'arithmetic','robust');
 end
 
 function check_core()

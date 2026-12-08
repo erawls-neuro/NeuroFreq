@@ -15,7 +15,7 @@ function ap_vals = hnf_gen_aperiodic(freqs, aperiodic_params, aperiodic_mode, va
 %       ap_vals : 1d array
 %           Generated aperiodic values.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,3,1); %#ok<NASGU>
 frequencyCache = args{1};

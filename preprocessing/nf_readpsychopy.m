@@ -36,7 +36,7 @@ function [trials, info] = nf_readpsychopy(inputData, varargin)
 %   [trials, info] = nf_readpsychopy('sub-3005_task-its.csv');
 %   analysisTrials = nf_readpsychopy('sub-3005_task-its.csv', ...
 %       'OmitFlaggedRows', true);
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
 parser = inputParser;

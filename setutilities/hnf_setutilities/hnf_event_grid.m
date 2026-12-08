@@ -2,7 +2,7 @@ function TF = hnf_event_grid(TF, oldTimes, newTimes, keepTrials, selectedSamples
 % Translate flat EEGLAB sample latencies and the matching per-epoch event
 % lists when cropping, resampling, or removing trials. Times use the same
 % units on both grids. Urevent references always refer to the original EEG.
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,5,0); %#ok<NASGU>
 if isfield(TF,'epoch') && ~isempty(TF.epoch)

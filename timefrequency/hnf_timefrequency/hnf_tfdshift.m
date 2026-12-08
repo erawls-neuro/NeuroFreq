@@ -10,7 +10,7 @@ function out = hnf_tfdshift(in, varargin)
 %  Outputs
 %    out  shifted time-frequency distribution
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 % Copyright (C) -- see DiscreteTFDs/Copyright
 

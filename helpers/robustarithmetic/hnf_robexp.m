@@ -1,13 +1,13 @@
 function [y, info] = hnf_robexp(x, varargin)
 % HNF_ROBEXP  Exponential with explicit range and missing-input policies.
-%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
-%   Options: overflow='error' (default)|'saturate'|'allow',
+%   Select 'arithmetic','standard' (default) or 'arithmetic','robust'.
+%   Options: overflow='allow' (standard default)|'error' (robust default)|'saturate',
 %   underflow='allow' (default)|'error'|'floor',
 %   inputPolicy='propagate' (default)|'fill'|'error', fillValue=0.
 %   Saturation is componentwise at realmax. Floor replaces a real positive
 %   result rounded to zero by the smallest subnormal; complex floor mode
 %   is disallowed because a scalar floor cannot preserve arbitrary phase.
-%   Complex finite inputs use a half-exponential rescue near overflow.
+%   In robust mode, complex finite inputs use a half-exponential rescue near overflow.
 %   Underflow policy concerns total zero, not small subnormal outputs.
 %   For exp(X)-1 near zero use MATLAB EXPM1 directly.
 [positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,1,1); %#ok<ASGLU>

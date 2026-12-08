@@ -31,6 +31,8 @@ eeg.data = single(1e25*x);
 a = nf_tftransform(eeg,'method','stft','window',1,'arithmetic','standard');
 b = nf_stft(eeg.data,Fs,1,80,1,false,'arithmetic','standard');
 c = nf_stft(eeg.data,Fs,1,80,1,false,'arithmetic','robust');
+omitted = nf_tftransform(eeg,'method','stft','window',1);
+assert(isequaln(omitted.power,a.power));
 assert(isinf(a.power(9,1)) && isinf(b.power(9,1)) && isfinite(c.power(9,1)));
 % Guard cleanup after a nested exception and after overriding an outer mode.
 [~,outer] = hnf_arithmetic_scope({'arithmetic','standard'}); %#ok<ASGLU>
@@ -43,7 +45,7 @@ catch err
     assert(~strcmp(err.identifier,'test:MissingError') && ~hnf_arithmetic_enabled());
 end
 clear outer
-assert(hnf_arithmetic_enabled());
+assert(~hnf_arithmetic_enabled());
 
 samples = [1e154+1e153i,1e154-1e153i,1e154+5e152i,1e154-5e152i];
 a = nf_cpm(samples,'TrialDimension',2,'Verbosity','silent','arithmetic','robust');

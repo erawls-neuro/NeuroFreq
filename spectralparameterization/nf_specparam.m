@@ -42,7 +42,7 @@ function parm_spec = nf_specparam(spec, freqs, varargin)
 % Computational Intelligence and Neuroscience, 2011, 879716.
 % https://doi.org/10.1155/2011/879716
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 [varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
 p = inputParser;

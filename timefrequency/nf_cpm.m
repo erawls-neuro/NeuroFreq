@@ -100,7 +100,7 @@ function model = nf_cpm(coefficients, varargin)
 % 2023;129(1):199-210. doi:10.1152/jn.00467.2022
 % Supplement Eq. S1.3: doi:10.5281/zenodo.7315006
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 [varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
 if nargin < 1

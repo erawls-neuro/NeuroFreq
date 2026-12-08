@@ -1,6 +1,7 @@
 function result = test_hnf_linalg()
 % Focused deterministic MATLAB assertions; no toolboxes, random data or output.
 % Run after addpath(fullfile(packageRoot,'helpers','robustarithmetic')).
+[~,arithmeticGuard] = hnf_arithmetic_scope({'arithmetic','robust'}); %#ok<ASGLU>
 A=[1 0;1 1;1 2;1 3]; y=[1;3;5;7];
 [b,rc,p,inf]=hnf_robols(A,y);
 assert(norm(b-[1;2])<1e-12 && rc>0 && ~p && strcmp(inf.method,'qr'));

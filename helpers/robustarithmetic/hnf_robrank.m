@@ -1,6 +1,6 @@
 function [r, info] = hnf_robrank(A, varargin)
 % HNF_ROBRANK  Scale-safe SVD rank without forming a covariance/Gram matrix.
-%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Select 'arithmetic','standard' (default) or 'arithmetic','robust'.
 %   [r,info] = hnf_robrank(A,opts)
 %   opts.relativeTolerance=[] => max(size(A))*eps(class(A));
 %   opts.absoluteTolerance=0 is an additional singular-value cutoff in A units.

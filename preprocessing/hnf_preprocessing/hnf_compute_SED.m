@@ -12,7 +12,7 @@ function [out,medie_left,medie_right] = hnf_compute_SED(topog, chanlocs, n, vara
 %   medie_left - Left Eye area average values
 %   medie_right- Right Eye area average values
 %
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,3,0); %#ok<NASGU>
 nchannels=length(chanlocs);

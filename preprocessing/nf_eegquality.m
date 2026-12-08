@@ -33,7 +33,7 @@ function [quality, figureHandle] = nf_eegquality(EEG_preclean, EEG_postclean, va
 %
 % QUALITY preserves criterion-level measurements and flags. The dashboard
 % does not collapse recording quality into a single score.
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
 nf_validate_eeg(EEG_preclean, 'EEG_preclean');

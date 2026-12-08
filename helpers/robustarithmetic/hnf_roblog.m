@@ -1,11 +1,12 @@
 function [y, info] = hnf_roblog(x, varargin)
 % HNF_ROBLOG  Logarithm with explicit real-domain and floor policies.
-%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
-%   Options: domainPolicy='nan'|'floor'|'complex'|'error' (default 'nan'),
+%   Select 'arithmetic','standard' (default) or 'arithmetic','robust'.
+%   Options: domainPolicy='complex' (standard default), 'nan' (robust default), 'floor' or 'error',
 %   floorValue=realmin(class(X)), base=exp(1), inputPolicy='propagate'|
 %   'fill'|'error', fillValue=0, overflow='error'|'saturate'|'allow',
 %   underflow='allow'|'error'. Complex X requires domainPolicy='complex'.
-%   The default preserves log(0)=-Inf and makes negative real values NaN.
+%   Standard mode uses native LOG, including complex results for negative reals.
+%   Robust mode defaults to NaN for negative reals. Both preserve log(0)=-Inf.
 %   Floor mode replaces finite X below floorValue, including negatives;
 %   this changes the quantity being estimated and is never automatic.
 %   For log(1+small X), use MATLAB LOG1P directly to retain small offsets.

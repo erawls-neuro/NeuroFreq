@@ -1,8 +1,9 @@
 function value = hnf_roblerp(left, right, weight, varargin)
 % HNF_ROBLERP  Linear interpolation of floating-point values, 0 <= weight <= 1.
-%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Select 'arithmetic','standard' (default) or 'arithmetic','robust'.
 % Scalar expansion and compatible array sizes follow MATLAB's element-wise
-% rules. For finite endpoints each real/imaginary component stays within
+% rules. Standard mode uses left + weight.*(right-left). In robust mode,
+% for finite endpoints each real/imaginary component stays within
 % its endpoint range. Exact knots return the supplied endpoint. Intermediate
 % values with nonfinite endpoints follow IEEE arithmetic.
 [~,~,scope,enabled] = hnf_arithmetic_arguments(varargin,3,0); %#ok<ASGLU>

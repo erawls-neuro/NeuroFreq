@@ -41,7 +41,7 @@ function [EEG, info] = nf_badchans(EEG, varargin)
 % channels should remain absent through GEDAI and ICA, then be interpolated
 % once at the end. INTERPOLATE=true is retained for direct-call backwards
 % compatibility.
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [args, inputCount, arithmeticGuard, ~, varargin] = hnf_arithmetic_arguments(varargin,1,3); %#ok<NASGU>
 [maxBad, interpolate, method] = args{:};

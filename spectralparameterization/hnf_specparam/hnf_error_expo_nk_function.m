@@ -1,7 +1,7 @@
 function err = hnf_error_expo_nk_function(params, xs, ys, varargin)
 % HNF_ERROR_EXPO_NK_FUNCTION  Return the squared residual loss for a fixed aperiodic model.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,3,1); %#ok<NASGU>
 log10Xs = args{1};

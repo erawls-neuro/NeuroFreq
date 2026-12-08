@@ -2,7 +2,7 @@ function [n,eigenvalues,tolerance] = hnf_ica_rank(data, centerForRank, varargin)
 % Preserve the EEGLAB/NF ICA rule: min(SVD rank, population-covariance rank
 % at an absolute 1e-7 microvolt-squared cutoff). CenterForRank distinguishes
 % NF training rank from hnf_runica's original uncentered SVD rank.
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,0); %#ok<NASGU>
 scale = 1;

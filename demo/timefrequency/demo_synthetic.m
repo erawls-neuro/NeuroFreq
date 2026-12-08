@@ -1,7 +1,7 @@
 function demo_synthetic(varargin)
 % DEMO_SYNTHETIC  Compare transforms on the bundled clean and noisy signals.
 dataFile = fullfile(fileparts(mfilename('fullpath')), 'synthetic_dataset.csv');
-% Append 'arithmetic','standard' to run the complete example with conventional arithmetic.
+% The example defaults to 'arithmetic','standard'. Pass 'arithmetic','robust' to run it in robust mode.
 nf_run(@compareSignals,dataFile,varargin{:});
 end
 

@@ -1,12 +1,13 @@
 function [logAbsDet, phase, info] = hnf_roblogdet(A, varargin)
 % HNF_ROBLOGDET  Stable log(abs(det(A))) and signed/complex determinant phase.
-%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
-%   [LOGABSDET,PHASE,INFO]=hnf_roblogdet(A,OPTS) avoids forming det(A).
+%   Select 'arithmetic','standard' (default) or 'arithmetic','robust'.
+%   Standard mode evaluates a determinant directly. Robust mode obtains its
+%   log magnitude and phase from the factors without forming det(A).
 %   Options: structure='general' (LU) or 'positive' (Cholesky, no repair);
 %   relativeTolerance=0 (exact zero-pivot criterion); ridge=0 (relative to
 %   max component of A); symmetry='check'/'symmetrize';
 %   symmetryTolerance=32*n*eps. Symmetry options apply to 'positive' only.
-%   General LU uses row equilibration; positive Cholesky uses diagonal
+%   In robust mode, general LU uses row equilibration and positive Cholesky uses diagonal
 %   congruence scaling. Their log scale contributions are added separately.
 %   A singular general matrix gives (-Inf,0), intentionally. det(zeros(0))
 %   is 1, so the empty result is (0,1). This is NOT a pseudodeterminant.

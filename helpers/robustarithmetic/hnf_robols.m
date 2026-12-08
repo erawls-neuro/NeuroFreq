@@ -1,6 +1,6 @@
 function [B, reciprocalCondition, usedPseudoinverse, info] = hnf_robols(A, Y, varargin)
 % HNF_ROBOLS  Quiet, scaled QR/SVD least squares and optional robust IRLS.
-%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Select 'arithmetic','standard' (default) or 'arithmetic','robust'.
 %   [B,RC,USEDPINV,INFO] = hnf_robols(A,Y,OPTS)
 %   A is observations-by-predictors; Y is observations-by-responses.
 %   No intercept is added. Complex ordinary/weighted LS uses conjugation.

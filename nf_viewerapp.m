@@ -1,7 +1,9 @@
 function fig = nf_viewerapp(TF,varargin)
 % NF_VIEWERAPP  Explore a NeuroFreq TF structure in a regular Octave figure.
 %   fig = nf_run('nf_viewerapp',TF,'phase');
-%   fig = nf_viewerapp(TF,mode,colormap,'arithmetic','standard');
+%   fig = nf_viewerapp(TF,mode,colormap,'arithmetic','robust');
+%   The viewer uses standard arithmetic by default and retains the chosen
+%   mode when callbacks redraw its series and scalp maps.
 % Modes and the optional colormap have the same meanings as in nf_viewerapp.
 % Click the TF map to pick a time/frequency bin, or a site to pick a sensor.
 % Arrows step through time/frequency. A/D select a sensor, Z/X an observation.

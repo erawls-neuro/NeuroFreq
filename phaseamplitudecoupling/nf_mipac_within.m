@@ -32,7 +32,7 @@ function PAC = nf_mipac_within(phas, pow, varargin)
 %             Controls usage of MI and time-shift MEX kernels.
 %
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 % Basic checks and defaults
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,3); %#ok<NASGU>

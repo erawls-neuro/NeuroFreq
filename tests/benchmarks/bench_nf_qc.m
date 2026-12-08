@@ -18,7 +18,8 @@ for rep=0:6
     order=mod((0:2)+rep,3)+1;
     for k=order
         hnf_mex_available('scope',policies{k});
-        clock=tic; q=nf_eegquality(e,post,'plot',false); seconds=toc(clock);
+        % The fused window kernel implements the robust QC measurements.
+        clock=tic; q=nf_eegquality(e,post,'plot',false,'arithmetic','robust'); seconds=toc(clock);
         if rep>0, times(k,rep)=seconds; end
         if rep==0 && k==1, reference=q; end
         for label={'preclean','postclean'}

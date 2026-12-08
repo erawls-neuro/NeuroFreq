@@ -30,7 +30,7 @@ function tfce = nf_corr_TFCE(dataX, dataY, varargin)
 % (the historical EEG-versus-EEG use case). Pass 'predictors' as input 8
 % to test every predictor at every location when a 2-D shape is ambiguous.
 % A table always supplies predictor columns. 'pointwise' requests paired maps.
-% 'arithmetic','robust' or 'arithmetic','standard' selects the arithmetic used throughout this call.
+% 'arithmetic','standard' (top-level default) or 'arithmetic','robust' selects the arithmetic for this call.
 [varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
 tfce = local_compute(dataX, dataY, varargin{:});
 end

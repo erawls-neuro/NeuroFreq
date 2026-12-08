@@ -14,7 +14,7 @@ function ys = hnf_expo_function(freqs, params, varargin)
 %       ys :    1xn array
 %           Output values for exponential function.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,1); %#ok<NASGU>
 logFreqs = args{1};

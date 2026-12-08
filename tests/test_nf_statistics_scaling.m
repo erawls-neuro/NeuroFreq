@@ -1,6 +1,7 @@
 function test_nf_statistics_scaling()
 % Unit changes should preserve observed and randomized effects and restore
 % physical-unit beta. Use paired seeds so the same null draws are compared.
+[~,arithmeticGuard] = hnf_arithmetic_scope({'arithmetic','robust'}); %#ok<ASGLU>
 rng(918);
 n = 24;
 Y = randn(n,3);

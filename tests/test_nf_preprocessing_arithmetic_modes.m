@@ -47,7 +47,7 @@ try
 catch err
     caught=strcmp(err.identifier,'nf_rmerp:NonfiniteAnalyticSignal');
 end
-assert(caught && hnf_arithmetic_enabled());
+assert(caught && ~hnf_arithmetic_enabled());
 
 % ICA reconstruction uses the host cutoff in both modes.
 matrix=[1 2 3 4; 2 4 6 8; 0 1 0 1];
@@ -59,6 +59,7 @@ assert(abs(double(a(2))-2/3)<1e-6 && isequal(b,row-mean(row,2)));
 a=nf_prepdata(row,1,0,0,0,0,'arithmetic','robust');
 b=nf_prepdata(row,1,0,0,0,0,'arithmetic','standard');
 assert(abs(double(a(2))-2/3)<1e-6 && isequal(b,row-mean(row,2)));
+assert(isequal(nf_prepdata(row,1,0,0,0,0),b));
 
 % Six Cartesian electrodes on a unit sphere, translated far from the origin.
 e.nbchan=6; e.data=randn(6,256,2); e.icachansind=1:6; e.icaweights=eye(6);
@@ -122,7 +123,7 @@ if exist('OCTAVE_VERSION','builtin')
     assert(w==1);
 end
 normal=[-4 -3 -1 0 4 5 5 6];
-assert(abs(hnf_EM(normal,'arithmetic','standard')-hnf_EM(normal))<1e-10);
+assert(abs(hnf_EM(normal,'arithmetic','standard')-hnf_EM(normal,'arithmetic','robust'))<1e-10);
 
 % A custom covariance must pass PSD validation before the following REST check.
 try
@@ -133,6 +134,6 @@ try
 catch err
     assert(strcmp(err.identifier,'nf_preprocess:UnsupportedGEDAIReference'));
 end
-assert(hnf_arithmetic_enabled());
+assert(~hnf_arithmetic_enabled());
 fprintf('PASS preprocessing arithmetic modes, conventional powers, ICA centering/rank and translated montage.\n');
 end

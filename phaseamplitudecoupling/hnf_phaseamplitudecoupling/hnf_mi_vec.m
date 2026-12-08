@@ -5,7 +5,7 @@ function mi = hnf_mi_vec(phas, weights, nbin, varargin)
 % nonfinite samples, negative weights or zero total weight yield NaN for
 % that series. A sampled bin with mean zero contributes 0*log(0) = 0.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 if ~isempty(varargin)
     [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,3,0); %#ok<NASGU>
 end

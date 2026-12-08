@@ -51,7 +51,7 @@
 % -Perhaps allow max_dist to be specified in centimeters
 
 function chan_hood = hnf_spatial_neighbors(chanlocs, max_dist, varargin)
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [args, inputCount, arithmeticGuard, robust] = hnf_arithmetic_arguments(varargin,2,1); %#ok<NASGU>
 head_radius = args{1};
