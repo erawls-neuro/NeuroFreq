@@ -181,12 +181,13 @@ end
 EEG = eeg_checkset(EEG);
 
 interpolated = false;
+interpolationExecution = struct();
 referenceRestored = false;
 orderRestored = false;
 if interpolate && ~isempty(removedIndices)
     if ~isempty(detectedArtifactIndices)
         interpolationLocations = originalLocations(~referenceRemovalMask);
-        EEG = eeg_interp(EEG, interpolationLocations, ...
+        [EEG, interpolationExecution] = hnf_eeg_interp(EEG, interpolationLocations, ...
             options.interpolationMethod);
         interpolated = true;
     end
@@ -232,6 +233,7 @@ info.interpolation.requested = logical(interpolate);
 info.interpolation.performed = interpolated;
 info.interpolation.method = char(options.interpolationMethod);
 info.interpolation.originalOrderRestored = orderRestored;
+info.interpolation.execution = interpolationExecution;
 info.labelsBefore = originalLabels;
 info.labelsAfter = {EEG.chanlocs.labels};
 

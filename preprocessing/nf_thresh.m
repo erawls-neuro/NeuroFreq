@@ -288,6 +288,7 @@ if fasterVendorInterpolationRequested
 end
 
 neuroFreqInterpolationMask = false(EEG.nbchan, originalTrials);
+interpolationExecutions = cell(1, originalTrials);
 for trialIndex = 1:originalTrials
     nativeRepairMask = repairableChannelEpoch(:, trialIndex) & ...
         ~vendorFasterInterpolationMask(:, trialIndex);
@@ -313,7 +314,7 @@ for trialIndex = 1:originalTrials
         singleEpoch.etc = struct();
     end
     singleEpoch.etc.nf_epoch_ids = originalEpochIds(trialIndex);
-    singleEpoch = eeg_interp(singleEpoch, badChannels, ...
+    [singleEpoch, interpolationExecutions{trialIndex}] = hnf_eeg_interp(singleEpoch, badChannels, ...
         char(options.interpolationMethod));
     EEG.data(:, :, trialIndex) = singleEpoch.data;
     neuroFreqInterpolationMask(badChannels, trialIndex) = true;
@@ -472,6 +473,7 @@ info.nMarkedArtifactEpochs = sum((any(badChannelEpoch, 1) | ...
 info.nLocallyRepairedEpochs = sum(any(localInterpolationMask, 1));
 info.nLocallyRepairedChannelEpochs = sum(localInterpolationMask(:));
 info.interpolationMethod = char(options.interpolationMethod);
+info.interpolationExecutions = interpolationExecutions;
 info.vendorFasterInterpolation.requested = ...
     fasterVendorInterpolationRequested;
 info.vendorFasterInterpolation.called = vendorFasterInterpolationCalled;

@@ -1,0 +1,4 @@
+function varargout = pop_iclabel(varargin)
+% POP_ICLABEL  Test-only provider double, never added to the NF source path.
+[varargout{1:nargout}]=nf_ica_rank_fixture('iclabel',varargin{:});
+end

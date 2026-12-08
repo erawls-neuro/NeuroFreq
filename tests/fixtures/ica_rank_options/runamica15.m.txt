@@ -1,0 +1,4 @@
+function varargout = runamica15(varargin)
+% RUNAMICA15  Test-only provider double, never added to the NF source path.
+[varargout{1:nargout}]=nf_ica_rank_fixture('runamica15',varargin{:});
+end

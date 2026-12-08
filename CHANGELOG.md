@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08
+
+- Added `rankDeficiency` choices `channels` and `pca` to ICA cleaning and preprocessing, with protected channel labels and explicit unsuccessful-stage reporting.
+- Replaced the version-specific QR call with blocked economy QR and added rank-verified conditional-information channel rescue.
+- Forwarded PCA dimensions to runica, Picard and AMICA and preserved rectangular subtraction residuals. Official ADJUST/MADE plus PCA now fails before processing with a named option conflict; published classifiers are not adapted or silently replaced.
+- Added integrated channel/PCA, QC, provider, path-isolation and numerical regression tests. See [ICA rank handling](docs/ica-rank-options.md).
+
 ## 2026-12-01
 
 - Added the `arithmetic` keyword across numerical entry points. Select `'robust'` or `'standard'` for one call or a complete `nf_run` pipeline. Both modes retain the selected estimator, observation rules and permutation design.

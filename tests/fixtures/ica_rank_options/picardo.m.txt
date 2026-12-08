@@ -1,0 +1,4 @@
+function varargout = picardo(varargin)
+% PICARDO  Test-only provider double, never added to the NF source path.
+[varargout{1:nargout}]=nf_ica_rank_fixture('picardo',varargin{:});
+end

@@ -1,19 +1,28 @@
 name: MATLAB numerical checks
 on:
   push:
-    branches: [main, validation/octave-arithmetic]
+    branches: [main, validation/octave-arithmetic, validation/ica-rank-options]
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   numerical-checks:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - release: R2021a
+            os: ubuntu-22.04
+          - release: R2025b
+            os: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: matlab-actions/setup-matlab@f9e43010f1ae678f7cfa0542fe2a4f60f7d1ad8d # v3
         with:
-          release: R2025b
+          release: ${{ matrix.release }}
           products: Signal_Processing_Toolbox Wavelet_Toolbox Statistics_and_Machine_Learning_Toolbox Optimization_Toolbox Parallel_Computing_Toolbox
       - uses: matlab-actions/run-command@bfa857648f4895aa98a446fe41c85e0788421ed5 # v3
         with:

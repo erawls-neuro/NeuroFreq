@@ -26,6 +26,10 @@ P = hnf_robpinv(A, 'arithmetic','standard');
 
 The [arithmetic audit](docs/arithmetic/README.md) indexes operations by file, function and position. The [arithmetic library](docs/arithmetic/library.md) documents the `hnf_rob*` contracts. The [native performance review](docs/arithmetic/native.md) includes timings, numerical checks and commands to reproduce them.
 
+## ICA rank handling
+
+Preprocessing and direct ICA calls accept `'rankDeficiency','channels'` or `'rankDeficiency','pca'`. Channel mode uses compatible economy QR and verified channel exclusions. PCA mode retains the montage and fits the accepted numerical rank. Both record the fitted dimensions, and rectangular component subtraction preserves analysis signal outside the training subspace. See the [options, recovery status and examples](docs/ica-rank-options.md).
+
 ## Install NeuroFreq in MATLAB
 
 Open the NeuroFreq folder in the MATLAB desktop and run:
