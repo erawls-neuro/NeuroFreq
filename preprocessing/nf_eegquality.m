@@ -13,8 +13,11 @@ function [quality, figureHandle] = nf_eegquality(EEG_preclean, EEG_postclean, va
 %   report       Preprocessing report. Default: recovered from FINAL or
 %                EEG_POSTCLEAN when possible.
 %   icaModel     Optional pre-subtraction EEG containing the fitted ICA
-%                weights. Rejected-component sensor backprojections are
-%                summarized as per-channel RMS microvolts.
+%                model. Component count and fitted channel count may differ.
+%                An explicitly unapplied ICA stage is recorded as unavailable
+%                with its reason, including when no model was produced.
+%                Rejected-component sensor backprojections are summarized
+%                as per-channel RMS microvolts.
 %   plot         Create the dashboard. Default: true.
 %   visible      Figure visibility, 'on' or 'off'. Default: 'on'.
 %   thresholds   Structure overriding report-derived defaults stored in
@@ -1091,27 +1094,37 @@ impact.totalRejectedToOriginalRmsPercent = [];
 impact.totalFrontalPosteriorRmsRatio = NaN;
 impact.ocularFrontalPosteriorRmsRatio = NaN;
 impact.nSamples = 0;
+impact.nChannels = 0;
+impact.nComponents = 0;
+impact.decompositionShape = '';
 impact.reconstructionEquation = ...
     'X_rejected = icawinv(:,R) * (icaweights * icasphere * X)(R,:)';
 impact.scalingNote = ...
     ['Maps are RMS microvolts of the complete rejected-component sensor ' ...
     'backprojection. They retain component activation scale and covariance.'];
 
-if isempty(icaModel)
-    impact.reason = 'No pre-subtraction ICA model was supplied.';
-    return
-end
 if isfield(report, 'steps') && isstruct(report.steps) && ...
         isfield(report.steps, 'ica') && isstruct(report.steps.ica) && ...
         isfield(report.steps.ica, 'applied') && ...
         nf_logical_scalar(report.steps.ica.applied) && ...
         ~logical(report.steps.ica.applied)
-    impact.reason = 'ICA cleaning was explicitly skipped.';
+    impact.reason = nf_get_text_field(report.steps.ica, 'reason', '');
+    if isempty(impact.reason), impact.reason = 'ICA cleaning was explicitly skipped.'; end
+    return
+end
+if isfield(report, 'ica') && isstruct(report.ica) && ...
+        ~nf_get_logical_field(report.ica, 'applied', true)
+    impact.reason = nf_get_text_field(report.ica, 'reason', '');
+    if isempty(impact.reason), impact.reason = 'ICA cleaning was explicitly skipped.'; end
     return
 end
 if isfield(report, 'ica') && isstruct(report.ica) && ...
         strcmpi(strtrim(nf_get_text_field(report.ica, 'method', '')), 'none')
     impact.reason = 'ICA cleaning method was none.';
+    return
+end
+if isempty(icaModel)
+    impact.reason = 'No pre-subtraction ICA model was supplied.';
     return
 end
 required = {'data', 'icaweights', 'icasphere', 'icawinv'};
@@ -1200,6 +1213,9 @@ impact.ocularReason = ocularReason;
 impact.rejectedComponents = rejected;
 impact.ocularRejectedComponents = ocularRejected;
 impact.nComponents = componentCount;
+impact.nChannels = numel(channelIndices);
+impact.decompositionShape = 'square';
+if componentCount ~= numel(channelIndices), impact.decompositionShape = 'rectangular'; end
 impact.nRejected = numel(rejected);
 impact.nOcularRejected = numel(ocularRejected);
 impact.nSamples = size(data, 2);
@@ -2005,6 +2021,10 @@ end
 function ica = nf_empty_ica_actions()
 ica = struct();
 ica.available = false;
+ica.applied = false;
+ica.status = '';
+ica.reason = '';
+ica.requiresReview = false;
 ica.method = '';
 ica.algorithm = '';
 ica.rank = NaN;
@@ -2026,15 +2046,25 @@ ica = nf_empty_ica_actions();
 ica.available = true;
 ica.method = nf_get_text_field(icaReport, 'method', 'unknown');
 ica.algorithm = nf_get_text_field(icaReport, 'algorithm', 'unknown');
+ica.applied = nf_get_logical_field(icaReport, 'applied', ...
+    ~strcmpi(strtrim(ica.method), 'none'));
+ica.status = nf_get_text_field(icaReport, 'status', '');
+ica.reason = nf_get_text_field(icaReport, 'reason', '');
+ica.requiresReview = nf_get_logical_field(icaReport, 'requiresReview', ...
+    strcmp(ica.status, 'not-applied-rank'));
 if strcmpi(strtrim(ica.method), 'none')
-    ica.available = false;
+    ica.applied = false;
     ica.algorithm = 'none';
-    return
 end
 if isfield(icaReport, 'rank') && isstruct(icaReport.rank)
     ica.rank = nf_get_numeric_field(icaReport.rank, 'afterRepair', NaN);
 else
     ica.rank = nf_get_numeric_field(icaReport, 'rank', NaN);
+end
+if ~ica.applied
+    ica.available = false;
+    if isempty(ica.reason), ica.reason = 'ICA cleaning was not applied.'; end
+    return
 end
 if isfield(icaReport, 'components') && isstruct(icaReport.components)
     componentReport = icaReport.components;
@@ -2530,6 +2560,11 @@ if channelActions.available && channelActions.nDetected > 0
 end
 
 icaActions = quality.actions.ica;
+if icaActions.requiresReview
+    message = icaActions.reason;
+    if isempty(message), message = 'Requested ICA cleaning was not applied; review this recording.'; end
+    alerts.items(end + 1) = nf_alert_item('ica_not_applied', message, NaN, NaN);
+end
 if icaActions.available && isfinite(icaActions.rejectedFraction)
     thresholdValue = quality.thresholds.alertRejectedComponentFraction;
     if icaActions.rejectedFraction > thresholdValue
@@ -2788,6 +2823,12 @@ if channels.prep.available
         channels.prep.removed.n, channels.prep.stillNoisy.n);
 end
 detectorText = nf_epoch_detector_ledger_text(epochs);
+icaLedgerText = sprintf('ICs: %d retained; %d rejected', ...
+    ica.nRetained, ica.nRejected);
+if ~ica.applied
+    icaLedgerText = 'ICA was not applied';
+    if ica.requiresReview, icaLedgerText = 'ICA was not applied, review required'; end
+end
 
 lines = {
     comparisonText
@@ -2810,7 +2851,7 @@ lines = {
     sprintf('ICA channel exclusions: preparation %d; rank %d', ...
         channels.categories.icaPreparation.n, ...
         channels.categories.rankDependent.n)
-    sprintf('ICs: %d retained; %d rejected', ica.nRetained, ica.nRejected)
+    icaLedgerText
     icaImpactText
     ocularSpatialText
     sprintf('epochs: %s candidate; %s retained; %s rejected', ...
@@ -2890,8 +2931,10 @@ end
 
 function nf_plot_ica(axisHandle, ica)
 if ~ica.available
+    reason = ica.reason;
+    if isempty(reason), reason = 'No ICA action report was available.'; end
     nf_plot_message(axisHandle, 'Independent components', ...
-        'No ICA action report was available.');
+        reason);
     return
 end
 

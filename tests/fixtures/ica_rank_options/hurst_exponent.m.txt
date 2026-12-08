@@ -1,0 +1,4 @@
+function varargout = hurst_exponent(varargin)
+% HURST_EXPONENT  Test-only provider double, never added to the NF source path.
+[varargout{1:nargout}]=nf_ica_rank_fixture('hurst_exponent',varargin{:});
+end

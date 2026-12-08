@@ -22,9 +22,14 @@ function [EEG, info, EEG_preRemoval] = nf_cleanic(EEG, varargin)
 % locked to zero without per-epoch baseline or mean removal. Overlapping
 % training epochs are rejected to prevent duplicate sample weighting.
 % ICA rank is checked from covariance eigenvalues using an absolute 1e-7
-% threshold. Pivoted-QR channel repair runs only when this check finds a
-% deficient training matrix, ensuring a square ICA decomposition in normal
-% use.
+% threshold. The default rankDeficiency='channels' removes a verified subset
+% of redundant channels before fitting square ICA. rankDeficiency='pca'
+% retains the physical montage and fits the measured number of components.
+% When component subtraction uses rectangular ICA, the sensor-space residual
+% outside the training subspace is preserved.
+% Official ADJUST and MADE adjusted_ADJUST require rankDeficiency='channels'.
+% Requesting either with 'pca' fails before training or dependency loading;
+% the native nfadjust and nfadjustedadjust methods remain separate options.
 %
 % Name/value inputs:
 %   behavior              NeuroFreq behavior struct array, one entry per
@@ -51,6 +56,17 @@ function [EEG, info, EEG_preRemoval] = nf_cleanic(EEG, varargin)
 %   badChannelFraction    0.20
 %   minimumTrainingEpochs 10
 %   minimumSamplesPerRankSquared 20
+%   rankDeficiency        'channels' (default) or 'pca'. Channel repair uses
+%                         economy QR and conditional-information recovery;
+%                         PCA passes the measured rank to the ICA backend.
+%                         Official 'adjust'/'adjustedadjust'/'made' methods
+%                         require 'channels' and reject 'pca' before training.
+%   rankProtectedChannels [] or channel labels/indices in the input montage.
+%                         These channels remain available to later detectors.
+%                         Explicit FASTER EOG channels are protected as well.
+%                         If no valid channel-only plan can preserve the
+%                         required channels, data are returned with
+%                         info.applied=false and status='not-applied-rank'.
 %   iclabelThresholds     [] uses dominant-class NeuroFreq behavior, or 7x2
 %   adjustReportFile      writable output path; temporary when empty
 %   adjustedReportFile    compatibility alias for adjustReportFile
@@ -111,6 +127,8 @@ addParameter(parser, 'badChannelFraction', 0.20, @nf_is_fraction);
 addParameter(parser, 'minimumTrainingEpochs', 10, @nf_is_positive_integer);
 addParameter(parser, 'minimumSamplesPerRankSquared', 20, ...
     @nf_is_positive_scalar);
+addParameter(parser, 'rankDeficiency', 'channels', @nf_is_text);
+addParameter(parser, 'rankProtectedChannels', []);
 addParameter(parser, 'iclabelThresholds', [], @nf_is_iclabel_thresholds);
 addParameter(parser, 'adjustReportFile', '', @nf_is_text_or_empty);
 addParameter(parser, 'adjustedReportFile', '', @nf_is_text_or_empty);
@@ -127,6 +145,16 @@ addParameter(parser, 'runicaStop', 1e-7, @nf_is_positive_scalar);
 addParameter(parser, 'verbose', 'off');
 parse(parser, varargin{:});
 options = parser.Results;
+options.rankDeficiency = lower(strtrim(char(options.rankDeficiency)));
+if ~ismember(options.rankDeficiency, {'channels', 'pca'})
+    error('nf_cleanic:InvalidRankDeficiency', ...
+        'rankDeficiency must be ''channels'' or ''pca''.');
+end
+requestedMethod = nf_normalize_method(method);
+% Reject unsupported combinations from their requested options, before
+% changing EEG metadata or paying for training, solver or provider startup.
+hnf_validate_ica_classifier(requestedMethod, options.rankDeficiency, 'nf_cleanic');
+method = hnf_adjust_backend(requestedMethod);
 behaviorExplicitlySupplied = ...
     ~any(strcmpi(parser.UsingDefaults, 'behavior'));
 options.trainingPower = reshape(options.trainingPower, 1, 2);
@@ -144,8 +172,6 @@ else
     EEG = nf_clear_eeg_behavior(EEG);
 end
 
-requestedMethod = nf_normalize_method(method);
-method = hnf_adjust_backend(requestedMethod);
 if strcmp(method, 'none')
     nf_validate_eeg_for_skip(EEG);
 else
@@ -195,6 +221,12 @@ fasterEogMapping = struct();
 if strcmp(method, 'faster')
     fasterEogMapping = nf_capture_faster_eog_request( ...
         EEG, options.fasterOptions.eogChannels);
+end
+rankProtectedLabels = nf_rank_protected_labels( ...
+    EEG, options.rankProtectedChannels);
+if strcmp(method, 'faster')
+    rankProtectedLabels = unique([rankProtectedLabels ...
+        fasterEogMapping.requestedLabels], 'stable');
 end
 
 if strcmp(algorithm, 'runica')
@@ -330,10 +362,6 @@ end
 
 [rankBeforeRepair, eigenvaluesBeforeRepair, rankTolerance] = ...
     nf_getrank(training);
-if rankBeforeRepair < 2
-    error('nf_cleanic:RankDeficient', ...
-        'ICA training data have rank below two.');
-end
 
 fprintf( ...
     ['[nf_cleanic]: ICA rank check: %d/%d channels using covariance ' ...
@@ -346,32 +374,82 @@ independentIndices = 1:training.nbchan;
 dependentIndices = [];
 dependentLabels = {};
 rankRepairApplied = false;
-if rankBeforeRepair < training.nbchan
-    [independentIndices, dependentIndices] = ...
-        nf_rank_repair_plan(training, rankBeforeRepair);
-    dependentLabels = {training.chanlocs(dependentIndices).labels};
-    rankRepairApplied = true;
-    fprintf( ...
-        ['[nf_cleanic]: Rank deficiency detected; removing %d dependent ' ...
-        'ICA channel(s) before decomposition.\n'], ...
-        numel(dependentIndices));
-    training = pop_select(training, 'channel', independentIndices);
-    EEG = pop_select(EEG, 'channel', independentIndices);
-    training = eeg_checkset(training);
-    EEG = eeg_checkset(EEG);
-
-    [rankAfterRepair, eigenvaluesAfterRepair] = nf_getrank(training);
-    if rankAfterRepair ~= training.nbchan
-        error('nf_cleanic:RankRepairFailed', ...
-            'ICA training data remain rank deficient after channel repair.');
+rankAfterRepair = rankBeforeRepair;
+eigenvaluesAfterRepair = eigenvaluesBeforeRepair;
+fitApplied = true;
+fitReason = '';
+rankPlan = struct('success', true, 'status', 'full-rank', ...
+    'method', 'none', 'removed', [], 'rank', rankBeforeRepair, ...
+    'eigenvalues', eigenvaluesBeforeRepair);
+[protectedPresent, protectedIndices] = ismember( ...
+    hnf_lower_labels(rankProtectedLabels), hnf_lower_labels(preRankChannelLabels));
+if rankBeforeRepair < 2
+    fitApplied = false;
+    fitReason = 'ICA training data have fewer than two independent dimensions.';
+    rankPlan.success = false;
+    rankPlan.status = 'insufficient-rank';
+elseif any(~protectedPresent)
+    fitApplied = false;
+    fitReason = sprintf('Required channel(s) %s were excluded during ICA training preparation.', ...
+        strjoin(rankProtectedLabels(~protectedPresent), ', '));
+    rankPlan.success = false;
+    rankPlan.status = 'required-channel-unavailable';
+elseif rankBeforeRepair < training.nbchan && ...
+        strcmp(options.rankDeficiency, 'channels')
+    % Resolve the complete plan in the original pre-rank montage. The helper
+    % verifies the retained samples with the same rank criterion as nf_getrank;
+    % reuse that result rather than copy and decompose the recording again.
+    [candidateIndices, rankPlan] = hnf_ica_rank_plan( ...
+        reshape(training.data, training.nbchan, []), rankBeforeRepair, ...
+        preRankChannelArtifactFraction, protectedIndices);
+    fitApplied = rankPlan.success;
+    if fitApplied
+        fitApplied = isnumeric(candidateIndices) && isvector(candidateIndices) && ...
+            isscalar(rankPlan.rank) && numel(candidateIndices) == rankPlan.rank && ...
+            rankPlan.rank >= 2 && all(isfinite(candidateIndices)) && ...
+            all(candidateIndices == fix(candidateIndices)) && ...
+            all(candidateIndices >= 1 & candidateIndices <= training.nbchan) && ...
+            numel(unique(candidateIndices)) == numel(candidateIndices);
+        if fitApplied
+            independentIndices = reshape(candidateIndices, 1, []);
+            dependentIndices = setdiff(1:training.nbchan, ...
+                independentIndices, 'stable');
+            dependentLabels = preRankChannelLabels(dependentIndices);
+            rankAfterRepair = rankPlan.rank;
+            eigenvaluesAfterRepair = rankPlan.eigenvalues;
+            rankRepairApplied = ~isempty(dependentIndices);
+            training = pop_select(training, 'channel', independentIndices);
+            EEG = pop_select(EEG, 'channel', independentIndices);
+            training = eeg_checkset(training);
+            EEG = eeg_checkset(EEG);
+            fprintf(['[nf_cleanic]: Verified rank repair removed %d ' ...
+                'channel(s); fitting %d components.\n'], ...
+                numel(dependentIndices), rankAfterRepair);
+        else
+            rankPlan.success = false;
+            rankPlan.status = 'verified-plan-contract-failed';
+        end
     end
+    if ~fitApplied
+        fitReason = ['No full-rank channel subset satisfied the measured ' ...
+            'rank criterion and required-channel constraints.'];
+    end
+elseif rankBeforeRepair < training.nbchan
+    rankPlan.status = 'pca';
+    rankPlan.method = 'ICA backend PCA';
+    rankRepairApplied = true;
+    fprintf(['[nf_cleanic]: Retaining %d physical channels and fitting ' ...
+        '%d PCA-reduced ICA components.\n'], training.nbchan, rankAfterRepair);
 else
-    rankAfterRepair = rankBeforeRepair;
-    eigenvaluesAfterRepair = eigenvaluesBeforeRepair;
     fprintf( ...
         '[nf_cleanic]: ICA data are full rank; channel rank repair skipped.\n');
 end
-if strcmp(method, 'faster')
+if ~fitApplied
+    warning('nf_cleanic:RankRepairUnavailable', ...
+        '%s The recording is retained and ICA is marked not applied.', fitReason);
+end
+options.fitRank = rankAfterRepair;
+if fitApplied && strcmp(method, 'faster')
     [options.fasterOptions.eogChannels, fasterEogMapping] = ...
         nf_remap_faster_eog_channels(EEG, fasterEogMapping);
     classifierProvenance.parameters.requestedEogChannelIndices = ...
@@ -383,8 +461,11 @@ if strcmp(method, 'faster')
 end
 
 trainingSamples = training.pnts * training.trials;
-samplesPerRankSquared = trainingSamples / (rankAfterRepair ^ 2);
-if samplesPerRankSquared < options.minimumSamplesPerRankSquared
+samplesPerRankSquared = NaN;
+if rankAfterRepair > 0
+    samplesPerRankSquared = trainingSamples / (rankAfterRepair ^ 2);
+end
+if fitApplied && samplesPerRankSquared < options.minimumSamplesPerRankSquared
     warning('nf_cleanic:InsufficientICASamples', ...
         ['ICA training retained %d samples for rank %d (%.2f x rank^2); ' ...
         'the configured minimum is %.2f x rank^2.'], ...
@@ -394,58 +475,72 @@ end
 
 training = nf_clear_ica(training);
 EEG = nf_clear_ica(EEG);
-[training, algorithmInfo] = nf_run_ica(training, algorithm, options);
-nf_validate_decomposition(training);
+if fitApplied
+    [training, algorithmInfo] = nf_run_ica(training, algorithm, options);
+    nf_validate_decomposition(training);
 
-EEG.icachansind = training.icachansind;
-EEG.icasphere = training.icasphere;
-EEG.icaweights = training.icaweights;
-EEG.icawinv = training.icawinv;
-EEG.icaact = [];
-nf_validate_decomposition(EEG);
+    EEG.icachansind = training.icachansind;
+    EEG.icasphere = training.icasphere;
+    EEG.icaweights = training.icaweights;
+    EEG.icawinv = training.icawinv;
+    EEG.icaact = [];
+    nf_validate_decomposition(EEG);
 
-componentCount = size(EEG.icaweights, 1);
+    componentCount = size(EEG.icaweights, 1);
+    training.data = [];
+    training.icaact = [];
+    if isfield(training, 'specdata')
+        training.specdata = [];
+    end
+    if isfield(training, 'specicaact')
+        training.specicaact = [];
+    end
+    if strcmp(method, 'iclabel')
+        [EEG, rejected, classification] = nf_classify_iclabel( ...
+            EEG, logical(aggressive), options.iclabelThresholds);
+    elseif strcmp(method, 'nfadjustedadjust')
+        [rejected, classification] = nf_classify_nf_adjusted_adjust( ...
+            EEG, options.adjustOptions.epochLength);
+        classifierProvenance.parameters = classification.parameters;
+    elseif strcmp(method, 'nfadjust')
+        nativeOptions = options.adjustOptions;
+        if ~isfield(nativeOptions, 'referenceChanlocs') || ...
+                isempty(nativeOptions.referenceChanlocs)
+            nativeOptions.referenceChanlocs = classifierReferenceChanlocs;
+        end
+        [rejected, classification] = nfADJUST(EEG, nativeOptions);
+        classifierProvenance.parameters = classification.parameters;
+    elseif strcmp(method, 'adjustedadjust')
+        [rejected, classification] = nf_classify_adjusted_adjust( ...
+            EEG, options.adjustOptions.epochLength, ...
+            options.adjustOptions.reportFile);
+    elseif strcmp(method, 'adjust')
+        [rejected, classification] = nf_classify_adjust( ...
+            EEG, options.adjustOptions);
+    elseif strcmp(method, 'mara')
+        [rejected, classification] = nf_classify_mara( ...
+            EEG, options.maraOptions);
+    elseif strcmp(method, 'faster')
+        [rejected, classification] = nf_classify_faster( ...
+            EEG, options.fasterOptions);
+        classification.eogChannelMapping = fasterEogMapping;
+    else
+        error('nf_cleanic:UnknownMethod', ...
+            'No classifier implementation is registered for %s.', method);
+    end
+else
+    componentCount = 0;
+    rejected = [];
+    algorithmInfo = struct('nChannels', training.nbchan, ...
+        'nSamples', training.pnts * training.trials, ...
+        'nComponents', 0, 'requestedRank', rankAfterRepair, ...
+        'pcaApplied', false, 'applied', false, 'status', 'not-applied-rank');
+    classification = struct('name', 'Not applied', ...
+        'rule', fitReason, 'dataScope', 'ICA was not applied.');
+end
 training.data = [];
 training.icaact = [];
-if isfield(training, 'specdata')
-    training.specdata = [];
-end
-if isfield(training, 'specicaact')
-    training.specicaact = [];
-end
-if strcmp(method, 'iclabel')
-    [EEG, rejected, classification] = nf_classify_iclabel( ...
-        EEG, logical(aggressive), options.iclabelThresholds);
-elseif strcmp(method, 'nfadjustedadjust')
-    [rejected, classification] = nf_classify_nf_adjusted_adjust( ...
-        EEG, options.adjustOptions.epochLength);
-    classifierProvenance.parameters = classification.parameters;
-elseif strcmp(method, 'nfadjust')
-    nativeOptions = options.adjustOptions;
-    if ~isfield(nativeOptions, 'referenceChanlocs') || ...
-            isempty(nativeOptions.referenceChanlocs)
-        nativeOptions.referenceChanlocs = classifierReferenceChanlocs;
-    end
-    [rejected, classification] = nfADJUST(EEG, nativeOptions);
-    classifierProvenance.parameters = classification.parameters;
-elseif strcmp(method, 'adjustedadjust')
-    [rejected, classification] = nf_classify_adjusted_adjust( ...
-        EEG, options.adjustOptions.epochLength, ...
-        options.adjustOptions.reportFile);
-elseif strcmp(method, 'adjust')
-    [rejected, classification] = nf_classify_adjust( ...
-        EEG, options.adjustOptions);
-elseif strcmp(method, 'mara')
-    [rejected, classification] = nf_classify_mara( ...
-        EEG, options.maraOptions);
-elseif strcmp(method, 'faster')
-    [rejected, classification] = nf_classify_faster( ...
-        EEG, options.fasterOptions);
-    classification.eogChannelMapping = fasterEogMapping;
-else
-    error('nf_cleanic:UnknownMethod', ...
-        'No classifier implementation is registered for %s.', method);
-end
+classifierProvenance.executed = fitApplied;
 classification.provenance = classifierProvenance;
 
 rejected = rejected(:)';
@@ -458,7 +553,7 @@ if any(~isfinite(rejected)) || any(rejected ~= round(rejected)) || ...
     error('nf_cleanic:InvalidClassifierOutput', ...
         'The component classifier returned invalid component indices.');
 end
-if numel(rejected) == componentCount
+if componentCount > 0 && numel(rejected) == componentCount
     error('nf_cleanic:AllComponentsRejected', ...
         'The classifier marked every independent component for removal.');
 end
@@ -472,13 +567,10 @@ end
 EEG.reject.gcompreject = false(1, componentCount);
 EEG.reject.gcompreject(rejected) = true;
 preRemovalSummary = nf_dataset_summary(EEG);
-if nargout >= 3
+if nargout >= 3 && fitApplied
     EEG_preRemoval = EEG;
 end
-if ~isempty(rejected)
-    EEG = pop_subcomp(EEG, rejected, 0);
-    EEG.icaact = [];
-end
+[EEG, subtractionInfo] = hnf_ica_subtract(EEG, rejected);
 [EEG, postCleanDecomposition] = nf_detach_ica_for_epoching(EEG);
 EEG = eeg_checkset(EEG);
 EEG = nf_restore_ica_after_epoching(EEG, postCleanDecomposition);
@@ -487,11 +579,14 @@ if behaviorInfo.present
 end
 
 info = struct();
-info.schemaVersion = '2.4.0';
+info.schemaVersion = '2.5.0';
 info.method = method;
 info.requestedMethod = requestedMethod;
 info.algorithm = algorithm;
 info.algorithmDetails = algorithmInfo;
+info.applied = fitApplied;
+if fitApplied, info.status = 'applied'; else, info.status = 'not-applied-rank'; end
+info.reason = fitReason;
 info.randomness.requestedSeed = options.randomSeed;
 if strcmp(algorithm, 'runica')
     info.randomSeed = options.randomSeed;
@@ -511,6 +606,12 @@ else
     info.randomness.deterministicInitialization = false;
     info.randomness.control = ...
         'AMICA binary initialization is plugin/version specific';
+end
+if ~fitApplied
+    info.randomSeed = [];
+    info.randomness.algorithmSeedControlled = false;
+    info.randomness.deterministicInitialization = false;
+    info.randomness.control = 'ICA was not applied.';
 end
 info.preRemovalDataset = preRemovalSummary;
 info.training.source = trainingEpochSource;
@@ -601,12 +702,16 @@ info.training.nBehaviorEntries = numel(trainingBehavior);
 info.rank.beforeRepair = rankBeforeRepair;
 info.rank.afterRepair = rankAfterRepair;
 info.rank.method = ...
-    'covariance eigenvalue count using an absolute 1e-7 threshold';
+    'minimum of SVD rank and covariance eigenvalue count above absolute 1e-7';
 info.rank.eigenvaluesBeforeRepair = eigenvaluesBeforeRepair;
 info.rank.eigenvaluesAfterRepair = eigenvaluesAfterRepair;
 info.rank.repairApplied = rankRepairApplied;
-info.rank.repairMethod = ...
-    'pivoted QR channel selection, invoked only after deficient rank';
+info.rank.requestedMode = options.rankDeficiency;
+info.rank.repairMethod = rankPlan.method;
+info.rank.plan = rankPlan;
+info.rank.protectedChannelLabels = rankProtectedLabels;
+info.rank.pcaApplied = fitApplied && strcmp(options.rankDeficiency, 'pca') && ...
+    rankAfterRepair < training.nbchan;
 info.rank.singularValues = [];
 info.rank.tolerance = rankTolerance;
 info.rank.dependentChannelIndices = dependentIndices;
@@ -630,8 +735,12 @@ end
 info.componentSubtractionDataScope = ...
     ['Full continuous post-preclean data; requested final epochs are ' ...
     'materialized after component subtraction.'];
+if ~fitApplied
+    info.componentSubtractionDataScope = 'ICA was not applied.';
+end
 info.provenance.classifier = classifierProvenance;
 removalProvenance.executed = ~isempty(rejected);
+removalProvenance.numericalOperation = subtractionInfo;
 info.provenance.removal = removalProvenance;
 info.outputChannelLabels = {EEG.chanlocs.labels};
 behaviorInfo.outputField = 'EEG.etc.behav';
@@ -659,6 +768,9 @@ historyEntry.randomness = info.randomness;
 historyEntry.trainingSource = info.training.source;
 historyEntry.trainingEpochsRetained = info.training.nRetainedEpochs;
 historyEntry.rank = info.rank.afterRepair;
+historyEntry.rankMode = options.rankDeficiency;
+historyEntry.applied = fitApplied;
+historyEntry.status = info.status;
 historyEntry.components = info.components;
 historyEntry.classifierProvenance = info.provenance.classifier;
 EEG.etc.nf_cleanic_history{end + 1} = historyEntry;
@@ -899,44 +1011,68 @@ end
 [rankValue,eigenvalues,tolerance] = hnf_ica_rank(data,true);
 end
 
-function [independentIndices, dependentIndices] = ...
-    nf_rank_repair_plan(EEG, rankValue)
-data = reshape(EEG.data, EEG.nbchan, []);
-data = double(data);
-data = hnf_ica_center(data);
-if any(~isfinite(data(:)))
-    error('nf_cleanic:NonfiniteTrainingData', ...
-        'ICA training data contain NaN or Inf values.');
-end
-if ~isnumeric(rankValue) || ~isscalar(rankValue) || ...
-        ~isfinite(rankValue) || rankValue ~= round(rankValue) || ...
-        rankValue < 2 || rankValue >= EEG.nbchan
-    error('nf_cleanic:InvalidRepairRank', ...
-        'Rank repair requires an integer rank from 2 through nbchan - 1.');
-end
-if exist('OCTAVE_VERSION','builtin')
-    % Octave returns a pivot vector for the three-output economy form.
-    [~,~,pivot] = qr(data',0);
+function labels = nf_rank_protected_labels(EEG, requested)
+% Resolve protected roles before preparation changes the input montage. Later
+% mappings use unique labels, so an original numeric index cannot drift onto
+% a different electrode after channel exclusions.
+labels = {};
+if isempty(requested), return; end
+available = {EEG.chanlocs.labels};
+if isnumeric(requested)
+    if ~isreal(requested) || ~isvector(requested) || ...
+            any(~isfinite(requested)) || any(requested ~= fix(requested)) || ...
+            any(requested < 1 | requested > EEG.nbchan) || ...
+            numel(unique(requested)) ~= numel(requested)
+        error('nf_cleanic:InvalidRankProtectedChannels', ...
+            'rankProtectedChannels indices must identify unique input channels.');
+    end
+    labels = available(reshape(requested, 1, []));
+elseif ischar(requested) || isstring(requested) || iscellstr(requested)
+    if ischar(requested), requested = {requested}; end
+    if isstring(requested), requested = cellstr(requested); end
+    [present, positions] = ismember(hnf_lower_labels(requested), ...
+        hnf_lower_labels(available));
+    if any(~present) || numel(unique(positions)) ~= numel(positions)
+        error('nf_cleanic:InvalidRankProtectedChannels', ...
+            'Protected labels must identify unique input channels.');
+    end
+    labels = available(reshape(positions, 1, []));
 else
-    [~,~,pivot] = qr(data','econ','vector');
+    error('nf_cleanic:InvalidRankProtectedChannels', ...
+        'rankProtectedChannels must contain channel labels or indices.');
 end
-independentIndices = sort(pivot(1:rankValue));
-dependentIndices = setdiff(1:EEG.nbchan, independentIndices, 'stable');
+if numel(unique(hnf_lower_labels(available))) ~= numel(available)
+    error('nf_cleanic:AmbiguousProtectedChannelLabels', ...
+        'Protected-channel mapping requires unique channel labels.');
+end
+labels = unique(labels, 'stable');
 end
 
 function [training, details] = nf_run_ica(training, algorithm, options)
+% Give every backend the same accepted component count. Channel repair
+% supplies a square full-rank montage. PCA supplies the original montage
+% plus the measured reduced rank through each backend's supported option.
 details = struct();
+details.applied = true;
 details.started = datestr(now, 30); %#ok<TNOW1,DATST>
 details.nChannels = training.nbchan;
 details.nSamples = training.pnts * training.trials;
 details.samplesPerChannelSquared = details.nSamples / (training.nbchan ^ 2);
+details.samplesPerRankSquared = details.nSamples / (options.fitRank ^ 2);
+details.requestedRank = options.fitRank;
+details.rankDeficiency = options.rankDeficiency;
+details.pcaApplied = options.fitRank < training.nbchan;
+pcaArguments = {};
+if details.pcaApplied
+    pcaArguments = {'pca', options.fitRank};
+end
 
 if strcmp(algorithm, 'runamica15')
     amicaOutputDirectory = tempname;
     amicaCleanup = onCleanup(@() nf_remove_temporary_directory(amicaOutputDirectory));
     training = pop_runamica(training, ...
         'outdir', amicaOutputDirectory, ...
-        'pcakeep', training.nbchan, ...
+        'pcakeep', options.fitRank, ...
         'maxiter', options.amicaMaxIterations, ...
         'max_threads', options.amicaThreads, ...
         'numprocs', options.amicaProcesses);
@@ -951,7 +1087,7 @@ if strcmp(algorithm, 'runamica15')
 elseif strcmp(algorithm, 'runica')
     training = hnf_runica(training, 'icatype', 'runica', ...
         'extended', 1, 'stop', options.runicaStop, 'interrupt', 'off',...
-        'verbose', options.verbose);
+        'verbose', options.verbose, pcaArguments{:});
     details.extended = 1;
     details.stop = options.runicaStop;
     details.algorithmSeedControlled = true;
@@ -963,7 +1099,7 @@ elseif strcmp(algorithm, 'picard')
         'mode', options.picardMode, ...
         'tol', options.picardTolerance, ...
         'python_defaults', false,...
-        'verbose', options.verbose);
+        'verbose', options.verbose, pcaArguments{:});
     details.entryPoint = 'EEGLAB/NF hnf_runica';
     details.implementation = 'Picard';
     details.mode = options.picardMode;
@@ -977,10 +1113,6 @@ elseif strcmp(algorithm, 'picard')
     details.tolerance = options.picardTolerance;
     details.pythonDefaults = false;
     details.initialization = 'identity';
-    details.pcaApplied = false;
-    details.rankHandling = ...
-        ['No Picard PCA reduction; nf_cleanic supplied the full-rank ' ...
-        'channel montage after covariance/QR rank repair'];
     details.algorithmSeedControlled = false;
     details.randomSeed = [];
     details.seedControl = ...
@@ -991,6 +1123,17 @@ else
         'algorithm must be ''runamica15'', ''runica'', or ''picard''.');
 end
 training = nf_finalize_decomposition(training);
+details.nComponents = size(training.icaweights, 1);
+if details.nComponents ~= options.fitRank
+    error('nf_cleanic:ICARankMismatch', ...
+        'ICA returned %d components after NF requested the measured rank %d.', ...
+        details.nComponents, options.fitRank);
+end
+if details.pcaApplied
+    details.rankHandling = 'Explicit measured-rank PCA before ICA';
+else
+    details.rankHandling = 'Verified full-rank physical channel montage';
+end
 details.finished = datestr(now, 30); %#ok<TNOW1,DATST>
 end
 
@@ -1034,12 +1177,8 @@ classification.rejectedByWinningClass = nf_class_counts( ...
 end
 
 function [rejected, classification] = nf_classify_adjust(EEG, options)
-if size(EEG.icaweights, 1) ~= size(EEG.icaweights, 2) || ...
-        size(EEG.icaweights, 1) ~= EEG.nbchan
-    warning('nf_cleanic:AdjustRequiresSquareICA', ...
-        'ADJUST usually requires a square full-channel ICA decomposition.');
-end
-
+% Execute the installed ADJUST provider unchanged. The public option gate
+% requires the channel rank policy before any training or fitting occurs.
 classifierEEG = nf_prepare_adjust_eeg( ...
     EEG, options.epochLength, 'nf_adjust_training', 'nf_adjust');
 [reportFile, temporaryReport, reportCleanup] = ...
@@ -1253,11 +1392,8 @@ end
 
 function [rejected, classification] = nf_classify_adjusted_adjust( ...
     EEG, epochLength, requestedReportFile)
-if size(EEG.icaweights, 1) ~= size(EEG.icaweights, 2) || ...
-        size(EEG.icaweights, 1) ~= EEG.nbchan
-    warning('nf_cleanic:AdjustedAdjustRequiresSquareICA', ...
-        'adjusted_ADJUST usually requires a square full-channel ICA decomposition.');
-end
+% Execute released MADE adjusted_ADJUST unchanged. Rectangular ICA requests
+% are rejected by the public option gate rather than adapting vendor code.
 zoneCoverage = nf_adjusted_adjust_zone_coverage(EEG.chanlocs);
 
 classifierEEG = nf_clear_eeg_behavior(EEG);
@@ -1631,7 +1767,10 @@ function [EEG, info, EEG_preRemoval] = nf_skip_ica( ...
         EEG, method, behaviorInfo)
 EEG_preRemoval = EEG;
 info = struct();
-info.schemaVersion = '2.4.0';
+info.schemaVersion = '2.5.0';
+info.applied = false;
+info.status = 'not-requested';
+info.reason = 'ICA was not requested.';
 info.method = method;
 info.algorithm = 'none';
 info.algorithmDetails = struct();

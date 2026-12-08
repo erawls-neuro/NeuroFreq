@@ -1,0 +1,4 @@
+function varargout = component_properties(varargin)
+% COMPONENT_PROPERTIES  Test-only provider double, never added to the NF source path.
+[varargout{1:nargout}]=nf_ica_rank_fixture('componentproperties',varargin{:});
+end

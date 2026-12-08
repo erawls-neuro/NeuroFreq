@@ -1,0 +1,134 @@
+function varargout = nf_ica_rank_fixture(action,varargin)
+% NF_ICA_RANK_FIXTURE  Controlled external-provider doubles for orchestration tests.
+% These providers deliberately do no filtering, artifact estimation or ICA
+% optimization. The training copy and an orthonormal decomposition are known
+% exactly, so the public NF adapter can be checked independently of a solver.
+% Tests copy this folder to a temporary path and remove it afterward.
+global NF_ICA_RANK_TEST
+switch action
+    case 'filter'
+        EEG=varargin{1};
+        if ~isempty(NF_ICA_RANK_TEST.trainingData)
+            assert(isequal(size(EEG.data),size(NF_ICA_RANK_TEST.trainingData)));
+            EEG.data=cast(NF_ICA_RANK_TEST.trainingData,class(EEG.data));
+        end
+        varargout={EEG};
+    case 'check'
+        EEG=varargin{1};
+        if ~isfield(EEG,'reject'), EEG.reject=struct(); end
+        if ~isfield(EEG,'etc'), EEG.etc=struct(); end
+        varargout={EEG};
+    case 'locations'
+        varargout={varargin{1}};
+    case 'epochs'
+        EEG=varargin{1}; args=varargin(2:end); limits=argument(args,'limits',[0 1]);
+        samples=round((limits(2)-limits(1))*EEG.srate);
+        count=floor(numel(EEG.data)/EEG.nbchan/samples);
+        assert(count>=1,'Synthetic recording does not contain one requested epoch.');
+        EEG.data=reshape(EEG.data(:,1:samples*count),EEG.nbchan,samples,count);
+        EEG.pnts=samples; EEG.trials=count; EEG.xmin=limits(1);
+        EEG.xmax=limits(1)+(samples-1)/EEG.srate;
+        EEG.epoch=repmat(struct('event',[]),1,count);
+        EEG.reject=struct(); varargout={EEG};
+    case 'voltage'
+        EEG=varargin{1}; flags=false(EEG.nbchan,EEG.trials);
+        for k=1:numel(NF_ICA_RANK_TEST.preparationBadLabels)
+            hit=strcmp({EEG.chanlocs.labels},NF_ICA_RANK_TEST.preparationBadLabels{k});
+            flags(hit,:)=true;
+        end
+        EEG.reject.rejthreshE=flags; EEG.reject.rejthresh=any(flags,1);
+        varargout={EEG};
+    case 'spectrum'
+        EEG=varargin{1}; EEG.reject.rejfreqE=false(EEG.nbchan,EEG.trials);
+        EEG.reject.rejfreq=false(1,EEG.trials); varargout={EEG};
+    case 'rejectepochs'
+        EEG=varargin{1}; retain=~logical(varargin{2});
+        EEG.data=EEG.data(:,:,retain); EEG.trials=sum(retain);
+        if isfield(EEG,'epoch'), EEG.epoch=EEG.epoch(retain); end
+        for name=fieldnames(EEG.reject).'
+            value=EEG.reject.(name{1});
+            if size(value,2)==numel(retain), EEG.reject.(name{1})=value(:,retain); end
+        end
+        varargout={EEG};
+    case 'select'
+        EEG=varargin{1}; args=varargin(2:end); old=EEG.nbchan;
+        keep=argument(args,'channel',[]);
+        if isempty(keep), keep=setdiff(1:old,argument(args,'nochannel',[]),'stable'); end
+        EEG.data=EEG.data(keep,:,:); EEG.chanlocs=EEG.chanlocs(keep); EEG.nbchan=numel(keep);
+        if isfield(EEG,'reject')
+            for name=fieldnames(EEG.reject).'
+                value=EEG.reject.(name{1});
+                if size(value,1)==old, EEG.reject.(name{1})=value(keep,:); end
+            end
+        end
+        varargout={EEG};
+    case {'runica','amica'}
+        EEG=varargin{1}; args=varargin(2:end);
+        if strcmp(action,'amica')
+            rankValue=argument(args,'pcakeep',EEG.nbchan); algorithm='runamica15';
+            outdir=argument(args,'outdir','');
+            if ~isempty(outdir), mkdir(outdir); end
+        else
+            rankValue=argument(args,'pca',EEG.nbchan);
+            algorithm=argument(args,'icatype','runica'); outdir='';
+        end
+        data=double(reshape(EEG.data,EEG.nbchan,[]));
+        data=data-mean(data,2);
+        [basis,values]=eig(data*data.'); [~,order]=sort(diag(values),'descend');
+        basis=basis(:,order(1:rankValue));
+        % Fix signs for stable known-answer tests on all supported interpreters.
+        for k=1:size(basis,2)
+            [~,largest]=max(abs(basis(:,k)));
+            if basis(largest,k)<0, basis(:,k)=-basis(:,k); end
+        end
+        EEG.icaweights=eye(rankValue); EEG.icasphere=basis.';
+        EEG.icawinv=basis; EEG.icachansind=1:EEG.nbchan; EEG.icaact=[];
+        call=struct('algorithm',algorithm,'arguments',{args},'rank',rankValue, ...
+            'nChannels',EEG.nbchan,'trainingData',data,'outdir',outdir);
+        NF_ICA_RANK_TEST.fitCalls{end+1}=call;
+        varargout={EEG};
+    case 'iclabel'
+        EEG=varargin{1}; n=size(EEG.icaweights,1);
+        probabilities=zeros(n,7); probabilities(:,1)=1;
+        rejected=NF_ICA_RANK_TEST.reject;
+        assert(all(rejected<=n)); probabilities(rejected,:)=0; probabilities(rejected,2)=1;
+        EEG.etc.ic_classification.ICLabel.classifications=probabilities;
+        EEG.etc.ic_classification.ICLabel.classes= ...
+            {'Brain','Muscle','Eye','Heart','Line Noise','Channel Noise','Other'};
+        varargout={EEG};
+    case 'subcomp'
+        EEG=varargin{1}; rejected=varargin{2}; n=size(EEG.icaweights,1);
+        keep=setdiff(1:n,rejected,'stable'); W=EEG.icaweights*EEG.icasphere;
+        X=double(reshape(EEG.data(EEG.icachansind,:,:),numel(EEG.icachansind),[]));
+        projection=EEG.icawinv(:,keep)*(W(keep,:)*X);
+        shape=size(EEG.data(EEG.icachansind,:,:));
+        EEG.data(EEG.icachansind,:,:)=reshape(cast(projection,class(EEG.data)),shape);
+        EEG.icaweights=EEG.icaweights(keep,:); EEG.icawinv=EEG.icawinv(:,keep); EEG.icaact=[];
+        EEG.reject.gcompreject=false(1,numel(keep));
+        NF_ICA_RANK_TEST.subtractionCalls=NF_ICA_RANK_TEST.subtractionCalls+1;
+        varargout={EEG};
+    case 'componentproperties'
+        EEG=varargin{1}; n=size(EEG.icaweights,1);
+        properties=repmat((1:n)',1,5);
+        NF_ICA_RANK_TEST.lastEogChannels=varargin{2};
+        NF_ICA_RANK_TEST.lastPropertyCount=n;
+        varargout={properties};
+    case 'minz'
+        n=size(varargin{1},1); flags=false(1,n); flags(NF_ICA_RANK_TEST.reject)=true;
+        varargout={flags};
+    otherwise
+        % Picard and FASTER companion files are present only to satisfy the
+        % external interface preflight. The controlled fit/classifier above
+        % intentionally never executes them.
+        error('test_nf_ica_rank_options:UnexpectedProviderCall', ...
+            'Unexpected fixture provider call %s.',action);
+end
+end
+
+function value=argument(args,name,fallback)
+% Extract one ordinary name/value item from the external-provider call.
+value=fallback;
+for k=1:2:numel(args)
+    if ischar(args{k}) && strcmpi(args{k},name), value=args{k+1}; return; end
+end
+end

@@ -69,6 +69,13 @@ function [EEG, report, quality, figureHandle] = nf_preprocess(EEG, varargin)
 %                          nfadjustedadjust, nfadjust, adjustedadjust,
 %                          adjust, mara, faster, or none
 %   icaAlgorithm           'runica' (default), 'picard', or 'runamica15'
+%   rankDeficiency         'channels' removes dependent channels for a square
+%                          fit; 'pca' keeps the montage and fits its rank
+%                          Official ADJUST/MADE classifiers require channels;
+%                          incompatible PCA requests fail before processing.
+%   rankProtectedChannels  labels or selected raw-input channel indices that
+%                          rank repair must retain. Explicit epoch-detector
+%                          channel selections are protected automatically.
 %   randomSeed             1; Picard uses deterministic identity
 %                          initialization and does not consume this seed
 %   minimumSamplesPerRankSquared 20 for production ICA sufficiency
@@ -181,6 +188,8 @@ addParameter(parser, 'prepPipelineOptions', struct(), @nf_is_scalar_struct);
 addParameter(parser, 'happeerPrecleanOptions', struct(), @nf_is_scalar_struct);
 addParameter(parser, 'icaMethod', '', @nf_is_text);
 addParameter(parser, 'icaAlgorithm', 'runica', @nf_is_text);
+addParameter(parser, 'rankDeficiency', 'channels', @nf_is_text);
+addParameter(parser, 'rankProtectedChannels', [], @nf_is_channel_specification);
 addParameter(parser, 'aggressiveICA', false, @nf_is_logical_scalar);
 addParameter(parser, 'randomSeed', 1, @nf_is_nonnegative_integer);
 addParameter(parser, 'iclabelThresholds', [], @nf_is_iclabel_thresholds);
@@ -257,8 +266,15 @@ options.preset = nf_normalize_preset(options.preset);
 options.channelMethod = nf_normalize_channel_method(options.channelMethod);
 options.precleanMethod = nf_normalize_preclean_method(options.precleanMethod);
 options.icaAlgorithm = lower(char(options.icaAlgorithm));
+options.rankDeficiency = lower(strtrim(char(options.rankDeficiency)));
+if ~ismember(options.rankDeficiency, {'channels', 'pca'})
+    error('nf_preprocess:InvalidRankDeficiency', ...
+        'rankDeficiency must be ''channels'' or ''pca''.');
+end
 options.picardMode = lower(char(options.picardMode));
 options.requestedIcaMethod = nf_resolve_ica_method(options.preset, options.icaMethod);
+hnf_validate_ica_classifier(options.requestedIcaMethod, ...
+    options.rankDeficiency, 'nf_preprocess');
 options.icaMethod = hnf_adjust_backend(options.requestedIcaMethod,false);
 options.epochStageRequested = nf_normalize_epoch_stage(options.epochStage);
 [options.epochStage, options.epochStageResolution] = ...
@@ -340,6 +356,7 @@ try
     report.epochs.timing = options.epochStageResolution;
     report.provenance = struct();
     report.quality = struct('computed', false, 'plotted', false, 'error', '');
+    report.requiresReview = false;
     report.quality.earlierStage = ...
         'selected raw input before filtering and artifact correction';
     if strcmp(options.icaMethod, 'none')
@@ -584,6 +601,11 @@ try
         originalMontage, EEG.chanlocs);
     report.channels.fasterICAOptionRemapping = ...
         fasterIcaOptionRemapping;
+    % Resolve numeric requests against the input montage before rank repair.
+    % Detector settings are remapped again after ICA using these same labels.
+    [rankProtectedLabels, rankProtection] = hnf_ica_protected_channels( ...
+        options, originalMontage, EEG.chanlocs);
+    report.channels.icaRankProtection = rankProtection;
     if strcmp(options.epochStage, 'beforeica')
         icaTrainingEvents = options.eventValidation.popEpochEvents;
         icaTrainingEpochLimits = options.epochLimits;
@@ -600,6 +622,8 @@ try
         {options.aggressiveICA}, ...
         cleanicBehaviorArguments(:)', ...
         {'algorithm'}, {options.icaAlgorithm}, ...
+        {'rankDeficiency'}, {options.rankDeficiency}, ...
+        {'rankProtectedChannels'}, {rankProtectedLabels}, ...
         {'randomSeed'}, {options.randomSeed}, ...
         {'trainingHighpass'}, {options.icaTrainingHighpass}, ...
         {'trainingEpochLength'}, {options.icaTrainingEpochLength}, ...
@@ -656,7 +680,26 @@ try
         EEG_postclean = [];
     end
     report.ica = icaInfo;
-    report.steps.ica.applied = ~strcmp(options.icaMethod, 'none');
+    icaApplied = ~strcmp(options.icaMethod, 'none');
+    if isfield(icaInfo, 'applied')
+        icaApplied = logical(icaInfo.applied);
+    end
+    report.steps.ica.applied = icaApplied;
+    report.steps.ica.status = 'not-applied';
+    if icaApplied, report.steps.ica.status = 'applied'; end
+    report.steps.ica.reason = '';
+    if isfield(icaInfo, 'status'), report.steps.ica.status = icaInfo.status; end
+    if isfield(icaInfo, 'reason'), report.steps.ica.reason = icaInfo.reason; end
+    report.steps.ica.rankDeficiency = options.rankDeficiency;
+    if ~icaApplied && ~strcmp(options.icaMethod, 'none')
+        report.requiresReview = true;
+        report.quality.laterStage = ...
+            'post-precleaning data before final epoch cleaning; requested ICA was not applied';
+        report.quality.comparisonScope = ...
+            ['The dashboard spans filtering, bad-channel handling and ' ...
+            'precleaning. The report records why ICA was not applied. ' ...
+            'Final epoch actions are reported separately.'];
+    end
     report.steps.ica.method = options.icaMethod;
     report.steps.ica.algorithm = icaInfo.algorithm;
     report.steps.ica.epochStage = options.epochStage;
@@ -703,7 +746,7 @@ try
         epochInfo.icaTrainingRetainedEventIndices = [];
     end
     epochInfo.icaTrainingEpochStage = options.epochStage;
-    if strcmp(icaInfo.algorithm, 'none')
+    if ~icaApplied
         epochInfo.finalMaterializationStage = ...
             ['after filtering and precleaning; ICA fitting and subtraction ' ...
             'were skipped'];
@@ -3227,7 +3270,8 @@ mapping.source = 'selected raw-input montage';
 mapping.target = 'post-ICA working montage';
 mapping.policy = ...
     ['Explicit numeric channel fields are resolved to raw-input labels and ' ...
-    'then remapped. A requested channel removed upstream is an error.'];
+    'then remapped. Required channels must remain available. Ignored ' ...
+    'channels already removed upstream have no remaining detector entry.'];
 mapping.entries = {};
 optionNames = { ...
     'amplitudeOptions', ...
@@ -3272,7 +3316,7 @@ for optionIndex = 1:numel(optionNames)
         requestedLabels = sourceLabels(requested);
         [present, remapped] = ismember( ...
             hnf_lower_labels(requestedLabels), hnf_lower_labels(targetLabels));
-        if any(~present)
+        if any(~present) && ~strcmp(fieldName, 'ignoredChannels')
             missingLabels = strjoin(cellstr(requestedLabels(~present)), ', ');
             error('nf_preprocess:EpochChannelUnavailable', ...
                 ['%s.%s requested channel(s) removed before epoch ' ...
@@ -3280,13 +3324,16 @@ for optionIndex = 1:numel(optionNames)
                 'remove those channels from the detector selection.'], ...
                 optionName, fieldName, missingLabels);
         end
-        settings.(fieldName) = reshape(remapped, 1, []);
+        % An ignored channel already removed upstream has no remaining
+        % detector entry. Keep that omission explicit in the remapping log.
+        settings.(fieldName) = reshape(remapped(present), 1, []);
         entry = struct();
         entry.option = optionName;
         entry.field = fieldName;
         entry.requestedIndices = requested;
         entry.requestedLabels = cellstr(requestedLabels);
-        entry.resolvedIndices = reshape(remapped, 1, []);
+        entry.resolvedIndices = reshape(remapped(present), 1, []);
+        entry.unavailableLabels = cellstr(requestedLabels(~present));
         mapping.entries{end + 1} = entry;
     end
     options.(optionName) = settings;
@@ -3434,11 +3481,12 @@ info.referenceLabel = referenceLabel;
 info.referenceRestored = false;
 info.interpolationMethod = char(options.interpolationMethod);
 info.interpolated = false;
+info.interpolationExecution = struct();
 info.rereferenced = false;
 
 if options.globalInterpolation && ~isempty(missingLabels)
     interpolationMontage = originalMontage(~referenceMask);
-    EEG = eeg_interp(EEG, interpolationMontage, ...
+    [EEG, info.interpolationExecution] = hnf_eeg_interp(EEG, interpolationMontage, ...
         char(options.interpolationMethod));
     EEG = eeg_checkset(EEG);
     info.interpolated = true;

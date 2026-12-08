@@ -1,0 +1,4 @@
+function varargout = eeg_regepochs(varargin)
+% EEG_REGEPOCHS  Test-only provider double, never added to the NF source path.
+[varargout{1:nargout}]=nf_ica_rank_fixture('epochs',varargin{:});
+end
