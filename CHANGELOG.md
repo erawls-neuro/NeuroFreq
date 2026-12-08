@@ -6,6 +6,9 @@
 - Replaced the version-specific QR call with blocked economy QR and added rank-verified conditional-information channel rescue.
 - Forwarded PCA dimensions to runica, Picard and AMICA and preserved rectangular subtraction residuals. Official ADJUST/MADE plus PCA now fails before processing with a named option conflict; published classifiers are not adapted or silently replaced.
 - Added integrated channel/PCA, QC, provider, path-isolation and numerical regression tests. See [ICA rank handling](docs/ica-rank-options.md).
+- Corrected installer verification of empty and multi-block Git blobs in MATLAB. The MATLAB regression runner now reports each failing test in a single run. Viewer checks use temporary copies of private sources, and the parallel regression requests the process-pool profile available in R2021a.
+- Corrected the robust two-sided normal quantile for positive subnormal probabilities. Regression tests include independently calculated quantiles down to the smallest positive double.
+- CI runs the real two-worker regression on R2025b. R2021a runs the ICA and other numerical checks. Its hosted batch license cannot start process workers. To exercise that additional test on a regular R2021a license with Parallel Computing Toolbox, run `nf_run(@test_nf_parallel_statistics_modes)` with the `tests` directory on the path.
 
 ## 2026-12-01
 

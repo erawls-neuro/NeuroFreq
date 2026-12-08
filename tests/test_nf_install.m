@@ -75,6 +75,18 @@ assert(strcmp(fileread(fullfile(root,'personal.m')), 'my local edit'));
 % A valid archive keeps both the user's modified tree and an older backup.
 delete(archive);
 writeText(fullfile(release,'nf_install.m'), {'function nf_install','end'});
+% Include an empty Git blob and one complete hash block plus a final byte.
+% The known hashes catch omitted tails and special handling of empty files.
+emptyEntry = entry;
+emptyEntry.path = 'empty.txt';
+emptyEntry.sha = 'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391';
+largeEntry = entry;
+largeEntry.path = 'two-blocks.txt';
+largeEntry.sha = '0454f6aa54bba24ec177f0450eb1a846f289cc4b';
+writeText(fullfile(release,emptyEntry.path),'');
+writeText(fullfile(release,largeEntry.path),[repmat('x',1,1024*1024) 'y']);
+tree.tree = [entry emptyEntry largeEntry];
+save(fullfile(work,'state.mat'), 'tree', 'head', 'archive', 'answer');
 zip(archive, {'release'}, work);
 mkdir([root '_deprecated']);
 writeText(fullfile([root '_deprecated'],'old.txt'), 'previous backup');

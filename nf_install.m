@@ -327,15 +327,26 @@ function sha = nf_repo_sha(filename)
 if fid < 0, error('NeuroFreq:Read','%s: %s',filename,message); end
 cleanup = onCleanup(@() fclose(fid)); %#ok<NASGU>
 digest = javaMethod('getInstance','java.security.MessageDigest','SHA-1');
-header = [sprintf('blob %d',javaObject('java.io.File',filename).length()) char(0)];
+file = javaObject('java.io.File',filename);
+lengthBytes = double(file.length());
+header = [sprintf('blob %d',lengthBytes) char(0)];
 digest.update(typecast(uint8(header),'int8'));
-while true
-    bytes = fread(fid,1024*1024,'*uint8');
-    if isempty(bytes), break; end
+% Read exactly the byte count used in the Git header. Reading beyond it
+% makes MATLAB report normal end-of-file through ferror, even on intact files.
+remaining = lengthBytes;
+while remaining > 0
+    requested = min(1024*1024,remaining);
+    [bytes,count] = fread(fid,requested,'*uint8');
+    if count ~= requested
+        error('NeuroFreq:Read','Short read while verifying %s (%d of %d bytes).', ...
+            filename,lengthBytes-remaining+count,lengthBytes);
+    end
     digest.update(typecast(bytes,'int8'));
+    remaining = remaining-count;
 end
-[message,number] = ferror(fid);
-if number ~= 0, error('NeuroFreq:Read','%s: %s',filename,message); end
+if double(file.length()) ~= lengthBytes
+    error('NeuroFreq:Read','File length changed while verifying %s.',filename);
+end
 sha = lower(reshape(dec2hex(typecast(digest.digest(),'uint8'),2).',1,[]));
 end
 

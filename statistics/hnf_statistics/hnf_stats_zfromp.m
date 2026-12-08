@@ -10,11 +10,13 @@ if useRobust
     if any(tail(:))
         x = z(tail);
         logP = log(p(tail));
-        failed = ~isfinite(x);
-        x(failed) = sqrt(-2*logP(failed));
-        % A single correction suffices for a finite erfcinv approximation;
-        % the asymptotic start needs three at the last subnormal values.
-        for k = 1:(1+2*any(failed(:)))
+        % At subnormal probabilities ERFCINV can return a finite but
+        % inaccurate seed. Start those quantiles directly from log(p).
+        restart = p(tail) < realmin(class(p)) | ~isfinite(x);
+        x(restart) = sqrt(-2*logP(restart));
+        % Three Newton steps recover double precision from the asymptotic
+        % seed at subnormal p; ordinary small tails need one refinement.
+        for k = 1:(1+2*any(restart(:)))
             scaled = erfcx(x/sqrt(2));
             x = x + (log(scaled)-x.^2/2-logP).*scaled*sqrt(pi/2);
         end

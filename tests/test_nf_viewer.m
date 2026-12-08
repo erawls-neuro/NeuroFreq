@@ -4,7 +4,8 @@ function test_nf_viewer()
 root = fileparts(fileparts(mfilename('fullpath')));
 original = path;
 restore = onCleanup(@() path(original)); %#ok<NASGU>
-addpath(root,fullfile(root,'private'));
+addpath(root);
+viewerHelpers = nf_test_viewer_helpers(root);
 TF.freqs = [4 2];
 TF.times = [-.1 0 .1];
 TF.Fs = 10;
@@ -65,6 +66,7 @@ for robust = [false true]
     assert(abs(z(1,1)-expected)<1e-12);
 end
 
+clear viewerHelpers
 % The editable representation and the runtime XML both have to change when
 % a callback is edited. Otherwise opening and saving the app reverts the fix.
 temp = tempname;
@@ -85,7 +87,6 @@ end
 
 if ~exist('OCTAVE_VERSION','builtin') && usejava('desktop')
     % Only the public root is needed during and after construction.
-    rmpath(fullfile(root,'private'));
     TF = rmfield(TF,{'tstat','p_vals','fixedNames','primary_measure'});
     before = path;
     app = nf_run('nf_viewerapp',TF,'power','arithmetic','standard');

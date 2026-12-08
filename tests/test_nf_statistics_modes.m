@@ -50,6 +50,10 @@ lastP = realmin*eps;
 lastZ = hnf_stats_zfromp(lastP,'arithmetic','robust');
 % The log survival equation remains testable when p/2 rounds to zero.
 assert(abs(log(erfcx(lastZ/sqrt(2)))-lastZ^2/2-log(lastP)) < 2e-12);
+% Independent high-precision roots of erfc(z/sqrt(2)) = 2^e, for
+% e = -1074, -1073 and -1050. Exercise several subnormals in one call.
+subZ = hnf_stats_zfromp([lastP,2*lastP,2^-1050],'arithmetic','robust');
+assert(max(abs(subZ - [38.485408335567342,38.467405617144346,38.050995558843040])) < 2e-13);
 tiny = [-3;-.5;1;2.5;4;7]*1e-220;
 signs = ones(size(tiny));
 ordinary = mean(tiny)/(std(tiny)/sqrt(numel(tiny)));

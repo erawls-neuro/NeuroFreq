@@ -8,7 +8,8 @@ if exist('OCTAVE_VERSION','builtin') || isempty(ver('parallel')) || ...
 end
 pool = gcp('nocreate');
 if isempty(pool)
-    pool = parpool('Processes',2);
+    % The local process profile also exists in releases before R2022b.
+    pool = parpool('local',2);
     closeOwnedPool = onCleanup(@() delete(pool)); %#ok<NASGU>
 end
 exercise_workers(pool);

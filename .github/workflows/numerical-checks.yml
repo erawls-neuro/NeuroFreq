@@ -26,13 +26,6 @@ jobs:
           products: Signal_Processing_Toolbox Wavelet_Toolbox Statistics_and_Machine_Learning_Toolbox Optimization_Toolbox Parallel_Computing_Toolbox
       - uses: matlab-actions/run-command@bfa857648f4895aa98a446fe41c85e0788421ed5 # v3
         with:
-          command: >-
-            addpath(fullfile(pwd,'tests'));
-            cases = dir(fullfile(pwd,'tests','test_*.m'));
-            for k = 1:numel(cases),
-            [~,name] = fileparts(cases(k).name);
-            if strcmp(name,'test_nf_octave_preprocessing'), continue, end,
-            if strcmp(name,'test_nf_install'), test_nf_install();
-            elseif strcmp(name,'test_nf_statistics_modes'), nf_run(str2func(name),true);
-            else, nf_run(str2func(name)); end,
-            end
+          # MathWorks batch licensing supports process pools from R2023a.
+          # https://www.mathworks.com/matlabcentral/answers/2172966#answer_1557589
+          command: addpath(fullfile(pwd,'tests')); run_nf_matlab_checks(~verLessThan('matlab','9.14'))
