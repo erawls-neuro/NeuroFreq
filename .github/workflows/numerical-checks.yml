@@ -26,4 +26,6 @@ jobs:
           products: Signal_Processing_Toolbox Wavelet_Toolbox Statistics_and_Machine_Learning_Toolbox Optimization_Toolbox Parallel_Computing_Toolbox
       - uses: matlab-actions/run-command@bfa857648f4895aa98a446fe41c85e0788421ed5 # v3
         with:
-          command: addpath(fullfile(pwd,'tests')); run_nf_matlab_checks
+          # MathWorks batch licensing supports process pools from R2023a.
+          # https://www.mathworks.com/matlabcentral/answers/2172966#answer_1557589
+          command: addpath(fullfile(pwd,'tests')); run_nf_matlab_checks(~verLessThan('matlab','9.14'))
