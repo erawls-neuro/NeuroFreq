@@ -28,7 +28,7 @@ function tfRes = nf_cwt(data, Fs, varargin)
 % 3) verbose: print verbose output? 0 or 1, defaults to 0
 %
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,1); %#ok<NASGU>
 verbose = args{1};

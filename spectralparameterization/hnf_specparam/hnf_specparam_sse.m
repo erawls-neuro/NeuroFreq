@@ -1,7 +1,7 @@
 function loss = hnf_specparam_sse(residual, differences, weight, varargin)
 % Weighted sum of squared real residuals and optional center/height penalties.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 if ~isempty(varargin)
     [~,~,guard] = hnf_arithmetic_arguments(varargin,3,0); %#ok<NASGU>
 end

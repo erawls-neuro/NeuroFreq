@@ -49,7 +49,7 @@ function tfce = nf_lme_TFCE(dataX, designTab, varargin)
 % -----------------------------
 % Defaults
 % -----------------------------
-% 'arithmetic','robust' or 'arithmetic','standard' selects the arithmetic used throughout this call.
+% 'arithmetic','standard' (top-level default) or 'arithmetic','robust' selects the arithmetic for this call.
 [varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
 randomSlopes = [];
 fitMethod = 'REML';

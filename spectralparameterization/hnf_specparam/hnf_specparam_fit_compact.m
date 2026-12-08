@@ -10,7 +10,7 @@ function [apFit, periodicFit, apData, periodicData, rSquare, mae, apParms, peakP
 % Set the optional fifth input to false when goodness-of-fit metrics will be
 % discarded. All fitted signals and parameters remain unchanged.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,3,2); %#ok<NASGU>
 [frequencyCache, computeMetrics] = args{:};

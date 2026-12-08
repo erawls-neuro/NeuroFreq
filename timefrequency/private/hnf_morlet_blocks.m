@@ -3,7 +3,7 @@ function [power,phase] = hnf_morlet_blocks(data, frequencies, cycles, lag, half,
 % A full trial and the symmetric Morlet kernel always share the same FFT size.
 % The CPU mode runs the same blocked algebra for reference checks.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 if ~isempty(varargin)
     [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,8,0); %#ok<NASGU>
 end

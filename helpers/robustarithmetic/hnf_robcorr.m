@@ -1,6 +1,6 @@
 function [r, info] = hnf_robcorr(x, varargin)
 % HNF_ROBCORR  Pearson or marginally winsorized correlation without cov overflow.
-%   'arithmetic','standard' divides the unscaled covariance by the outer product of SDs.
+%   'arithmetic','standard' (top-level default) divides the unscaled covariance by the outer product of SDs.
 %   R = HNF_ROBCORR(X,OPTS); rows=observations, columns=variables.
 %   Dense CPU real/complex single/double; complex classical uses X'*X.
 %   opts.method='classical' (default) or 'winsor' (real X only), trim=.1.
@@ -9,7 +9,7 @@ function [r, info] = hnf_robcorr(x, varargin)
 %   opts.constant='nan' (default), 'zero', 'error' for zero-variance columns.
 %     'zero' makes every entry touching a constant column zero, including
 %     its diagonal. All-missing/empty input remains undefined (NaN).
-%   Correlation is computed from scaled centered observations directly, so
+%   Robust mode computes correlation from scaled centered observations, so
 %   it stays usable when covariance or original-unit SD would overflow.
 %   No pairwise missingness, significance testing, or hidden ridge.
 [positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,1,1); %#ok<ASGLU>

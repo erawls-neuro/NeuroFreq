@@ -53,7 +53,7 @@ function [EEG, rejected, info] = nf_thresh(EEG, varargin)
 % NeuroFreq behavior in EEG.etc.behav is validated and subset in exact
 % lockstep with retained trials. EEG.etc.behavior remains a synchronized
 % compatibility alias, and conflicting aliases are rejected.
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [args, inputCount, arithmeticGuard, ~, varargin] = hnf_arithmetic_arguments(varargin,1,7); %#ok<NASGU>
 [voltageThreshold, powerThreshold, frequencyRange, times, interpolate, maxBadChannels, frontalChannels] = args{:};

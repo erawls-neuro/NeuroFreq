@@ -1,9 +1,9 @@
 function [y, info] = hnf_robsqrt(x, varargin)
 % HNF_ROBSQRT  Square root with explicit handling of negative values.
-%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
-%   Options: domainPolicy='nan'|'clip'|'complex'|'error' (default 'nan'),
+%   Select 'arithmetic','standard' (default) or 'arithmetic','robust'.
+%   Options: domainPolicy='complex' (standard default), 'nan' (robust default), 'clip' or 'error',
 %   negativeTolerance=0, inputPolicy='propagate'|'fill'|'error', fillValue=0.
-%   Finite real values in [-negativeTolerance,0) become zero. Larger
+%   With a real-domain policy, values in [-negativeTolerance,0) become zero. Larger
 %   negatives become NaN, all become zero in clip mode, or throw in error
 %   mode. Tolerance is absolute and has X's units. Complex mode preserves
 %   MATLAB's principal square root and requires no tolerance or clipping.

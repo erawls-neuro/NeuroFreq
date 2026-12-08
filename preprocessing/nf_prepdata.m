@@ -28,7 +28,7 @@ function dOut = nf_prepdata(EEG, varargin)
 % 5) analytic: make signal analytic? 0 or 1
 % 6) verbose: print verbose output? 0 or 1
 %
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [args, inputCount, arithmeticGuard, robust] = hnf_arithmetic_arguments(varargin,1,5); %#ok<NASGU>
 [center, detrend, taper, analytic, verbose] = args{:};

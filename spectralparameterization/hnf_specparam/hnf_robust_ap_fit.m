@@ -1,7 +1,7 @@
 function aperiodicParams = hnf_robust_ap_fit(freqs, powerSpectrum, aperiodicMode, varargin)
 % HNF_ROBUST_AP_FIT Fit the aperiodic component while suppressing positive peaks.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,3,2); %#ok<NASGU>
 [aperiodicGuess, frequencyCache] = args{:};

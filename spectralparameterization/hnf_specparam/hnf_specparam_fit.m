@@ -6,7 +6,7 @@ function parm_spec = hnf_specparam_fit(spec, freqs, options, varargin)
 % hnf_specparam_fit_compact to avoid constructing fields they immediately
 % discard.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 if ~isempty(varargin)
     [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,3,0); %#ok<NASGU>

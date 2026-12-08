@@ -18,7 +18,7 @@ function [EEG, details] = hnf_ica_subtract(EEG, rejected, varargin)
 % corresponding temporaries. Empty rejected lists leave the entire EEG
 % structure untouched. At least one component must remain, matching the
 % public nf_cleanic policy when a classifier rejects every component.
-% Append 'arithmetic','standard' to select the surrounding arithmetic mode.
+% Arithmetic is inherited from the caller and defaults to 'standard' at the top level.
 [~,~,arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,0); %#ok<NASGU>
 componentCount = 0;
 if isfield(EEG,'icaweights'), componentCount = size(EEG.icaweights,1); end

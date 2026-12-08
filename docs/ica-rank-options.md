@@ -1,6 +1,6 @@
 # ICA rank handling
 
-`nf_cleanic` and `nf_preprocess` accept `rankDeficiency` with two choices, `channels` and `pca`. The default is `channels`. Both choices use the same training preparation, accepted numerical rank rule and selected component classifier. The `arithmetic` option independently selects robust or standard arithmetic.
+`nf_cleanic` and `nf_preprocess` accept `rankDeficiency` with two choices, `channels` and `pca`. The default is `channels`. Both choices use the same training preparation, accepted numerical rank rule and selected component classifier. Either rank policy runs with standard arithmetic by default. Set `'arithmetic','robust'` independently to opt into robust arithmetic for preprocessing or ICA.
 
 ```matlab
 % Remove a verified subset of dependent channels and fit square ICA.

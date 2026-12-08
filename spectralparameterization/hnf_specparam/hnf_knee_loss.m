@@ -2,7 +2,7 @@ function loss = hnf_knee_loss(freqs, powerSpectrum, logFreqs, initial, cache, va
 % Choose the objective once per fit so each simplex evaluation does only
 % the spectral math. The returned callback retains the selected arithmetic.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 if ~isempty(varargin)
     [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,5,0); %#ok<NASGU>
 end

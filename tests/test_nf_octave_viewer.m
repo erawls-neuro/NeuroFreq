@@ -40,7 +40,7 @@ if exist('OCTAVE_VERSION','builtin') && ~isempty(available_graphics_toolkits())
         if robust
             f = nf_run(@() nf_viewerapp(D,'power',[],'arithmetic','robust'),'arithmetic','standard');
         else
-            f = nf_run(@() nf_viewerapp(D),'arithmetic','standard');
+            f = nf_run(@() nf_viewerapp(D));
         end
         dispose = onCleanup(@() close(f));
         change = get(f,'KeyPressFcn');
@@ -60,8 +60,8 @@ end
 % Saturated intermediate sums and cancellation should still yield the
 % ordinary observation mean, even outside the scoped dispatcher's path.
 viewerHelpers = nf_test_viewer_helpers(root);
-assert(nf_viewer_pool([1e308 1e308 NaN],2,false)==1e308);
-assert(abs(nf_viewer_pool([1e16 1 -1e16],2,false)-1/3)<1e-15);
+assert(nf_viewer_pool([1e308 1e308 NaN],2,false,'arithmetic','robust')==1e308);
+assert(abs(nf_viewer_pool([1e16 1 -1e16],2,false,'arithmetic','robust')-1/3)<1e-15);
 clear viewerHelpers
 % The one-sided discrete Wigner–Ville distribution conserves analytic energy
 % and places an integer-bin complex sinusoid at its known frequency.
@@ -72,7 +72,7 @@ assert(isequal(size(d),[n n]) && isequal(t,(0:n-1)/Fs));
 assert(max(abs(sum(d,1)-abs(x).^2))<1e-12);
 [peak,idx]=max(d(:,(n+1)/2));
 assert(abs(peak-1)<1e-12 && abs(f(idx)-bin*Fs/(2*n))<1e-12);
-high = nf_run(@() hnf_wvd(1e154*x,Fs));
+high = nf_run(@() hnf_wvd(1e154*x,Fs),'arithmetic','robust');
 assert(all(isfinite(high(:))) && abs(high(idx,(n+1)/2)/1e308-1)<1e-12);
 fprintf('Octave viewer and demo numerical checks passed.\n');
 end

@@ -7,6 +7,7 @@ addpath(fullfile(root,'helpers','robustarithmetic'));
 for d = {'timefrequency','spectralparameterization','phaseamplitudecoupling','setutilities'}
     addpath(genpath(fullfile(root,d{1})));
 end
+[~,arithmeticGuard] = hnf_arithmetic_scope({'arithmetic','robust'}); %#ok<ASGLU>
 f = [1e-200 1 1e200]; p = [2 0 5];
 assert(max(abs(hnf_expo_function(f,p)-(2-5*log10(f))))<1e-12);
 p(2) = 1;

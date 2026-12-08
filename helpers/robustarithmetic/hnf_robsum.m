@@ -1,12 +1,12 @@
 function [y, info] = hnf_robsum(x, varargin)
 % HNF_ROBSUM  Sum with selective scaled, compensated accumulation.
-%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Select 'arithmetic','standard' (default) or 'arithmetic','robust'.
 %   Y = HNF_ROBSUM(X,DIM,OPTS), DIM defaults to first nonsingleton axis.
 %   Options: method='auto' (default)|'compensated'|'native',
 %   nanPolicy='propagate'|'omit' (default 'propagate'),
 %   inputPolicy='propagate'|'fill'|'error', fillValue=0,
-%   overflow='error' (default)|'saturate'|'allow'.
-%   Auto starts with native SUM, then uses scaled Neumaier accumulation
+%   overflow='allow' (standard default)|'error' (robust default)|'saturate'.
+%   Standard mode uses native SUM. In robust mode, auto selects scaled Neumaier accumulation
 %   for finite slices with nonfinite sums or strong cancellation
 %   (|sum| <= sqrt(eps)*sum(|real(X)|+|imag(X)|)). Complex components are
 %   compensated separately. Compensated mode always takes that path.

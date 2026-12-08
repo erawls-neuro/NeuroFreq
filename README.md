@@ -9,17 +9,18 @@ Time-frequency (TF) analysis is a vital tool for interpreting brain electrophysi
 
 The NeuroFreq Toolbox is described in the accompanying preprint: https://www.biorxiv.org/content/10.1101/2023.11.01.565154v2. Read the NeuroFreq documentation at: https://neurofreq-public.readthedocs.io/en/latest/index.html. The documentation includes tutorials for common analyses as well as more information on the core functions of NeuroFreq.
 
-## GNU Octave and robust arithmetic
+## GNU Octave and arithmetic modes
 
 From the NeuroFreq root, run `TF = nf_run('nf_tftransform', EEG, 'method', 'wavelet', 'freqs', [4 8 12]);`. The [Octave compatibility audit](docs/octave/README.md) lists the package requirements, MATLAB-specific calls, substitutions and remaining limits for each analysis.
 
-Select the numerical implementation for one function or an entire pipeline with the `arithmetic` keyword. The default is `'robust'`. Nested NeuroFreq calls inherit the selection and can override it locally. For a paired comparison, supply the same data and analysis settings to both calls.
+NeuroFreq uses standard arithmetic by default in MATLAB and GNU Octave. The robust arithmetic routines are available for comparison while their use in EEG awaits validation and peer review. To reproduce the arithmetic used by the previous default, pass `'arithmetic','robust'` to the outermost NF call. Nested calls inherit that mode unless given an explicit override.
 
 ```matlab
+s = nf_run('nf_tftransform', EEG, 'method','stft');  % 'arithmetic','standard'
 r = nf_run('nf_tftransform', EEG, 'method','stft', 'arithmetic','robust');
-s = nf_run('nf_tftransform', EEG, 'method','stft', 'arithmetic','standard');
-% With the NF source folders on the path, the same option works directly.
-P = hnf_robpinv(A, 'arithmetic','standard');
+% Direct calls to numerical helpers follow the same rule.
+P = hnf_robpinv(A);                         % standard pseudoinverse
+Pr = hnf_robpinv(A, 'arithmetic','robust');
 ```
 
 `'method','robust'` in single-trial regression still selects the statistical estimator. Either arithmetic mode can fit it. [Standard formulas and measured costs](docs/arithmetic/conventional-formulas.md).

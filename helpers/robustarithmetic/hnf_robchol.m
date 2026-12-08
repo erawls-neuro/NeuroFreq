@@ -1,12 +1,13 @@
 function [L, info, Aused] = hnf_robchol(A, varargin)
 % HNF_ROBCHOL  Quiet Cholesky with bounded, reported diagonal-shift repair.
-%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Select 'arithmetic','standard' (default) or 'arithmetic','robust'.
 %   [L,INFO,AUSED] = hnf_robchol(A,OPTS) gives L*L' approximately AUSED.
 %   hnf_robchol(A,TOL) retains legacy meaning: add absolute TOL to diagonal.
 %   Options: shift=0; repair='shift' or 'none'; symmetry='check' (default)
 %   or 'symmetrize'; symmetryTolerance=32*n*eps; relativeFloor=16*n*eps;
 %   maxRelativeShift=max(1e-6,128*n*eps); maxIterations=4.
-%   The default repair handles roundoff-sized indefiniteness, not arbitrary
+%   With standard arithmetic, chol runs directly and a shift repair must be requested.
+%   In robust mode the struct default handles roundoff-sized indefiniteness, not arbitrary
 %   covariance changes. Larger repairs need explicit maxRelativeShift.
 %   relativeFloor is applied only after Cholesky fails; a successful direct
 %   factorization is returned unchanged apart from Hermitian roundoff averaging.

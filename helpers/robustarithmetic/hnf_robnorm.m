@@ -1,12 +1,12 @@
 function [y, info] = hnf_robnorm(x, varargin)
 % HNF_ROBNORM  Scaled Euclidean vector norm along one dimension.
-%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Select 'arithmetic','standard' (default) or 'arithmetic','robust'.
 %   Y = HNF_ROBNORM(X,DIM,OPTS), DIM defaults to first nonsingleton axis.
 %   This computes vector 2-norms, not matrix spectral norms.
 %   Options: nanPolicy='propagate' (default)|'omit',
 %   inputPolicy='propagate'|'fill'|'error', fillValue=0,
-%   overflow='error' (default)|'saturate'|'allow'.
-%   Scaling real/imaginary components avoids intermediate |X|^2 overflow
+%   overflow='allow' (standard default)|'error' (robust default)|'saturate'.
+%   Robust mode scales real/imaginary components to avoid intermediate |X|^2 overflow
 %   and underflow. A mathematically unrepresentable norm obeys overflow.
 %   An input Inf produces Inf; NaN dominates unless omitted. Empty or
 %   all-omitted slices have norm zero. Full CPU single/double supported.

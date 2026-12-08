@@ -21,7 +21,7 @@ function behav = nf_makebehavior(tab, varargin)
 % 1) tab  - table of task conditions, stimuli, and behaviors OR a filename to a readable table.
 % 2) lags - optional vector of integer lags (e.g., [-2 -1 1 2]). Default: [] (no lag features).
 %
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,1,1); %#ok<NASGU>
 lags = args{1};

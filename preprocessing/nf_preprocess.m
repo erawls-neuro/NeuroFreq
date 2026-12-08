@@ -148,7 +148,7 @@ function [EEG, report, quality, figureHandle] = nf_preprocess(EEG, varargin)
 %   currently performs no BIDS inference, entity naming, metadata writing,
 %   or directory construction.
 %
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
 nf_validate_input_eeg(EEG);

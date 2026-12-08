@@ -22,6 +22,11 @@ only that root on the MATLAB path, call a single function as
 ``nf_*`` calls and the configured dependencies, put the code in a MATLAB
 function and call ``nf_run(@my_analysis)``.
 
+NeuroFreq uses standard arithmetic by default. To use the experimental
+robust arithmetic throughout an analysis, call
+``nf_run(@my_analysis,'arithmetic','robust')``. Individual NF functions
+also accept the option and inherit the arithmetic mode of the enclosing call.
+
 .. toctree::
    :maxdepth: 2
    :caption: Contents:

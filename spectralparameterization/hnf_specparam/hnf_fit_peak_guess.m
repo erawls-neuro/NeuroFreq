@@ -1,7 +1,7 @@
 function [peakParams, usedBounds] = hnf_fit_peak_guess(guess, freqs, flatSpec, guessWeight, widthLimits, useOptimizationToolbox, varargin)
 % HNF_FIT_PEAK_GUESS Jointly optimize a set of candidate spectral peaks.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,6,2); %#ok<NASGU>
 [peakType, approvedPeakKernel] = args{:};

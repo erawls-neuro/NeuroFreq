@@ -20,7 +20,7 @@ function reg_out = nf_stregress(TF, regs, varargin)
 % ----------------------------
 % Parse options
 % ----------------------------
-% 'arithmetic','robust' or 'arithmetic','standard' selects the arithmetic used throughout this call.
+% 'arithmetic','standard' (top-level default) or 'arithmetic','robust' selects the arithmetic for this call.
 [varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
 p = inputParser;
 

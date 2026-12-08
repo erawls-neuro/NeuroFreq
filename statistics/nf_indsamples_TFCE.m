@@ -32,7 +32,7 @@ function tfce = nf_indsamples_TFCE(dataX, dataY, varargin)
 % 1) tfce - a structure containing results of testing. Can be passed
 % directly to nf_plottfce for plotting.
 %
-% 'arithmetic','robust' or 'arithmetic','standard' selects the arithmetic used throughout this call.
+% 'arithmetic','standard' (top-level default) or 'arithmetic','robust' selects the arithmetic for this call.
 [varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
 tfce = local_compute(dataX, dataY, varargin{:});
 end

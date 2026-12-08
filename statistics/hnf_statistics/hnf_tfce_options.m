@@ -1,6 +1,6 @@
 function [eh, count, grid, neighbours, parallel, corrMode] = hnf_tfce_options(data, chanlocs, varargin)
 % Shared option contract for correlation and GLM maps.
-% 'arithmetic','robust' or 'arithmetic','standard' selects the arithmetic used throughout this call.
+% 'arithmetic','standard' (top-level default) or 'arithmetic','robust' selects the arithmetic for this call.
 [varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
 p = inputParser;
 addParameter(p, 'e_h', [0.66 2]);

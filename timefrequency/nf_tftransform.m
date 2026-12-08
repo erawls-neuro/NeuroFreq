@@ -27,7 +27,7 @@ function [tfRes, p] = nf_tftransform(EEG, varargin)
 % in GPU FFT batches. The default 'auto' follows the input data residency.
 %
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 % parse input
 [varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>

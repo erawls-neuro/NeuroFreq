@@ -1,6 +1,6 @@
 function [mu, info] = hnf_robmean(x, varargin)
 % HNF_ROBMEAN  Stable classical or opt-in robust location along a dimension.
-%   'arithmetic','standard' uses native MEAN on the selected observations (ordinary
+%   'arithmetic','standard' (top-level default) uses native MEAN on the selected observations (ordinary
 %   weighted IRLS for Huber), without compensated summation.
 %   MU = HNF_ROBMEAN(X,DIM,OPTS). DIM=[] selects first nonsingleton dimension.
 %   X: dense CPU single/double; complex supported for method='mean' only.

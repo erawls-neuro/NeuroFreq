@@ -3,6 +3,7 @@ function test_nf_roblerp()
 root=fileparts(fileparts(mfilename('fullpath')));
 saved=path; cleanup=onCleanup(@()path(saved)); %#ok<NASGU>
 addpath(root,fullfile(root,'helpers','robustarithmetic'));
+[~,arithmeticGuard] = hnf_arithmetic_scope({'arithmetic','robust'}); %#ok<ASGLU>
 x=realmax; q=[0;.25;.5;.75;1];
 y=hnf_roblerp([-x 3],[x 5],q);
 assert(max(abs(y(:,1)./x-[-1;-.5;0;.5;1])) <= eps);

@@ -1,6 +1,6 @@
 # Robust arithmetic in NeuroFreq
 
-For the per-call switch and the reference expression used by each helper, see [Conventional arithmetic reference](conventional-formulas.md).
+The `hnf_rob*` numerical helpers use standard arithmetic at the top level. The table below describes the robust implementations available with `'arithmetic','robust'`. Set that option once on an enclosing NF analysis to use it throughout the call. [Conventional arithmetic formulas](conventional-formulas.md)
 
 The arithmetic module is in `helpers/robustarithmetic`. It combines the four established NeuroFreq entry points with the earlier standalone arithmetic module and a new interpolator. Open a function's help for its option names, dimensions, output units and policy defaults. Numeric robustness and statistical robustness serve different purposes here. Rescaling a least-squares solve can recover the same estimate in a different unit system. Asking for a bisquare fit changes how an observation contributes to the estimate.
 
@@ -14,7 +14,9 @@ The arithmetic module is in `helpers/robustarithmetic`. It combines the four est
 | Ordered statistics | `hnf_robquantile`, `hnf_robmad`, `hnf_robclip`, `hnf_robzscore` | Keep interpolation, missing values and constant-slice behavior explicit. Trimming, winsorization and Huber/MAD options require an explicit choice. |
 | Dependencies and distributions | `hnf_robcov`, `hnf_robcorr`, `hnf_robentropy`, `hnf_robprob`, `hnf_robfisher`, `hnf_robnormtail`, `hnf_roblogsumexp`, `hnf_robsoftmax` | Preserve Hermitian or probability structure, tied or constant inputs, and normal/log tail precision. Complete-row covariance differs from pairwise deletion. |
 
-**Defaults that matter for existing analyses.** `hnf_robdiv(a,b)` returns zero for an invalid operand or zero divisor, as the original NeuroFreq utility did. `hnf_robdiv(a,b,struct())` selects explicit-policy mode, where invalid inputs propagate and small denominators default to NaN. The no-options/numeric-tolerance pseudoinverse also retains its original nonfinite-to-zero behavior. A caller that needs finite scientific inputs should validate them or use the strict options form. A numeric Cholesky tolerance is an additive diagonal shift in matrix units. The options form exposes controlled repair. Existing OLS calls retain their three established outputs and default cutoff.
+**Reproducing earlier analyses.** In standard mode, the two-input `hnf_robdiv(a,b)` uses `a./b`. Under the previous robust default, a zero divisor or nonfinite operand yielded zero. To retain that behavior, call `hnf_robdiv(a,b,'arithmetic','robust')`. Similarly, positional calls to `hnf_robpinv` now use the interpreter's pseudoinverse by default. Their robust branch replaces nonfinite entries with zero. Supplying an options structure selects the helper's explicit input policies.
+
+`hnf_robdiv(a,b,struct())` propagates invalid inputs and uses NaN for small denominators by default. A numeric Cholesky tolerance is an additive diagonal shift in matrix units. The Cholesky options structure controls repair explicitly. Existing OLS calls retain their three established outputs and default cutoff.
 
 **Examples of replacements.** Scale-safe RMS protects artifact measurements at extreme acquisition gains. The ICA and ERP design inverses retain their own rank conventions. Correlations and Student/Welch maps rescale columns before evaluating otherwise volatile sums of squares. Spectral knee fitting evaluates its objective in log space. The interpolation helper protects both TF resampling and type-7 quantiles for opposite-signed endpoints. For a compensated sum, `[realmax,realmax,tiny,-realmax,-realmax]` recovers the single surviving `tiny` even if it is the smallest representable double.
 

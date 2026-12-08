@@ -14,7 +14,7 @@ function ys = hnf_gaussian(freqs, mu, hgt, sigma, varargin)
 %       ys :    1xn array
 %       Output values for gaussian function.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 if ~isempty(varargin)
     [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,4,0); %#ok<NASGU>

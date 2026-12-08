@@ -1,7 +1,7 @@
 function cache = hnf_specparam_frequency_cache(freqs, varargin)
 % HNF_SPECPARAM_FREQUENCY_CACHE Cache invariants for a repeated frequency grid.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 if ~isempty(varargin)
     [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,1,0); %#ok<NASGU>

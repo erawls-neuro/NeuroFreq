@@ -4,7 +4,7 @@ function TF = nf_resample(TF, varargin)
 %   empty. tVec uses the same time units as TF.times. Fs is always in Hz.
 %   Phase angles are unwrapped along the interpolated axis and then wrapped
 %   back to radians. This interpolation does not apply an anti-alias filter.
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,1,3); %#ok<NASGU>
 [tVec, fVec, verbose] = args{:};

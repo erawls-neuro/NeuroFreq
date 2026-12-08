@@ -1,13 +1,13 @@
 function [y, info] = hnf_robunit(x, varargin)
 % HNF_ROBUNIT  Stable Euclidean normalization without forming large norms.
-%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Select 'arithmetic','standard' (default) or 'arithmetic','robust'.
 %   Y = HNF_ROBUNIT(X,DIM,OPTS); DIM defaults to first nonsingleton axis.
 %   Options: minimumNorm=0 (absolute units of X),
 %   zeroPolicy='nan' (default)|'zero'|'error',
 %   inputPolicy='propagate' (default)|'fill'|'error', fillValue=0.
 %   A finite slice whose norm is <=minimumNorm is handled by zeroPolicy.
 %   NaN/Inf makes its entire slice NaN by default; unit vectors for input
-%   infinities do not have a unique limit. Finite enormous or subnormal
+%   infinities do not have a unique limit. In robust mode, finite enormous or subnormal
 %   vectors are normalized by dividing twice, so their norm need not be
 %   representable. Complex phase is preserved, including huge components.
 [positional,argumentCount,scope,enabled] = hnf_arithmetic_arguments(varargin,1,2); %#ok<ASGLU>

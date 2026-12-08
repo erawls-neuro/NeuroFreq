@@ -4,7 +4,7 @@ function [aperiodicParams, fullRank] = hnf_specparam_fixed_ap_fit(log10Freqs, po
 % The fixed model is y = offset - exponent * log10(f). Its two parameters
 % therefore have an exact linear least-squares solution.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,1); %#ok<NASGU>
 frequencyCache = args{1};

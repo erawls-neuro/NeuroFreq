@@ -2,7 +2,7 @@ function [power,phase] = hnf_powphase(coefficients, varargin)
 % Double power permits squared single coefficients outside the single range.
 % For larger host arrays the compiled kernel produces both fields in one pass.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 if ~isempty(varargin)
     [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,1,0); %#ok<NASGU>
 end

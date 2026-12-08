@@ -36,21 +36,22 @@ assert(mu==3.5 && s==std([3;4]));
 assert(isinf(hnf_robmean([4;Inf;NaN],1,'omitnan',plain{:})));
 assert(hnf_robmean([4;Inf;NaN],1,struct('nonfinite','omit'),plain{:})==4);
 
+robust={'arithmetic','robust'};
 q=hnf_robquantile([-realmax;realmax],.5,plain{:});
-assert(isinf(q) && hnf_robquantile([-realmax;realmax],.5)==0);
+assert(isinf(q) && hnf_robquantile([-realmax;realmax],.5,robust{:})==0);
 v=hnf_robvar([-1e200;1e200],plain{:});
 assert(isinf(v));
 vs=hnf_robvar([-1e200;1e200],1,struct('overflow','saturate'),plain{:});
 assert(vs==realmax);
 c=hnf_robcorr([-1e200 1e200;1e200 -1e200],plain{:});
 assert(all(isnan(c(:))));
-assert(isequal(hnf_robcorr([-1e200 1e200;1e200 -1e200]),[1 -1;-1 1]));
+assert(isequal(hnf_robcorr([-1e200 1e200;1e200 -1e200],robust{:}),[1 -1;-1 1]));
 
 % Finite moment states can be resumed in either arithmetic mode.
-st=hnf_robmoments(x(1:2,:),[]);
+st=hnf_robmoments(x(1:2,:),[],robust{:});
 [st,m,s]=hnf_robmoments(x(3:4,:),st,plain{:});
 assert(isequal(st.count,[4 4]) && max(abs(m-mean(x)))<1e-14 && max(abs(s-std(x)))<1e-14);
-[~,m,s]=hnf_robmoments([],st);
+[~,m,s]=hnf_robmoments([],st,robust{:});
 assert(max(abs(m-mean(x)))<1e-14 && max(abs(s-std(x)))<1e-14);
 [st,m,s]=hnf_robmoments([-realmax;realmax],[],plain{:});
 assert(m==0 && isinf(s));

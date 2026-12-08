@@ -129,7 +129,7 @@ function TF = nf_normbase(TF, varargin)
 %
 % Singhal S, Ghosh P, Kumar N, Banerjee A. J Neurophysiol.
 % 2023;129(1):199-210. doi:10.1152/jn.00467.2022
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
 if nargin < 1

@@ -14,6 +14,7 @@ TF.power = reshape(1:48,[2 2 3 4]);
 TF.phase = TF.power*.05;
 TF.itpc = TF.power/50;
 map = nf_viewer_data(TF,'power');
+assert(~map.robust && isequaln(map,nf_viewer_data(TF,'power','arithmetic','standard')));
 assert(isequal(map.ctf,TF.power(:,[2 1],:,:)) && isequal(map.t,[-100 0 100]));
 TF.times = map.t;
 assert(isequal(nf_viewer_data(TF,'itpc').t,map.t));
@@ -89,7 +90,7 @@ if ~exist('OCTAVE_VERSION','builtin') && usejava('desktop')
     % Only the public root is needed during and after construction.
     TF = rmfield(TF,{'tstat','p_vals','fixedNames','primary_measure'});
     before = path;
-    app = nf_run('nf_viewerapp',TF,'power','arithmetic','standard');
+    app = nf_run('nf_viewerapp',TF,'power');
     closer = onCleanup(@() delete(app)); %#ok<NASGU>
     assert(strcmp(path,before) && ~app.figure1.UserData.robust);
     app.GoToGlobalMax.ButtonPushedFcn(app.GoToGlobalMax,[]);

@@ -22,7 +22,7 @@ function [tfd, t, f] = hnf_binomial2(x, varargin)
 % If no output arguments are specified, then the binomial distribution is 
 % displayed as a time-frequency image.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 % Copyright (C) -- see DiscreteTFDs/Copyright
 

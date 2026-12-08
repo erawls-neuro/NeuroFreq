@@ -1,7 +1,7 @@
 function [err, gradient] = hnf_error_model_constr(params, xVals, yVals, varargin)
 % HNF_ERROR_MODEL_CONSTR Peak-model SSE and exact analytic gradient.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,3,1); %#ok<NASGU>
 peakType = args{1};

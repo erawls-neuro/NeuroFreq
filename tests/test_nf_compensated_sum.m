@@ -2,6 +2,7 @@ function test_nf_compensated_sum()
 root=fileparts(fileparts(mfilename('fullpath')));
 old=path; restore=onCleanup(@()path(old)); %#ok<NASGU>
 addpath(fullfile(root,'helpers','robustarithmetic'));
+[~,arithmeticGuard] = hnf_arithmetic_scope({'arithmetic','robust'}); %#ok<ASGLU>
 for cls={'single','double'}
     x = realmax(cls{1}); tiny = realmin(cls{1})*eps(cls{1});
     a = [x x tiny -x -x];

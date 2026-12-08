@@ -29,7 +29,7 @@ function PAC = nf_mvlpac_within(phas, pow, varargin)
 %             Controls usage of MVL and time-shift MEX kernels.
 %
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 % checks on inputs
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,2); %#ok<NASGU>

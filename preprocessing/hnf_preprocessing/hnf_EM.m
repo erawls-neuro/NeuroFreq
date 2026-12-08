@@ -57,7 +57,7 @@ function [last,med1,med2,var1,var2,prior1,prior2] = hnf_EM(vec, varargin)
 
 % Eric Rawls modified 9/11/2026: reject malformed inputs, but handle expected
 % fitting failures locally below. Do not silently drop IC feature values.
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [~, ~, arithmeticGuard, robust] = hnf_arithmetic_arguments(varargin,1,0); %#ok<NASGU>
 if ~isnumeric(vec) || ~isreal(vec) || ~isvector(vec) || numel(vec)<2 ...

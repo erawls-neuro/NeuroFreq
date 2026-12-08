@@ -1,5 +1,5 @@
 function out = nf_tfstats_apply(tfIn, runner, varargin)
-% 'arithmetic','robust' or 'arithmetic','standard' selects the arithmetic used throughout this call.
+% 'arithmetic','standard' (top-level default) or 'arithmetic','robust' selects the arithmetic for this call.
 [varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
 groups = {'power', 'phase'};
 slices = [];

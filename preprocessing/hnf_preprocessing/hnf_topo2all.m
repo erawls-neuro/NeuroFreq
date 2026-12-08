@@ -3,7 +3,7 @@ function chanlocs = hnf_topo2all(chanlocs, varargin)
 % eeg_checkset can add an empty sph_radius field to every channel.
 % EEGLAB 2026.1 then computes mean([]), creating all-NaN X/Y/Z. Removing
 % only the wholly empty field selects EEGLAB's defined 85 mm default.
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,1,0); %#ok<NASGU>
 if isfield(chanlocs,'sph_radius') && all(cellfun(@isempty,{chanlocs.sph_radius}))

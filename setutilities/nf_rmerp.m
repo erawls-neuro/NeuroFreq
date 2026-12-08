@@ -100,7 +100,7 @@ function [TF, trlvec] = nf_rmerp(TF, varargin)
 %   total power contains a modeled-ERP/residual cross term.
 % - Phase is undefined where the corresponding complex coefficient is
 %   exactly zero. NF_RMERP stores NaN at those phase locations.
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,1,2); %#ok<NASGU>
 [trlvec, mode] = args{:};

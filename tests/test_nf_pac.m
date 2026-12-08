@@ -89,8 +89,14 @@ bad = amp; bad(3,2)=NaN;
 miBad = hnf_mi_vec(phase,bad,4); assert(isnan(miBad(2))); checkClose(miBad([1 3]),mi([1 3]));
 [r,p] = hnf_circ_corrcl_vec(a,cos(a));
 checkClose([r p],[1 exp(-numel(a)/2)]);
-assert(isnan(hnf_circ_corrcl_vec(a,0.1*ones(size(a)))));
-assert(isnan(hnf_circ_corrcl_vec(repmat([0;1],8,1),amp(:,3))));
+% Robust centering and the phase-rank check resolve these singular inputs.
+constant = 0.1*ones(size(a));
+twoAngles = repmat([0;1],8,1);
+assert(isnan(hnf_circ_corrcl_vec(a,constant,'arithmetic','robust')));
+assert(isnan(hnf_circ_corrcl_vec(twoAngles,amp(:,3),'arithmetic','robust')));
+assert(isequaln(hnf_circ_corrcl_vec(a,constant),hnf_circ_corrcl_vec(a,constant,'arithmetic','standard')));
+assert(isequaln(hnf_circ_corrcl_vec(twoAngles,amp(:,3)), ...
+    hnf_circ_corrcl_vec(twoAngles,amp(:,3),'arithmetic','standard')));
 checkClose(hnf_mvl_vec(zeros(4,1),ones(4,1)*1e307)/1e307,1);
 x = reshape(1:36,12,3);
 rng(5); shifts = randi([2,11],1,3);

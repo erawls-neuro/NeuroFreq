@@ -7,8 +7,9 @@ function varargout = nf_run(target, varargin)
 % Use the first form when only the NeuroFreq root is on the MATLAB path.
 % The second form runs an existing function that calls several NF routines
 % and shares the same temporary search path across the whole analysis.
-% A trailing 'arithmetic','standard' selects conventional arithmetic for the pipeline.
-% An inner routine can override the enclosing mode for its own call. All
+% A top-level call uses 'arithmetic','standard'. To run a pipeline with
+% robust arithmetic, pass 'arithmetic','robust'. Inner calls inherit the
+% enclosing mode and can override it for the duration of their call. All
 % remaining inputs and requested outputs pass through. On return or
 % error, the caller gets exactly the MATLAB path they had on entry.
 %

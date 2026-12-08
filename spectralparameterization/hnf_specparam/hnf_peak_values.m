@@ -1,7 +1,7 @@
 function [values,basis,u] = hnf_peak_values(freqs, centers, heights, widths, shape, varargin)
 % Evaluate Gaussian or Lorentzian peaks on compatible broadcast dimensions.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 if ~isempty(varargin)
     [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,5,0); %#ok<NASGU>
 end

@@ -1,6 +1,6 @@
 # Conventional arithmetic reference
 
-Every public `hnf_rob*` helper accepts a trailing `'arithmetic','standard'` after its existing positional inputs. For example, `hnf_robrms(X,2,'omitnan','arithmetic','standard')` computes a direct RMS along dimension 2, excluding NaNs. An explicit pair overrides the enclosing routine's setting for the duration of the call. The default for a top-level call is `robust`.
+Standard arithmetic is the default for top-level calls, including calls to the `hnf_rob*` numerical helpers. For example, `hnf_robrms(X,2,'omitnan')` computes a direct RMS along dimension 2, excluding NaNs. Within an NF call, the helper inherits the enclosing arithmetic mode. Append `'arithmetic','standard'` or `'arithmetic','robust'` after the positional inputs to override it for that call.
 
 The switch controls the numerical implementation. Explicit choices of estimator, units, dimensions, normalization, missing-data treatment, domain policy, regularization, and rank cutoff still apply. A native intermediate can overflow, underflow, or cancel even when the final quantity is representable. For example, conventional log-sum-exp of [1000,1000] is Inf, and robust log-sum-exp is approximately 1000.693147.
 

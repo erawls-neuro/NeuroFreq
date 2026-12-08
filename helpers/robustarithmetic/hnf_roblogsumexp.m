@@ -1,9 +1,10 @@
 function [y, info] = hnf_roblogsumexp(x, varargin)
 % HNF_ROBLOGSUMEXP  Stable log(sum(exp(X),DIM)) for real logits.
-%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Select 'arithmetic','standard' (default) or 'arithmetic','robust'.
 %   Options: nanPolicy='propagate' (default)|'omit',
 %   inputPolicy='propagate' (default)|'fill'|'error', fillValue=0.
-%   Maximum subtraction avoids exponential overflow. +Inf yields +Inf,
+%   Standard mode computes log(sum(exp(X),DIM)) directly. Robust mode
+%   subtracts the maximum before exponentiation to avoid overflow. +Inf yields +Inf,
 %   all -Inf or empty/omitted slices yield -Inf; NaN dominates unless
 %   explicitly omitted. Extremely small relative exponential weights may
 %   round to zero, without affecting a representable log sum materially.

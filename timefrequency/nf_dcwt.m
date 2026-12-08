@@ -35,7 +35,7 @@ function tfRes = nf_dcwt(data, Fs, varargin)
 % 5) verbose: print verbose output? 0 or 1, defaults to 0
 %
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 % 6) executionEnvironment: 'auto' follows the input, 'gpu' also accepts
 %    host input, and 'cpu' returns host maps. Power and phase from a host

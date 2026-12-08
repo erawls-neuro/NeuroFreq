@@ -2,7 +2,7 @@ function inverse = hnf_ica_pinv(matrix, varargin)
 % Retain the host pinv cutoff for reconstruction of an ICA mixing matrix.
 % Full CPU single/double matrices use the scaled Moore-Penrose solver. The
 % original host function owns dispatch for sparse/GPU/toolbox classes.
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,1,0); %#ok<NASGU>
 if ~hnf_arithmetic_enabled() || ~isfloat(matrix) || issparse(matrix) || isa(matrix,'gpuArray') || ...

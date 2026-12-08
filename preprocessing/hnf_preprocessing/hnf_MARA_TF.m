@@ -4,7 +4,7 @@ function features = hnf_MARA_TF(EEG, varargin)
 %
 % Eric Rawls modified 9/10/2026.
 % Recompute activations from the ICA training channels in their original order.
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,1,0); %#ok<NASGU>
 icaChannels = EEG.icachansind(:).';

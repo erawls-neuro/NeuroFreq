@@ -94,7 +94,7 @@ function [NF, report] = nf_concat(files, varargin)
 %       TF = nf_concat(filestmp, ...
 %           'setTransformArgs', {'method', 'stft', 'freqs', 1:1:30}, ...
 %           'timeMode', 'intersect');
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
 parser = inputParser;

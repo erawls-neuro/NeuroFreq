@@ -1,5 +1,6 @@
 function test_hnf_auxiliary
 % Known-answer checks for probability, Fisher, RMS, and streaming helpers.
+[~,arithmeticGuard] = hnf_arithmetic_scope({'arithmetic','robust'}); %#ok<ASGLU>
 P = hnf_robprob([realmax realmax],2);
 assert(isequal(P,[.5 .5]));
 assert(abs(hnf_robentropy(P,2,struct('base',2))-1)<1e-14);

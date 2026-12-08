@@ -1,6 +1,6 @@
 function [q, info] = hnf_robquantile(x, p, varargin)
 % HNF_ROBQUANTILE  Safe real quantiles with an explicit interpolation rule.
-%   'arithmetic','standard' uses lower + fraction*(upper-lower) at interpolated ranks.
+%   'arithmetic','standard' (top-level default) uses lower + fraction*(upper-lower) at interpolated ranks.
 %   Q = HNF_ROBQUANTILE(X,P,DIM,OPTS). P is a nonempty vector in [0,1].
 %   DIM=[] selects the first nonsingleton dimension. Q replaces that
 %   dimension with numel(P), preserving P's supplied order.

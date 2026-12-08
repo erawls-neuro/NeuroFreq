@@ -2,7 +2,7 @@ function [modelParams, peakFunction, usedBounds] = hnf_fit_peaks(freqs, flatIter
     minPeakHeight, widthLimits, guessWeight, useOptimizationToolbox, varargin)
 % HNF_FIT_PEAKS Detect candidate peaks and jointly optimize their parameters.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,8,2); %#ok<NASGU>
 [peakType, approvedPeakKernel] = args{:};

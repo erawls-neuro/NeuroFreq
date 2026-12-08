@@ -18,7 +18,7 @@ void mexFunction(int nout, mxArray *out[], int nin, const mxArray *in[])
         !real_dense_double(in[1]) || !real_dense_double(in[2]))
         mexErrMsgIdAndTxt("NeuroFreq:TFCEInputs",
                           "Supply a dense real double map, neighbour matrix and two exponents.");
-    int robust = 1; /* Three-input callers use the range-preserving default. */
+    int robust = 0; /* Direct three-input calls use standard midpoint weights. */
     if (nin == 4) {
         if (mxGetNumberOfElements(in[3]) != 1 || mxIsComplex(in[3]) ||
             (!mxIsLogical(in[3]) && !mxIsNumeric(in[3])))

@@ -2,7 +2,7 @@ function demo_EEGLAB(varargin)
 % DEMO_EEGLAB  Compare power and phase consistency on the bundled EEG epochs.
 % Run nf_install, then call this demo with its own folder on the MATLAB path.
 dataFile = fullfile(fileparts(mfilename('fullpath')), 'eeglab_sample.set');
-% Append 'arithmetic','standard' to run the complete example with conventional arithmetic.
+% The example defaults to 'arithmetic','standard'. Pass 'arithmetic','robust' to run it in robust mode.
 nf_run(@compareEEG,dataFile,varargin{:});
 end
 

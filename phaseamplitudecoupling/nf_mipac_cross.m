@@ -14,7 +14,7 @@ function PAC = nf_mipac_cross(phas, pow, varargin)
 %         If nperm == 0  -> raw MI
 %         If nperm  > 0  -> z-scored MI
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,5); %#ok<NASGU>
 [nperm, nbin, phaseCh, ampCh, use_mex] = args{:};

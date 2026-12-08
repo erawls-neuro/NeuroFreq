@@ -5,7 +5,7 @@ function [rho, pval] = hnf_circ_corrcl_vec(alpha, x, varargin)
 % times*blocks], alpha is [samples,times], and rho is [permutations,
 % times*blocks]. All blocks share phase and the same trial permutation.
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,1); %#ok<NASGU>
 orders = args{1};
 permuted = inputCount > 2;

@@ -30,7 +30,7 @@ function EEG = nf_icaclean2eeglab(varargin)
 %
 
 %if no ecnt provided, use gui
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,0,3); %#ok<NASGU>
 [inpath, montage, saveset] = args{:};

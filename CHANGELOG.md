@@ -2,6 +2,7 @@
 
 ## 2026-12-08
 
+- Changed the top-level arithmetic default from `'robust'` to `'standard'` across MATLAB and GNU Octave. For analyses that relied on the previous default, pass `'arithmetic','robust'` once at the pipeline entry point. The experimental mode is available for EEG methods validation.
 - Added `rankDeficiency` choices `channels` and `pca` to ICA cleaning and preprocessing, with protected channel labels and explicit unsuccessful-stage reporting.
 - Replaced the version-specific QR call with blocked economy QR and added rank-verified conditional-information channel rescue.
 - Forwarded PCA dimensions to runica, Picard and AMICA and preserved rectangular subtraction residuals. Official ADJUST/MADE plus PCA now fails before processing with a named option conflict; published classifiers are not adapted or silently replaced.

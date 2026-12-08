@@ -1,6 +1,6 @@
 function [state, mu, sd] = hnf_robmoments(X, varargin)
 % HNF_ROBMOMENTS  Mergeable translated/scaled running mean and SD.
-%   'arithmetic','standard' merges ordinary batch means and centered sums of squares
+%   'arithmetic','standard' (top-level default) merges ordinary batch means and centered sums of squares
 %   in original units. Finite version-2 states can be resumed in either mode.
 %   An overflowed conventional state can be continued in conventional mode.
 %   state = hnf_robmoments(X,[]) starts; X is observations-by-variables.

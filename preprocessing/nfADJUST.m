@@ -33,7 +33,7 @@ function [rejected, classification] = nfADJUST(EEG, varargin)
 % trimming, and focality calculations in the released source.
 %
 % SPDX-License-Identifier: GPL-2.0-or-later
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [varargin, arithmeticGuard] = hnf_arithmetic_scope(varargin); %#ok<NASGU>
 [rejected, classification] = nf_adjust_core(EEG, 'adult', varargin{:});

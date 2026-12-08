@@ -7,7 +7,7 @@ function [EEG, info] = nf_filter(EEG, varargin)
 % compatibility with the released NeuroFreq helper. Use 0 or [] to disable
 % an operation. NOTCH uses a +/-2-Hz stop band. A notch wholly above the
 % retained low-pass band is skipped and recorded as redundant.
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,1,4); %#ok<NASGU>
 [lowpass, highpass, notch, targetRate] = args{:};

@@ -40,7 +40,7 @@ function Results = hnf_ept_TFCE_onesample_par(data1, data2, chanlocs, varargin)
 
 
 %defaults
-% 'arithmetic','robust' or 'arithmetic','standard' selects the arithmetic used throughout this call.
+% 'arithmetic','standard' (top-level default) or 'arithmetic','robust' selects the arithmetic for this call.
 [varargin, arithmeticGuard, useRobust] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
 E_H        = [0.66 2]; % default parameters of E and H
 nPerm      = 1000; % default number of permutations

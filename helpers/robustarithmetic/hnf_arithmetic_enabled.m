@@ -3,7 +3,7 @@ function enabled = hnf_arithmetic_enabled(varargin)
 %   Query without arguments. HNF_ARITHMETIC_SCOPE uses the setter to restore
 %   the enclosing call on normal return and on errors.
 persistent current
-if isempty(current), current = true; end
+if isempty(current), current = false; end
 enabled = current;
 if nargin
     current = varargin{1};

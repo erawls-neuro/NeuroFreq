@@ -7,7 +7,7 @@ function [EEG,sLats] = nf_correctlatencies(EEG, targetEvent, shiftEvent, expecte
 % 100 ms, stopping at the next target, EEGLAB boundary or epoch boundary.
 % Retain exact zero delays. Missing measurements use the median observed
 % delay. EEGLAB permits fractional-sample latencies after resampling.
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,4,0); %#ok<NASGU>
 types = {EEG.event.type};

@@ -5,7 +5,7 @@ function Results = hnf_ept_TFCE_glm(data1, X, chanlocs, varargin)
 % and permute the reduced-model residuals across independent observations
 % (Freedman-Lane). A constant column instead requires symmetric errors
 % and independently sign-flips each observation's entire residual map.
-% 'arithmetic','robust' or 'arithmetic','standard' selects the arithmetic used throughout this call.
+% 'arithmetic','standard' (top-level default) or 'arithmetic','robust' selects the arithmetic for this call.
 [varargin, arithmeticGuard, useRobust] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
 [eh, count, grid, neighbours, parallel] = hnf_tfce_options(data1, chanlocs, varargin{:});
 Y = double(data1(:,:));

@@ -1,6 +1,6 @@
 function [V, d, info] = hnf_robeig(A, varargin)
 % HNF_ROBEIG  Scaled Hermitian eigensystem with opt-in spectral controls.
-%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
+%   Select 'arithmetic','standard' (default) or 'arithmetic','robust'.
 %   [V,D,INFO] = hnf_robeig(A,OPTS), where D is an eigenvalue VECTOR.
 %   Options: symmetry='check'/'symmetrize'; symmetryTolerance=32*n*eps;
 %   order='ascend'/'descend'; psd='none'/'clip'/'error'; relativeFloor=0;

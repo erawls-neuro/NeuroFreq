@@ -20,7 +20,7 @@ function res = hnf_compute_GD(topografie, canali, num_componenti, varargin)
 %   mean(weight .* topography), i.e. divide by N-1, NOT sum(weight).
 %   This changes the feature relative to the released ten-neighbor code.
 %
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [~, ~, arithmeticGuard] = hnf_arithmetic_arguments(varargin,3,0); %#ok<NASGU>
 nChan = numel(canali);

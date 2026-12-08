@@ -4,7 +4,7 @@ function [EEG, indices, com, info] = nf_epochbynumber(EEG, varargin)
 % [EEG, INDICES, COM, INFO] = NF_EPOCHBYNUMBER(EEG, EPOCHS, XMIN, XMAX)
 % preserves the requested epoch order, crops to the requested time window,
 % and keeps EEG.etc.behavior aligned when that metadata is present.
-% Append 'arithmetic','standard' to use conventional arithmetic in this call and its helpers.
+% The top-level default is 'arithmetic','standard'. Pass 'arithmetic','robust' to opt in for this call and its helpers.
 
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,1,3); %#ok<NASGU>
 [epochs, xmin, xmax] = args{:};

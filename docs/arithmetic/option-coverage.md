@@ -4,7 +4,7 @@
 
 | Ledger entry | Interpretation |
 |---|---|
-| Public named option | A direct call accepts `'arithmetic','robust'` or `'arithmetic','standard'`. A call that omits the option inherits the active scope. The top-level default is robust. |
+| Public named option | A direct call accepts `'arithmetic','standard'` or `'arithmetic','robust'`. The top-level default is standard. A nested call that omits the option inherits the active scope. |
 | Private named option / private positional | A MATLAB private helper either parses a named option or is called with its internal positional signature. The surrounding public scope remains active. |
 | Local mode selection | The source reads the current mode, uses a captured setting, or conditionally forwards that setting. Some input types and estimator choices have the same formula in both modes. |
 | Mode-sensitive descendant | The source establishes or inherits a mode and reaches a project function with a local mode choice. The named calls and their line numbers identify the path to inspect. |

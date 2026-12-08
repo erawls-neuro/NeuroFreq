@@ -16,16 +16,21 @@ if ~isempty(options)
 end
 if exist('hnf_mex_available','file') == 2 && hnf_mex_available('hnf_tfce_clusters_mex')
     inputs = {full(double(stat)),full(double(neighbours)),full(double(exponents))};
-    if ~robust, inputs{4} = false; end
     try
-        enhanced = hnf_tfce_clusters_mex(inputs{:});
+        % Always pass the selection: previously built four-input binaries
+        % and current builds have different defaults for three-input calls.
+        enhanced = hnf_tfce_clusters_mex(inputs{:},robust);
         return
     catch err
-        % A pre-option binary on a direct caller's path has three inputs.
-        % Keep its default behavior and use the M-file for conventional mode.
-        olderBinary = ~robust && strcmp(err.identifier,'NeuroFreq:TFCEInputs') && ...
+        % The original three-input binary always used robust arithmetic.
+        % Reuse it for a robust call. Standard calls use the M-file below.
+        olderBinary = strcmp(err.identifier,'NeuroFreq:TFCEInputs') && ...
             ~isempty(strfind(err.message,'Supply a dense real double map, neighbour matrix and two exponents.')) && ...
             isreal(stat) && isreal(neighbours) && isreal(exponents);
+        if olderBinary && robust
+            enhanced = hnf_tfce_clusters_mex(inputs{:});
+            return
+        end
         if ~olderBinary && ~hnf_mex_load_error(err), rethrow(err); end
     end
 end

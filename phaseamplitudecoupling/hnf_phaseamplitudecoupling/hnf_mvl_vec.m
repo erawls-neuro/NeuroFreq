@@ -19,7 +19,7 @@ function mvl = hnf_mvl_vec(phas, pow, varargin)
 %   - Designed to be MEX-friendly: no loops, no I/O, pure arithmetic.
 %
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 
 % Basic checks

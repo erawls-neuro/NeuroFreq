@@ -1,7 +1,8 @@
 function [Z, info] = hnf_robfisher(R, varargin)
 % HNF_ROBFISHER  Stable real Fisher atanh transform with explicit boundary policy.
-%   Select 'arithmetic','robust' (default) or 'arithmetic','standard'.
-%   opts.boundary='error' (default), 'clip', or 'allow' (+/-Inf at +/-1).
+%   Select 'arithmetic','standard' (default) or 'arithmetic','robust'.
+%   opts.boundary='allow' (standard default), 'error' (robust default), or 'clip'.
+%   The default standard call takes ATANH and returns +/-Inf at +/-1.
 %   opts.margin=[]: eps(class(R)) when clipping; strictly in (0,1).
 %   opts.tolerance=[]: 8*eps for roundoff overshoots; larger violations error.
 %   Clipping is an estimator choice and never activates without 'clip'.

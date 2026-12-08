@@ -30,7 +30,7 @@ function PAC = nf_erpac_within(phas, pow, varargin)
 %             If true and circ_corrcl_mex is available, MEX is used.
 %
 % Select 'arithmetic','robust' or 'arithmetic','standard'. Nested calls inherit
-% the selection. A top-level call defaults to 'robust'.
+% the selection. A top-level call defaults to 'standard'.
 
 % Input checks and defaults
 [args, inputCount, arithmeticGuard] = hnf_arithmetic_arguments(varargin,2,2); %#ok<NASGU>
