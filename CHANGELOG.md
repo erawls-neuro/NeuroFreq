@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-09
+
+- Added opt-in Tukey bisquare aperiodic regression to `nf_specparam` and
+  `nf_tfspecparam`. Use `'apRegression','bisquare'` for both the initial
+  background estimate and the refit after peak subtraction. The existing
+  estimator remains the default. This option works with either arithmetic
+  mode and with fixed or knee backgrounds.
+
 ## 2026-12-08
 
 - Changed the top-level arithmetic default from `'robust'` to `'standard'` across MATLAB and GNU Octave. For analyses that relied on the previous default, pass `'arithmetic','robust'` once at the pipeline entry point. The experimental mode is available for EEG methods validation.

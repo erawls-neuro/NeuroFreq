@@ -42,6 +42,13 @@ function TF = nf_tfspecparam(TF, varargin)
 %                     (default numel(TF.freqs))
 %   'minPeakHeight' : minimum peak height (log10 power units if scale->log10) (default 0)
 %   'aPeriodicMode' : 'fixed'|'knee' (default 'fixed')
+%   'apRegression' : 'ols' (default) uses the original lower-envelope
+%                    initialization for peak searches and least-squares
+%                    background refitting in log10 power. 'bisquare' uses
+%                    Tukey's bisquare for both background fits on all bins.
+%                    The peak objective stays the same. Bisquare requires
+%                    more bins than background coefficients (fixed 2, knee 3)
+%                    and works with either 'arithmetic' mode.
 %   'peakThreshold' : noise SD threshold for detection (default 2.0)
 %   'peakType'      : 'gaussian'|'cauchy' (default 'gaussian')
 %   'threshAfter'   : re-threshold when no optim (default 1)
@@ -69,6 +76,7 @@ addParameter(p, 'peakWidthLims', [0.5 12], valid2Scalar);
 addParameter(p, 'maxPeaks', [], @nf_valid_max_peaks_local);
 addParameter(p, 'minPeakHeight', 0, validThreshold);
 addParameter(p, 'aPeriodicMode', 'fixed', expectedAPModes);
+addParameter(p, 'apRegression', 'ols', @(x) any(validatestring(x, {'ols','bisquare'})));
 addParameter(p, 'peakThreshold', 2.0, validThreshold);
 addParameter(p, 'peakType', 'gaussian', expectedPeakType);
 addParameter(p, 'threshAfter', 1, @(x) isscalar(x) && ismember(x, [0 1]));
@@ -79,6 +87,7 @@ parse(p, TF, varargin{:});
 opt = rmfield(p.Results, 'TF');
 clear p
 opt.aPeriodicMode = validatestring(opt.aPeriodicMode, {'fixed','knee'});
+opt.apRegression = validatestring(opt.apRegression, {'ols','bisquare'});
 opt.peakType = validatestring(opt.peakType, {'gaussian','cauchy'});
 opt.FoD = validatestring(opt.FoD, {'fit','data'});
 
@@ -312,7 +321,9 @@ freqRow = frequencyCache.freqs;
 returnFit = strcmpi(opt.FoD, 'fit');
 fixedMode = strcmpi(opt.aPeriodicMode, 'fixed');
 
-if fixedMode == true && K == 0
+% Batched fixed-spectrum solvers implement ordinary least squares. For
+% bisquare, each spectrum has its own residual weights and uses the shared fitter.
+if fixedMode == true && K == 0 && strcmp(fitOptions.apRegression,'ols')
     fixedPredictor = -frequencyCache.log10Freqs(:);
     fixedPredictorCentered = fixedPredictor - mean(fixedPredictor);
     fixedPredictorSumSquares = sum( ...
@@ -690,6 +701,7 @@ fitOptions.peakWidthLims = opt.peakWidthLims;
 fitOptions.maxPeaks = opt.maxPeaks;
 fitOptions.minPeakHeight = opt.minPeakHeight;
 fitOptions.aPeriodicMode = opt.aPeriodicMode;
+fitOptions.apRegression = opt.apRegression;
 fitOptions.peakThreshold = opt.peakThreshold;
 fitOptions.peakType = opt.peakType;
 fitOptions.threshAfter = opt.threshAfter;

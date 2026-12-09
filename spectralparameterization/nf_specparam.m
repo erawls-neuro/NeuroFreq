@@ -21,6 +21,13 @@ function parm_spec = nf_specparam(spec, freqs, varargin)
 % maxPeaks      : Maximum number of candidate peaks. Default numel(freqs).
 % minPeakHeight : Minimum candidate peak height. Default 0.
 % aPeriodicMode : 'fixed' or 'knee'. Default 'fixed'.
+%   'apRegression' : 'ols' (default) uses the original lower-envelope
+%                    initialization for peak searches and least-squares
+%                    background refitting in log10 power. 'bisquare' uses
+%                    Tukey's bisquare for both background fits on all bins.
+%                    The peak objective stays the same. Bisquare requires
+%                    more bins than background coefficients (fixed 2, knee 3)
+%                    and works with either 'arithmetic' mode.
 % peakThreshold : Candidate threshold in residual standard deviations.
 % threshAfter   : Apply intended post-fit limits for unconstrained fits.
 % peakType      : Gaussian (width parameter = SD) or Cauchy (HWHM).
@@ -73,6 +80,7 @@ addParameter(p, 'peakWidthLims', defaultPeakWidthLimits, validWidths);
 addParameter(p, 'maxPeaks', defaultMaxPeaks, @(x) validScalar(x) && x >= 0 && x == fix(x));
 addParameter(p, 'minPeakHeight', defaultMinPeakHeight, @(x) validScalar(x) && x >= 0);
 addParameter(p, 'aPeriodicMode', defaultAperiodicMode, expectedAperiodicMode);
+addParameter(p, 'apRegression', 'ols', @(x) any(validatestring(x, {'ols','bisquare'})));
 addParameter(p, 'peakThreshold', defaultPeakThreshold, @(x) validScalar(x) && x >= 0);
 addParameter(p, 'threshAfter', defaultThresholdAfter, validBinary);
 addParameter(p, 'optim', defaultOptimization, validBinary);
@@ -83,6 +91,7 @@ parse(p, spec, freqs, varargin{:});
 
 options = p.Results;
 options.aPeriodicMode = validatestring(options.aPeriodicMode, {'fixed','knee'});
+options.apRegression = validatestring(options.apRegression, {'ols','bisquare'});
 options.peakType = validatestring(options.peakType, {'gaussian','cauchy'});
 if strcmp(options.aPeriodicMode,'knee') && numel(freqs) < 3
     error('nf_specparam:TooFewFrequencies','A three-parameter knee fit needs at least three frequencies.');
