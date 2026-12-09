@@ -1,6 +1,6 @@
 function b = hnf_robustfit(X,y, varargin)
 % Coefficient-only default robustfit used by nf_stregress. Octave releases
-% without robustfit use a Tukey bisquare M-estimate with leverage adjustment.
+% and MATLAB installations without robustfit use leverage-adjusted bisquare IRLS.
 [varargin, arithmeticGuard, useRobust] = hnf_arithmetic_scope(varargin); %#ok<ASGLU>
 if ~isempty(varargin), error('NeuroFreq:UnknownOption','Unexpected trailing arguments.'); end
 % The statistical estimator is bisquare in either arithmetic mode.
@@ -17,7 +17,7 @@ end
 end
 
 function b = local_bisquare(X,y)
-if ~exist('OCTAVE_VERSION','builtin') || exist('robustfit','file') == 2
+if exist('robustfit','file') == 2 && (exist('OCTAVE_VERSION','builtin') || license('test','Statistics_Toolbox'))
     b = robustfit(X,y);
     return
 end

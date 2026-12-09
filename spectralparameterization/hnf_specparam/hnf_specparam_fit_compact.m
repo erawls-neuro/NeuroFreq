@@ -60,12 +60,19 @@ end
 peakType = 'gaussian';
 if isfield(options,'peakType'), peakType = options.peakType; end
 
-if options.maxPeaks == 0 && strcmp(options.aPeriodicMode, 'fixed')
+% Older prevalidated option structs omit apRegression and retain the original
+% lower-envelope initialization plus ordinary least-squares background refit.
+bisquare = isfield(options,'apRegression') && strcmp(options.apRegression,'bisquare');
+if options.maxPeaks == 0 && (strcmp(options.aPeriodicMode,'fixed') || bisquare)
     peakParms = zeros(0, 3);
     periodicFit = zeros(size(workSpec));
     apData = workSpec;
-    apParms = hnf_simple_ap_fit(workFreqs, apData, options.aPeriodicMode, ...
-        aperiodicGuess, frequencyCache);
+    if bisquare
+        apParms = hnf_specparam_bisquare_ap(apData,options.aPeriodicMode,frequencyCache);
+    else
+        apParms = hnf_simple_ap_fit(workFreqs, apData, options.aPeriodicMode, ...
+            aperiodicGuess, frequencyCache);
+    end
     apFit = hnf_gen_aperiodic(workFreqs, apParms, options.aPeriodicMode, ...
         frequencyCache);
     periodicData = workSpec - apFit;
@@ -80,8 +87,12 @@ if options.maxPeaks == 0 && strcmp(options.aPeriodicMode, 'fixed')
     return
 end
 
-initialApParms = hnf_robust_ap_fit(workFreqs, workSpec, ...
-    options.aPeriodicMode, aperiodicGuess, frequencyCache);
+if bisquare
+    initialApParms = hnf_specparam_bisquare_ap(workSpec,options.aPeriodicMode,frequencyCache);
+else
+    initialApParms = hnf_robust_ap_fit(workFreqs, workSpec, ...
+        options.aPeriodicMode, aperiodicGuess, frequencyCache);
+end
 
 initialApFit = hnf_gen_aperiodic(workFreqs, initialApParms, ...
     options.aPeriodicMode, frequencyCache);
@@ -110,8 +121,16 @@ end
 periodicFit = hnf_specparam_peak_model(workFreqs, peakParms, peakType);
 apData = workSpec - periodicFit;
 
-apParms = hnf_simple_ap_fit(workFreqs, apData, options.aPeriodicMode, ...
-    initialApParms(end), frequencyCache);
+if bisquare
+    if isempty(peakParms)
+        apParms = initialApParms; % No peak was subtracted from the fitted data.
+    else
+        apParms = hnf_specparam_bisquare_ap(apData,options.aPeriodicMode,frequencyCache);
+    end
+else
+    apParms = hnf_simple_ap_fit(workFreqs, apData, options.aPeriodicMode, ...
+        initialApParms(end), frequencyCache);
+end
 apFit = hnf_gen_aperiodic(workFreqs, apParms, options.aPeriodicMode, ...
     frequencyCache);
 periodicData = workSpec - apFit;
